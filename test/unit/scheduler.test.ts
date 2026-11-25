@@ -1,6 +1,6 @@
 // The live preview's scheduler (src/extension/compile/scheduler.ts) with a scripted runner: when compiles start,
 // which pass they run, the cancel rule and its exception for the first compile, merging, on-save mode and the
-// watchdog. The scheduler runs on a fake clock, so the tests do not depend on the machine's speed (G1E-17).
+// watchdog. The scheduler runs on a fake clock, so the tests do not depend on the machine's speed.
 
 import * as assert from 'node:assert/strict';
 import { CompileScheduler, type CompileOutcome, type CompileRequest } from '../../src/extension/compile/scheduler';
@@ -245,7 +245,7 @@ describe('scheduler: when the live preview compiles', () => {
     h.scheduler.dispose();
   });
 
-  it('a compile that never finishes is cancelled and released by the watchdog; the next one runs (G1E-09)', async () => {
+  it('a compile that never finishes is cancelled and released by the watchdog; the next one runs', async () => {
     const h = harness(20, 5000);
     h.withState.add('a');
     h.withState.add('b');
@@ -267,7 +267,7 @@ describe('scheduler: when the live preview compiles', () => {
     h.scheduler.dispose();
   });
 
-  it('a tool job (a package build) and a live compile never cancel each other (G2E-01)', async () => {
+  it('a tool job (a package build) and a live compile never cancel each other', async () => {
     const h = harness(20);
     h.withState.add('a');
     // A compile runs; then a package build is asked for: it waits for the slot, and the compile is not cancelled.

@@ -1,5 +1,5 @@
 // The text layer of a PDF, as the extension's viewer (pdf.js, pdfjs-dist) reads it: every page's text items
-// joined, a line break after each item that ends a line. For the M1 checks that a character or a name is whole
+// joined, a line break after each item that ends a line. For the Markdown checks that a character or a name is whole
 // in the PDF's text, not just drawn.
 
 import * as path from 'node:path';

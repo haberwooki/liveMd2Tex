@@ -1,4 +1,4 @@
-// The licence texts each data package ships (B1; docs/DESIGN.md#engine-and-data): its LICENSES/ folder holds the
+// The licence texts each data package ships (docs/DESIGN.md#engine-and-data): its LICENSES/ folder holds the
 // texts its packages' licences require, and LICENSES/INDEX lists each package with its licence files. The rules are
 // in engine/bundle-licences.json:
 //   texts     the licence texts by id: a file in this repository with its pinned SHA-256 (the LaTeX Project's own
@@ -186,7 +186,7 @@ export function fontTerms(bytes, rules) {
 }
 
 /**
- * Each Type 1 font's terms, decided per font (the t1c gate, T1S-01): the class its own header states, else its
+ * Each Type 1 font's terms, decided per font (the per-font licence check): the class its own header states, else its
  * package's class (lppl or gpl, from the Catalogue: packedFontLicences) when the header points to the package's
  * licence or states nothing. In a package whose fonts state different terms ("mixed"), a font that states nothing is
  * "unclear". A font is packed only when its class is lppl, gpl or vera (rules: "pack"); any other is stored as it is,

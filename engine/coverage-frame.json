@@ -1,5 +1,5 @@
 {
-  "about": "M5's coverage measurement: the frame, the seed and the rules, as docs/coverage-method.md writes them down. A change here is a change to the method; make it in both, before a run.",
+  "about": "The coverage measurement: the frame, the seed and the rules, as docs/coverage-method.md writes them down. A change here is a change to the method; make it in both, before a run.",
   "window": { "from": "2026-07-01", "to": "2026-09-30" },
   "licences": [
     "http://creativecommons.org/licenses/by/4.0/",

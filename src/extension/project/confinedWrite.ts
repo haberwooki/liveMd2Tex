@@ -1,4 +1,4 @@
-// Every write into a project folder (build gate 2, G2S-02): the PDF next to the source, "Add a package from a
+// Every write into a project folder: the PDF next to the source, "Add a package from a
 // file" with "Only for this project", Export LaTeX and "Create folder config". A write must never follow a link
 // out of the folder: VS Code's file system writes through a symbolic link at the target, so a repository that
 // ships `foo.sty` as a link to a file in the user's home would get that file overwritten.

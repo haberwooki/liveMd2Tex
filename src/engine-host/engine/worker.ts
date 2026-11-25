@@ -8,19 +8,44 @@
 //
 // The image bytes are shared and only read. Each worker decompresses into chunk buffers of its own (the glue's
 // file_packager would put them at the end of the image buffer, where two workers could overwrite each other's
-// chunks), and the host starts the next job only after the previous worker has exited (core.ts).
+// chunks). Because of that, workers may overlap: the host posts a job once the worker it cancelled has exited (core.ts),
+// but not before a discarded early run's worker has: that one is idle, reads the image only, into its own buffers, and
+// never had the job. A parked one is ended only after the job's result (core.ts, deferTeardown), so its teardown does not
+// run beside the job's TeX; one still in its preamble is ended at once, and may overlap the job for a few ms.
+//
+// A job can also make a pdfLaTeX preamble format, or run on one the host stored (WorkerJob.preamble; docs/DESIGN.md,
+// "The preamble format"): preambleDump() below, and the wrapper files' text in preambleFormat.ts.
 
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
-import { parentPort, workerData } from 'node:worker_threads';
-import { ENGINE_FORMATS, failedResult, type CompileJob, type CompileResult, type ProjectFile, type StepRecord } from '../../shared/engineJobs';
+import { parentPort, receiveMessageOnPort, workerData, type MessagePort } from 'node:worker_threads';
+import { gunzipSync } from 'node:zlib';
+import { ENGINE_FORMATS, failedResult, STATE_FILE, type CompileJob, type CompileResult, type PreambleDump, type ProjectFile, type StepRecord } from '../../shared/engineJobs';
 import { STUB_STATE_KEY, type StubReport } from '../../shared/engineProtocol';
 import { pdfProblem } from '../../shared/pdfCheck';
 import { t1cUnpack } from './t1c';
 import { loadGlue, type EmscriptenModule } from './glue';
-import { checkEnvOverrides, FONT_LIST_IN_IMAGE, fontListText, HEADER_BYTES, headerProblem } from './layout';
+import { CheckStop, installStopHooks, markReady, stopIfAsked } from './checkStop';
+import { CHECK_STOPPED, checkEnvOverrides, FONT_LIST_IN_IMAGE, fontListText, HEADER_BYTES, headerProblem, WORKER_PREPARED } from './layout';
 import { lsR } from './lsR';
+import {
+  blockLine,
+  earlyViews,
+  EarlyStop,
+  FileRecord,
+  installBlockingRead,
+  installRecord,
+  jobFileMap,
+  STATE,
+  TIME,
+  waitForHandOver,
+  wakeProblem,
+  type EarlyNotice,
+  type MemNode,
+  type RecordedFS,
+} from './nextPass';
 import { damagedMessage, type ImageIndex } from './packageMeta';
+import { dumpArgv, dumpRefused, formatPath, isErrorLine, MYLATEXFORMAT_PATHS, parseDumpCheck, PREAMBLE_DIR, WRAPPER_AFTER, WRAPPER_AFTER_PATH, WRAPPER_BEFORE, WRAPPER_BEFORE_PATH } from './preambleFormat';
 import * as speed from './speedProbe';
 
 interface FsNode {
@@ -46,14 +71,14 @@ export interface WorkerSetup {
   module: WebAssembly.Module;
   image: SharedArrayBuffer;
   index: ImageIndex;
-  /** Data extension images the host had read when this worker started; mounted with the core (G2E-02). */
+  /** Data extension images the host had read when this worker started; mounted with the core. */
   extras?: ExtraImage[];
   gluePath: string;
   cnfOverride: string;
   /**
    * Variables set over the engine's environment (createInstance), for a tool that compares runs or a test; only those
-   * layout.ts's ENV_OVERRIDES names (never shell escape), and the extension sets none. They win over the speed
-   * probe's fixed dates.
+   * layout.ts's ENV_OVERRIDES names (never shell escape), and the extension sets none. They win over every other
+   * variable the worker sets; the speed tools fix the dates here (test/speed/assets.ts).
    */
   env?: Record<string, string>;
   createdAt: number;
@@ -81,7 +106,7 @@ const FONT_LISTS = '/engine/font-lists';
 const TEXMFLOG = '/tmp/texmf.log';
 /** The user's own package files (CompileJob.texmfFiles). */
 const TEXMFHOME = '/texmf-home';
-/** Where data extension images are mounted (G2E-02): a texmf tree searched after TEXMFHOME, before the bundle. */
+/** Where data extension images are mounted: a texmf tree searched after TEXMFHOME, before the bundle. */
 const TEXMF_EXTRA = '/texmf-extra';
 // Requests for another pass in the log. Not the word "rerunfilecheck" alone: hyperref loads that package, so its
 // name is in every such log; its warning itself says "Rerun to get outlines right".
@@ -126,7 +151,7 @@ async function createInstance(setup: WorkerSetup, print: (line: string) => void)
     MKTEXTEX: '0',
     shell_escape: 'f',
     HOME: '/home/web_user',
-    ...speed.probeEnv(),
+    // Last, so it wins: a tool's or a test's override (only layout.ts's ENV_OVERRIDES; the speed tools' fixed dates).
     ...setup.env,
   };
   return factory({
@@ -163,7 +188,7 @@ function mountImage(M: EmscriptenModule, image: SharedArrayBuffer, index: ImageI
     data,
     cachedOffset: index.cachedOffset,
     cachedIndexes: new Array<number>(slots).fill(-1),
-    // This worker's own decompression buffers, never views on the shared image (build gate 1, G1E-01).
+    // This worker's own decompression buffers, never views on the shared image.
     cachedChunks: Array.from({ length: slots }, () => new Uint8Array(size)),
     offsets: index.chunkOffsets,
     sizes: index.chunkSizes,
@@ -221,7 +246,7 @@ const unpacked = new Map<string, Uint8Array>();
 const damaged = new Map<string, string | null>();
 
 /**
- * The stream operations of a file the image stores packed with t1c (B1: the core's Type 1 fonts). The first open
+ * The stream operations of a file the image stores packed with t1c (the core's Type 1 fonts). The first open
  * reads the packed bytes through the LZ4 layer, encrypts them again (src/engine-host/engine/t1c.ts) and checks the result
  * against the original's SHA-256; reads then serve the original's bytes, cached in this worker. A file that fails
  * the check does not open (an I/O error, never other bytes), and the compile's result says which data is damaged.
@@ -388,8 +413,7 @@ function mountProject(M: EmscriptenModule, job: CompileJob): void {
   M.FS.chdir(posix.join(PROJECT, posix.dirname(job.main)));
 }
 
-/** Auxiliary files that carry over to the next compile of the same document. */
-const STATE_FILE = /\.(aux|bbl|toc|lof|lot|loa|out|nav|snm|vrb|idx|ind|bcf|thm)$/i;
+// The auxiliary files that carry over to the next compile of the same document: STATE_FILE (engineJobs.ts).
 
 function collectState(M: EmscriptenModule): ProjectFile[] {
   const out: ProjectFile[] = [];
@@ -440,6 +464,16 @@ function readBytes(M: EmscriptenModule, path: string): Uint8Array | null {
   return exists(M, path) ? (M.FS.readFile(path, { encoding: 'binary' }) as Uint8Array) : null;
 }
 
+/** The host's stop word, in a preamble check's worker (checkStop.ts); null in every other worker. */
+let stopWord: Int32Array | null = null;
+/** The worker thread's CPU when the compile began, so the stop's acknowledgement can tell the run's CPU. */
+let cpuAtCompile = 0;
+/** What TeX and the tools print: a check worker told to stop stops at the next line (the other hooks are installStopHooks'). */
+const printed = (line: string) => {
+  stopIfAsked(stopWord);
+  push(line);
+};
+
 // Everything the tools print, for the result's transcript. A worker runs one job, so one buffer serves.
 const out: string[] = [];
 let outBytes = 0;
@@ -456,6 +490,9 @@ interface Prepared {
   workerBootMs: number;
   instantiateMs: number;
   mountMs: number;
+  /** The speed probe's split of the start (mountMs holds both): mounting the image and the font lists, and the header copy. */
+  mountFilesMs: number;
+  headerCopyMs: number;
   readyAt: number;
 }
 
@@ -470,16 +507,17 @@ let fsStep = 'starting the engine';
 async function prepare(setup: WorkerSetup): Promise<Prepared> {
   const workerBootMs = Date.now() - setup.createdAt;
   const t0 = performance.now();
-  const M = await createInstance(setup, push);
+  const M = await createInstance(setup, printed);
   const t1 = performance.now();
   fsStep = 'mounting the core data and writing its file lists (/engine/fonts.list, the add-ons\' ls-R)';
   mountStatic(M, setup);
   speed.install(M);
+  const tMounted = performance.now();
   // The header is all of memory: everything live must be inside the part each program's restore brings back.
   headerProblem(M.HEAPU8.length);
   const header = M.HEAPU8.slice(0, HEADER_BYTES);
   const t2 = performance.now();
-  return { M, header, workerBootMs, instantiateMs: Math.round(t1 - t0), mountMs: Math.round(t2 - t1), readyAt: t2 };
+  return { M, header, workerBootMs, instantiateMs: Math.round(t1 - t0), mountMs: Math.round(t2 - t1), mountFilesMs: Math.round((tMounted - t1) * 10) / 10, headerCopyMs: Math.round((t2 - tMounted) * 10) / 10, readyAt: t2 };
 }
 
 /** The job message: the job, and data images. */
@@ -487,6 +525,199 @@ export interface WorkerJob {
   job: CompileJob;
   /** Data images the host read after this worker started, which the job needs (mounted before the job). */
   extras?: ExtraImage[];
+  /**
+   * The preamble format (preambleFormat.ts; pdfLaTeX only, ignored for XeLaTeX): 'dump' runs mylatexformat on the
+   * job's main file and returns the format in CompileResult.dump; 'use' runs the quick pass on a stored format, which
+   * the host's store shares without a copy.
+   */
+  preamble?: { mode: 'dump' } | { mode: 'use'; format: SharedArrayBuffer };
+  /**
+   * A preamble check's worker only: one shared 32-bit word the host sets to ask it to stop (checkStop.ts). The worker
+   * then ends its TeX run by a throw from its print callback or a file read or write, says so with CHECK_STOPPED, and
+   * stays alive, idle, until the host terminates it.
+   */
+  stop?: SharedArrayBuffer;
+}
+
+/**
+ * The preamble dump (docs/DESIGN.md, "The preamble format"): one callMain of `pdflatex -ini` on the standard format,
+ * our two wrappers, mylatexformat.ltx and the main file, each by full path (preambleFormat.ts, dumpArgv). The
+ * wrappers are written to PREAMBLE_DIR, outside /project. It runs on the real clock (core.ts gives its worker no
+ * fixed date). The
+ * format comes back gunzipped with Node's zlib (a pass then reads it as it is: web2c's gzread copies a file that is
+ * not gzipped). The dump's <base>.fmt, .log and .fls leave the working folder before anything
+ * else reads it, so none of them is ever taken for a project or state file. There is no format when mylatexformat is
+ * not in the mounted data, when the check refused it, when the run never reached \begin{document} (a preamble that
+ * replaced \begin, such as \DocumentMetadata's), or when the log has any error line.
+ */
+function preambleDump(M: EmscriptenModule, job: CompileJob, base: string, mainName: string, step: (argv: string[]) => number): PreambleDump {
+  const none = (reason: string, log = '', check: string | null = null): PreambleDump => ({ format: null, reason, check, log, readFiles: [], texmfRead: [] });
+  const mylatexformat = MYLATEXFORMAT_PATHS.find((p) => exists(M, p));
+  if (!mylatexformat) {
+    return none('mylatexformat.ltx is not in the mounted TeX data');
+  }
+  M.FS.mkdirTree(PREAMBLE_DIR);
+  M.FS.writeFile(WRAPPER_BEFORE_PATH, WRAPPER_BEFORE);
+  M.FS.writeFile(WRAPPER_AFTER_PATH, WRAPPER_AFTER);
+  const exitCode = step(dumpArgv(base, mainName, mylatexformat));
+  const log = readText(M, `${base}.log`) ?? '';
+  const fls = readText(M, `${base}.fls`) ?? '';
+  const gz = readBytes(M, `${base}.fmt`);
+  for (const name of [`${base}.fmt`, `${base}.log`, `${base}.fls`]) {
+    if (exists(M, name)) {
+      M.FS.unlink(name);
+    }
+  }
+  const check = parseDumpCheck(log);
+  const errors = log.split('\n').filter(isErrorLine);
+  if (dumpRefused(log)) {
+    return none(`the dump-time check refused it (${check ?? 'no check line'})`, log, check);
+  }
+  if (!gz || check === null) {
+    return none(errors[0] ?? 'the preamble run ended before \\begin{document}', log, check);
+  }
+  if (errors.length > 0 || exitCode !== 0) {
+    return none(errors[0] ?? `the preamble run ended with exit code ${exitCode}`, log, check);
+  }
+  const texmfRead = new Set<string>();
+  const mainPath = posix.join(PROJECT, job.main);
+  let mainReads = 0;
+  let pwd = posix.join(PROJECT, posix.dirname(job.main));
+  for (const line of fls.split('\n')) {
+    if (line.startsWith('PWD ')) {
+      pwd = line.slice(4).trim();
+    } else if (line.startsWith('INPUT ')) {
+      const input = line.slice(6).trim();
+      const name = posix.normalize(input.startsWith('/') ? input : posix.join(pwd, input));
+      if (name.startsWith(`${TEXMFHOME}/`)) {
+        texmfRead.add(name.slice(TEXMFHOME.length + 1));
+      }
+      mainReads += name === mainPath ? 1 : 0;
+    }
+  }
+  // The dump reads the main file once, as TeX's input. pdfTeX's recorder also lists each file that \pdffilesize,
+  // \pdffilemoddate, \pdffiledump or \pdfmdfivesum file reads (texmfmp.c: getfilesize, getfilemoddate, getfiledump,
+  // getmd5sum), and \IfFileExists opens it: a preamble that reads its own main file would carry a value from the
+  // dump into passes whose body has changed since, which the key (the bytes up to \begin{document}) does not see.
+  if (mainReads > 1) {
+    return none('the preamble reads the main file itself (its size, date, checksum or bytes), which changes with every edit', log, check);
+  }
+  // The files read include state files (an .aux or .idx the preamble opened), so the host's key covers their bytes too.
+  const readFiles = filesRead(fls, '', { ...job, files: [...job.files, ...(job.state ?? [])] });
+  return { format: new Uint8Array(gunzipSync(gz)), reason: null, check, log, readFiles, texmfRead: [...texmfRead].sort() };
+}
+
+/**
+ * The early run's message (docs/DESIGN.md#live-behaviour; nextPass.ts): the job the next quick pass is expected to
+ * be (the last one's files, and the state files the runner will carry), the buffer the host and the run share, and
+ * the run's end of a port, on which the host posts the real job at the wake and the run posts its notices.
+ */
+export interface WorkerEarly {
+  early: { job: CompileJob; shared: SharedArrayBuffer; port: MessagePort };
+}
+
+/** The early run of this worker, while it runs (a worker serves one job, early or not). */
+interface EarlyRun {
+  words: Int32Array;
+  times: Float64Array;
+  port: MessagePort;
+  record: FileRecord;
+  /** The job the host handed over at the wake. */
+  job?: CompileJob;
+  /** Why the run ended at the wait: the cancel word, or a missing hand-over. */
+  stopped?: string;
+  /** The worker's check at the wake found a difference (nextPass.ts, wakeProblem). */
+  thrown?: { problem: string; repeats: boolean };
+  texStartedAt?: number;
+  reachedAt?: number;
+  /** The hand-over taken from the port; the wake's check and writes run from here to wokeAt. */
+  takenAt?: number;
+  wokeAt?: number;
+  cpuAtWait?: number;
+}
+let earlyRun: EarlyRun | null = null;
+
+function notify(run: EarlyRun, notice: EarlyNotice): void {
+  run.port.postMessage(notice);
+}
+
+/** The bytes of a file in the engine's file system now, or null for a folder or a path that is not there. */
+function fileBytesNow(M: EmscriptenModule, path: string): Uint8Array | null {
+  try {
+    return M.FS.isDir(M.FS.stat(path).mode) ? null : (M.FS.readFile(path, { encoding: 'binary' }) as Uint8Array);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets the early run up after the project is mounted: the record of what TeX looks up and opens, and the main file's
+ * read that waits at the line with \begin{document}. At the wait it takes the job, checks every file TeX looked up
+ * or opened for writing (wakeProblem), writes the job's other files, and serves the job's main file from that line
+ * on. False when the main file has no such line (the run then ends at once).
+ */
+function setUpEarly(M: EmscriptenModule, job: CompileJob, run: EarlyRun): boolean {
+  const mainPath = posix.join(PROJECT, posix.normalize(job.main));
+  const node = M.FS.lookupPath(mainPath).node as MemNode;
+  const blockAt = blockLine(node.contents.subarray(0, node.usedBytes));
+  if (blockAt === null) {
+    return false;
+  }
+  const prefix = node.contents.slice(0, blockAt);
+  installRecord(M.FS as unknown as RecordedFS, run.record);
+  const read = installBlockingRead(node, blockAt, () => {
+    run.reachedAt = performance.now();
+    run.cpuAtWait = speed.threadCpuMs();
+    run.times[TIME.REACHED] = performance.timeOrigin + run.reachedAt;
+    run.times[TIME.CPU_AT_WAIT] = run.cpuAtWait;
+    let handOver;
+    try {
+      handOver = waitForHandOver(run.words, () => receiveMessageOnPort(run.port), () =>
+        notify(run, { kind: 'waiting', reachMs: Math.round((run.reachedAt as number) - (run.texStartedAt ?? (run.reachedAt as number))) }),
+      );
+    } catch (err) {
+      run.stopped = err instanceof EarlyStop ? err.reason : String(err);
+      // An I/O error on the main file: TeX ends its run, and the worker reports the end (runEarly).
+      throw new M.FS.ErrnoError(29);
+    }
+    run.takenAt = performance.now();
+    run.record.active = false;
+    const files = jobFileMap(handOver.job, PROJECT, TEXMFHOME);
+    const newMain = files.files.get(mainPath);
+    const samePrefix = newMain !== undefined && newMain.length >= blockAt && Buffer.compare(newMain.subarray(0, blockAt), prefix) === 0;
+    // The main file's size or date, asked for after TeX's first read of it, were the early run's text's: the job's
+    // differ. That preamble asks again in every run, so it gets no early run again.
+    const check = read.statBeforeWake()
+      ? { problem: "the preamble read the main file's size or date", repeats: true }
+      : samePrefix
+        ? wakeProblem(run.record, mainPath, { bytes: (p) => fileBytesNow(M, p) }, files)
+        : { problem: 'the preamble changed', repeats: false };
+    if ('problem' in check) {
+      run.thrown = check;
+      Atomics.store(run.words, 1, STATE.THROWN);
+      notify(run, { kind: 'thrown', reason: check.problem, repeats: check.repeats });
+      throw new M.FS.ErrnoError(29);
+    }
+    // The job's files the host says changed since the run mounted them, except the main file (served below) and the
+    // state files the preamble opened for writing without reading (left as the run made them). None of them is open:
+    // a file TeX looked up holds the job's bytes already (checked above), and a file it opened for writing is one of
+    // those left alone. Unchanged files are not read back, so the wake costs little on a project of large figures.
+    const changed = [...handOver.changed.files.map((p) => posix.join(PROJECT, posix.normalize(p))), ...handOver.changed.texmf.map((p) => posix.join(TEXMFHOME, posix.normalize(p)))];
+    for (const path of changed) {
+      const data = files.files.get(path);
+      if (data === undefined || path === mainPath || check.keep.has(path)) {
+        continue;
+      }
+      M.FS.mkdirTree(posix.dirname(path));
+      M.FS.writeFile(path, data);
+    }
+    run.job = handOver.job;
+    run.wokeAt = performance.now();
+    run.times[TIME.WOKE] = performance.timeOrigin + run.wokeAt;
+    return new Uint8Array(files.files.get(mainPath) ?? new Uint8Array(0));
+  });
+  run.record.active = true;
+  return true;
 }
 
 /** Project-relative paths of the job's files that TeX opened (its -recorder list) or that BibTeX read. */
@@ -520,16 +751,27 @@ function filesRead(fls: string, aux: string, job: CompileJob): string[] {
   return [...read].sort();
 }
 
-async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileResult> {
+/**
+ * One compile. With `early`, the early run of the next quick pass (WorkerEarly): `message.job` is the expected job,
+ * TeX waits at the main file's line with \begin{document}, and the job the host hands over there is the one this
+ * compile answers. Null when the early run ends before the hand-over (its end goes to the host as a notice).
+ */
+async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEarly['early']): Promise<CompileResult | null> {
   const arrived = performance.now();
-  const job = message.job;
+  let job = message.job;
   const jobCpu0 = speed.threadCpuMs();
+  cpuAtCompile = jobCpu0;
   if (speed.PROBE) {
     const file = job.files.find((f) => f.path === '.speed.json');
     speed.applyJobSwitches(file ? new TextDecoder().decode(file.data) : null);
   }
   const prepared = await preparing;
   const { M, header } = prepared;
+  if (stopWord !== null) {
+    markReady(stopWord);
+    stopIfAsked(stopWord);
+    installStopHooks(M.FS as unknown as Parameters<typeof installStopHooks>[0], stopWord);
+  }
   const warm = prepared.readyAt <= arrived;
   const t1 = performance.now();
   fsStep = 'mounting the add-on images the job needs';
@@ -538,9 +780,21 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
   mountProject(M, job);
   fsStep = 'running the job';
   const t2 = performance.now();
+  let run: EarlyRun | null = null;
+  if (early) {
+    const { words, times } = earlyViews(early.shared);
+    run = { words, times, port: early.port, record: new FileRecord([PROJECT, TEXMFHOME]) };
+    earlyRun = run;
+    if (!setUpEarly(M, job, run)) {
+      Atomics.store(words, 1, STATE.ENDED);
+      notify(run, { kind: 'ended', reason: 'the main file has no line with \\begin{document}', exitCode: null });
+      return null;
+    }
+    Atomics.store(words, 1, STATE.PREAMBLE);
+  }
 
   // TeX gets the main file's own name ("Paper.TEX" stays as it is; the in-memory file system is case-sensitive),
-  // and its outputs are named after that name without the extension (build gate 1, G1E-13).
+  // and its outputs are named after that name without the extension.
   const mainName = posix.basename(job.main);
   const base = mainName.replace(/\.tex$/i, '');
   const steps: StepRecord[] = [];
@@ -557,11 +811,20 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
     }
     return performance.now() - r0;
   };
+  // The restore that closed the previous program (0 with the probe's lazy restore), and the last program's times: the
+  // probe's split of the time after the last TeX pass (speed.xdvParts).
+  let trailingRestoreMs = 0;
+  const xdv: { last: { restoreBeforeMs: number; startedAt: number; ranAt: number; cpuMs: number; openedAt: number | null; restoreAfterMs: number } | null } = { last: null };
   const step = (argv: string[]): number => {
     // A program always starts on restored memory: with the probe's lazy restore, the previous program's restore
     // runs here. The flag lives at worker scope, so it would hold across jobs too.
     const lazyMs = heapDirty ? restoreHeap() : 0;
     heapDirty = false;
+    const restoreBeforeMs = trailingRestoreMs + lazyMs;
+    if (speed.PROBE && argv[0] === 'xdvipdfmx') {
+      speed.armXdvOpen();
+    }
+    stopIfAsked(stopWord);
     push(`$ ${argv.join(' ')}`);
     if (exists(M, TEXMFLOG)) {
       M.FS.unlink(TEXMFLOG);
@@ -569,10 +832,17 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
     const before = speed.snapshot();
     const cpu0 = speed.threadCpuMs();
     const started = performance.now();
+    if (run && run.texStartedAt === undefined) {
+      run.texStartedAt = started;
+      run.times[TIME.TEX_STARTED] = performance.timeOrigin + started;
+    }
     let exitCode: number;
     try {
       exitCode = M.callMain([...argv]);
     } catch (err) {
+      if (err instanceof CheckStop) {
+        throw err; // the host cancelled this check: no more steps, no result
+      }
       push(`(the step stopped with ${String(err)})`);
       exitCode = -1;
     }
@@ -583,21 +853,44 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
     if (texmflog) {
       push(`[TEXMFLOG] ${texmflog}`);
     }
-    const record: StepRecord = { argv, exitCode, ms: Math.round(performance.now() - started), heapBytes: M.HEAPU8.length };
+    // An early run's TeX step waited for the job at \begin{document}: its time leaves the wait out, so it is TeX's own.
+    const waited = run?.wokeAt !== undefined && run.reachedAt !== undefined && started <= run.reachedAt ? run.wokeAt - run.reachedAt : 0;
+    const record: StepRecord = { argv, exitCode, ms: Math.round(performance.now() - started - waited), heapBytes: M.HEAPU8.length };
     // Speed probe: with the lazy restore the restore runs before the next program instead, so the last program
     // of a job (whose worker then exits) skips it.
     let restoreMs = lazyMs;
+    let trailing = 0;
     if (speed.restoreLazy()) {
       heapDirty = true;
     } else {
-      restoreMs += restoreHeap();
+      trailing = restoreHeap();
+      restoreMs += trailing;
+    }
+    trailingRestoreMs = trailing;
+    if (speed.PROBE && argv[0] === 'xdvipdfmx') {
+      xdv.last = { restoreBeforeMs, startedAt: started, ranAt: ran, cpuMs: cpu1 - cpu0, openedAt: speed.takeXdvOpen(), restoreAfterMs: trailing };
     }
     if (speed.PROBE) {
-      record.probe = { ...speed.delta(before), callMainMs: Math.round((ran - started) * 10) / 10, callMainCpuMs: Math.round((cpu1 - cpu0) * 10) / 10, restoreMs: Math.round(restoreMs * 10) / 10 };
+      record.probe = { ...speed.delta(before), callMainMs: Math.round((ran - started - waited) * 10) / 10, callMainCpuMs: Math.round((cpu1 - cpu0) * 10) / 10, restoreMs: Math.round(restoreMs * 10) / 10 };
     }
     steps.push(record);
     return exitCode;
   };
+
+  // The preamble format (preambleFormat.ts), pdfLaTeX only: a dump returns at once; a pass on a stored
+  // format mounts it at PREAMBLE_DIR/<base>.fmt, outside /project, as the file system's own view of the host's shared
+  // bytes (no copy), and passes it with -fmt.
+  const preamble = job.engine === 'pdflatex' && !job.forceShellEscape ? message.preamble : undefined;
+  if (preamble?.mode === 'dump') {
+    const dump = preambleDump(M, job, base, mainName, step);
+    return { ...failedResult(job.id, dump.reason ?? 'the preamble dump ran'), ok: dump.format !== null, error: dump.reason ?? undefined, transcript: out.join('\n'), steps, dump, timings: { workerBootMs: prepared.workerBootMs, instantiateMs: prepared.instantiateMs, mountMs: prepared.mountMs + Math.round(t2 - t1), runMs: Math.round(performance.now() - t2), totalMs: 0, warm } };
+  }
+  let pdflatexFormat: string = FORMATS.pdflatex;
+  if (preamble?.mode === 'use') {
+    pdflatexFormat = formatPath(base);
+    M.FS.mkdirTree(PREAMBLE_DIR);
+    M.FS.writeFile(pdflatexFormat, new Uint8Array(preamble.format), { canOwn: true });
+  }
 
   const synctex = `-synctex=${job.synctex ? speed.synctexValue() : 0}`;
   const shell = job.forceShellEscape ? '-shell-escape' : '-no-shell-escape';
@@ -607,7 +900,7 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
   const texArgv = (): string[] => {
     switch (job.engine) {
       case 'pdflatex':
-        return ['pdflatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, `-jobname=${base}`, '-fmt', FORMATS.pdflatex, mainName];
+        return ['pdflatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, `-jobname=${base}`, '-fmt', pdflatexFormat, mainName];
       case 'xelatex':
         return ['xelatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, '-no-pdf', `-jobname=${base}`, '-fmt', FORMATS.xelatex, mainName];
     }
@@ -624,8 +917,6 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
     const f = job.state?.find((s) => posix.basename(s.path) === name);
     return f ? new TextDecoder().decode(f.data) : null;
   };
-  const previousAux = stateText(`${base}.aux`);
-  const hadBbl = stateText(`${base}.bbl`) !== null;
 
   let passes = 0;
   if (job.steps) {
@@ -634,9 +925,24 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
     }
     passes = job.maxPasses;
   } else {
-    step(texArgv());
+    const exitCode = step(texArgv());
+    if (run) {
+      if (!run.job) {
+        // The early run ended before the hand-over: TeX stopped in the preamble, the host cancelled it at the wait, or
+        // the check at the wake found a difference (already told). The host ends this worker.
+        if (!run.thrown) {
+          Atomics.store(run.words, 1, STATE.ENDED);
+          notify(run, { kind: 'ended', reason: run.stopped ?? `TeX ended before \\begin{document} (exit code ${exitCode})`, exitCode });
+        }
+        return null;
+      }
+      job = run.job;
+    }
   }
   passes++;
+  // The job's own carried state (for an early run, the job handed over at the wake).
+  const previousAux = stateText(`${base}.aux`);
+  const hadBbl = stateText(`${base}.bbl`) !== null;
   let bibtexRan = false;
   const aux = readText(M, `${base}.aux`) ?? '';
   const bibliographyMayHaveChanged = !hadBbl || job.bibChanged === true || citations(aux) !== citations(previousAux);
@@ -659,8 +965,9 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
   const t3 = performance.now();
 
   const written = readBytes(M, `${base}.pdf`);
+  const readPdfMs = performance.now() - t3;
   // A PDF cut short (xdvipdfmx failed, or TeX stopped in the middle of a page) is no PDF: the compile fails, the
-  // viewer keeps the last good PDF, and nothing is written next to the source (build gate 1).
+  // viewer keeps the last good PDF, and nothing is written next to the source.
   const problem = written ? pdfProblem(written) : null;
   // A packed font that failed its check (packedStreamOps): no PDF, and a plain message instead.
   const pdf = problem || damaged.size > 0 ? null : written;
@@ -696,9 +1003,10 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
       workerBootMs: prepared.workerBootMs,
       instantiateMs: prepared.instantiateMs,
       mountMs: prepared.mountMs + Math.round(t2 - t1),
-      runMs: Math.round(t3 - t2),
+      // An early run: from the wake, the part of the run the job waited for.
+      runMs: Math.round(t3 - (run?.wokeAt ?? t2)),
       totalMs: 0,
-      warm,
+      warm: warm || run !== null,
     },
     stubs: stubReport(),
     ...(speed.PROBE
@@ -708,7 +1016,20 @@ async function compile(setup: WorkerSetup, message: WorkerJob): Promise<CompileR
             mountProjectMs: Math.round((t2 - t1) * 10) / 10,
             resultMs: Math.round((performance.now() - t3) * 10) / 10,
             mountStaticMs: prepared.mountMs,
+            mountFilesMs: prepared.mountFilesMs,
+            headerCopyMs: prepared.headerCopyMs,
             jobCpuMs: Math.round((speed.threadCpuMs() - jobCpu0) * 10) / 10,
+            ...(xdv.last ? speed.xdvParts({ ...xdv.last, readPdfMs }) : {}),
+            // An early run's timers: TeX's start to the wait, the wait, the wake to the end, and the CPU before the wake.
+            ...(run?.wokeAt !== undefined && run.reachedAt !== undefined
+              ? {
+                  earlyReachMs: Math.round((run.reachedAt - (run.texStartedAt ?? run.reachedAt)) * 10) / 10,
+                  earlyWaitedMs: Math.round((run.wokeAt - run.reachedAt) * 10) / 10,
+                  earlyWakeToEndMs: Math.round((t3 - run.wokeAt) * 10) / 10,
+                  earlyWakeMs: Math.round((run.wokeAt - (run.takenAt ?? run.wokeAt)) * 10) / 10,
+                  earlyCpuMs: Math.round(((run.cpuAtWait ?? 0) - jobCpu0) * 10) / 10,
+                }
+              : {}),
             ...speed.fileEntries(),
           },
         }
@@ -734,16 +1055,45 @@ function describeError(err: unknown): string {
 const setup = workerData as WorkerSetup;
 const preparing = prepare(setup);
 // A failed preparation is reported by the job that waits for it.
-preparing.catch(() => undefined);
-parentPort?.once('message', (message: WorkerJob) => {
-  const job = message.job;
-  compile(setup, message).then(
+preparing.then(
+  () => {
+    // The measuring build tells the host that this worker is ready for a job (the host's standby state).
+    if (speed.PROBE) {
+      parentPort?.postMessage({ type: WORKER_PREPARED });
+    }
+  },
+  () => undefined,
+);
+parentPort?.once('message', (message: WorkerJob | WorkerEarly) => {
+  const early = 'early' in message ? message.early : undefined;
+  const job: WorkerJob = early ? { job: early.job } : (message as WorkerJob);
+  if (job.stop) {
+    stopWord = new Int32Array(job.stop);
+    // A listener keeps the worker alive after its run ends, stopped or not: the host ends it (core.ts), so its teardown
+    // is not left to the worker's own exit.
+    parentPort?.on('message', () => undefined);
+  }
+  compile(setup, job, early).then(
     (result) => {
-      const transfer = [result.pdf?.buffer, result.synctex?.buffer].filter((b): b is ArrayBuffer => b instanceof ArrayBuffer);
-      parentPort?.postMessage(result, transfer);
+      if (result) {
+        const transfer = [result.pdf?.buffer, result.synctex?.buffer, result.dump?.format?.buffer].filter((b): b is ArrayBuffer => b instanceof ArrayBuffer);
+        parentPort?.postMessage(result, transfer);
+      }
     },
     (err: unknown) => {
-      parentPort?.postMessage(failedResult(job.id, describeError(err), stubReport()));
+      if (err instanceof CheckStop) {
+        parentPort?.postMessage({ type: CHECK_STOPPED, at: performance.timeOrigin + performance.now(), cpuMs: Math.round((speed.threadCpuMs() - cpuAtCompile) * 10) / 10 });
+        return;
+      }
+      const run = earlyRun;
+      if (early && !run?.job) {
+        // The early run failed before the wake (its engine did not start, a mount failed): an `ended` notice on its
+        // port, never a result, so a job handed over to it runs in the standby worker instead.
+        Atomics.store(earlyViews(early.shared).words, 1, STATE.ENDED);
+        early.port.postMessage({ kind: 'ended', reason: describeError(err).split('\n')[0], exitCode: null } satisfies EarlyNotice);
+        return;
+      }
+      parentPort?.postMessage(failedResult(run?.job?.id ?? job.job.id, describeError(err), stubReport()));
     },
   );
 });

@@ -1,7 +1,7 @@
 // The preview panels of the compile targets (docs/DESIGN.md#live-behaviour, #multiple-documents): one panel per
 // target, the order in which they were shown, the previews the user closed (they stay closed until a command opens
-// them; G1E-10), the previews left out of date by a change to a shared file (they say so, and catch up when shown;
-// build gate 3, G3E-03), and the one rule for bringing a preview to the front (revealBesideEditor).
+// them), the previews left out of date by a change to a shared file (they say so, and catch up when shown),
+// and the one rule for bringing a preview to the front (revealBesideEditor).
 
 import * as vscode from 'vscode';
 import { previewedTargets } from '../project/roots';
@@ -11,8 +11,8 @@ import { PreviewPanel } from '../viewer/previewPanel';
 
 /**
  * Brings a hidden preview to the front of its group, unless that group is the editor's: a preview the user put in
- * the editor's own group stays behind the editor, so neither typing (re-gate G1BE-04) nor clicking the editor's
- * tab (build gate 3, G3E-01) is ever covered by it. Returns undefined when it stays hidden, else a promise that
+ * the editor's own group stays behind the editor, so neither typing nor clicking the editor's
+ * tab is ever covered by it. Returns undefined when it stays hidden, else a promise that
  * resolves when it is shown (2 s at most).
  */
 export function revealBesideEditor(panel: PreviewPanel, editorColumn: vscode.ViewColumn | undefined): Promise<void> | undefined {
@@ -54,9 +54,9 @@ export class Previews {
   private readonly panels = new Map<string, PreviewPanel>();
   /** Preview keys, the most recently shown or compiled first. */
   private readonly recentPreviews: string[] = [];
-  /** Targets whose preview the user closed: compiles do not open it again until a command does (G1E-10). */
+  /** Targets whose preview the user closed: compiles do not open it again until a command does. */
   private readonly closedByUser = new Set<string>();
-  /** Targets left out when a shared file changed, with the pass they missed (G3E-03). */
+  /** Targets left out when a shared file changed, with the pass they missed. */
   private readonly stale = new Map<string, PassKind>();
   private disposing = false;
 
@@ -182,7 +182,7 @@ export class Previews {
     this.panels.get(key)?.panel.dispose();
   }
 
-  /** Lets go of `key` (its target is forgotten): it leaves the recent list too (build gate 3, G3E-06). */
+  /** Lets go of `key` (its target is forgotten): it leaves the recent list too. */
   forget(key: string): void {
     this.closedByUser.delete(key);
     this.stale.delete(key);

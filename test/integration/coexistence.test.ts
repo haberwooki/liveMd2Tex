@@ -1,4 +1,4 @@
-// M2-B in VS Code with LaTeX Workshop installed (docs/DESIGN.md#confinement-and-trust). Runs only in the
+// In VS Code with LaTeX Workshop installed (docs/DESIGN.md#confinement-and-trust). Runs only in the
 // "coexistence" test profile, where scripts/run-integration.mjs --with-latex-workshop installs LaTeX Workshop's
 // VSIX (a pinned, development-only download) into the throwaway extensions folder; skipped everywhere else.
 // In that window the stubs allow LaTeX Workshop's own MathJax worker and its viewer's loopback server
@@ -25,7 +25,7 @@ interface Keybinding {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe('M2-B: beside LaTeX Workshop (its VSIX in the throwaway profile only)', function () {
+describe('beside LaTeX Workshop (its VSIX in the throwaway profile only)', function () {
   this.timeout(180000);
   let api: TestApi;
   let projects: CorpusProject[] = [];

@@ -5,16 +5,14 @@ user's page is `README.md` (also the store page); the design, which the code cit
 
 ## Names
 
-Confirmed by the maintainer on 2026-10-16: publisher `haberwooki`; extension `haberwooki.livemd2tex`
-(display name liveMd2Tex); data extensions `haberwooki.livemd2tex-core-data` and
-`haberwooki.livemd2tex-extra-data`. Commands, settings and view IDs start with `livemd2tex.`. The repository
-is https://github.com/haberwooki/liveMd2Tex. Its history is the fresh public history
-(`fresh-history.mjs`, then `public-sync.mjs`, below), never this repository's own. `src/shared/identity.ts`
-holds these names for the code, and `test/unit/identity.test.ts` checks that it agrees with `package.json`.
+The publisher is `haberwooki`; the extension is `haberwooki.livemd2tex` (display name liveMd2Tex); the data
+extensions are `haberwooki.livemd2tex-core-data` and `haberwooki.livemd2tex-extra-data`. Commands, settings and
+view IDs start with `livemd2tex.`. The repository is https://github.com/haberwooki/liveMd2Tex. Its history is the fresh
+public history (`fresh-history.mjs`, then `public-sync.mjs`, below), never this repository's own.
+`src/shared/identity.ts` holds these names for the code, and `test/unit/identity.test.ts` checks that it agrees with
+`package.json`.
 
-`docs/DESIGN.md` is the design: the rules, the parts and how they fit, the path of one compile, the engine and
-data contract, the converter, confinement and trust, the store shape, live behaviour, accessibility, help for new
-users and testing. Code comments cite its sections.
+`docs/DESIGN.md` is the design. Code comments cite its sections.
 
 ## What you need
 
@@ -24,10 +22,8 @@ users and testing. Code comments cite its sections.
 
 Nothing else: no Python, Perl, pandoc, WSL, Docker, browser or second VS Code.
 
-The same holds for B1's bundle builder (`scripts/build-bundle.mjs`), which runs on GitHub only: it starts no
-Python or Perl and refuses both from its first line. One CI job is the exception, and it is outside the builder.
-The bundle workflow's reference job runs TeX Live's own installer and `tlmgr`, which are Perl, on the GitHub
-runner only (see "CI and the public history on GitHub" below).
+The data builder (`scripts/build-bundle.mjs`) runs on GitHub only and also refuses Python and Perl. The one CI job
+that runs Perl is described under "CI and the public history on GitHub".
 
 ## Install, build, check
 
@@ -47,8 +43,7 @@ npm run check:stores       # are the three extension IDs and the publisher still
 
 ## What lands on your computer
 
-`npm ci --omit=optional` installs about 215 MB of npm packages into `node_modules` (204 MB before C0a added
-markdown-it, its two plugins, yaml and isomorphic-git, all pure JavaScript) and adds about 200 MB to npm's
+`npm ci --omit=optional` installs about 215 MB of npm packages into `node_modules` and adds about 200 MB to npm's
 shared cache. There is no native program among them: the bundler is `esbuild-wasm` (esbuild compiled
 to WebAssembly), the optional native packages of `@vscode/vsce` (signing, keyring) and of `pdfjs-dist`
 (canvas) are left out, and no package install script runs. The integration tests use the installed VS Code
@@ -114,6 +109,143 @@ the engine tests need, 131.7 MB and 239.9 MB; "The TeX engine") and small result
   It also decodes what a file may hide a marker in, and searches the result: escapes, HTML entities, character
   codes, base64, base32, hex, percent encoding, UTF-16 and ROT13, plus a marker written backwards or split up.
 
+## Private test files
+
+Private documents and the tests that use them never enter this repository. A git-ignored
+`.private-fixtures.json` (format: `.private-fixtures.example.json`) points to copies kept outside it. Tests that
+need them skip when the file is absent, and nothing derived from them is written inside the tree.
+
+The same file can name a private test folder outside the repository (`"privateTests"`). It is laid out like
+`test/`, with `engine/`, `unit/`, `integration/` and `converter/`. Write each test there as if it lay one folder
+below the repository root, so it imports `../../src/...` and `../../test/support/...`.
+
+- `scripts/private-tests.mjs` type-checks the folder against the repository and compiles it into the git-ignored
+  `out/private/`. `npm run test:unit`, `npm run test:engine` and `npm run test:integration` run it after `tsc`.
+- Each test runner adds `out/private/<suite>/**/*.test.js` (`.mocharc.cjs` takes `unit` and `converter`,
+  `.mocharc.engine.cjs` takes `engine`, `.vscode-test.mjs` takes `integration`).
+- Without the file or the folder, nothing is added and nothing is said (`scripts/lib/private-tests.cjs`).
+  `test/unit/privateTests.test.ts` checks this hook on a throwaway folder.
+
+## Integration tests and an open VS Code window
+
+`npm run test:integration` starts a second VS Code window with its own throwaway profile. Keep runs few; the
+window closes when the tests finish (about 110 s with the compile-on-save workspace: 58 tests on 2026-10-16, VS Code 1.142).
+The throwaway profile's extensions folder starts empty, so the window runs without `--disable-extensions`; the
+built-in extensions that start language servers or git are switched off one by one.
+
+`@vscode/test-cli` runs while your own VS Code window is open (checked 2026-10-15, VS Code 1.141 on Windows); the test
+window uses its own profile and does not touch yours. One exception: while VS Code is installing an update in the
+background, it refuses to start any new window from the same installation until you restart VS Code. The launcher
+detects that state and says so. If the command line ever cannot run the tests, run them by hand with F5 (an Extension
+Development Host). They also run on CI.
+
+### The oldest VS Code (measured 2026-11-24)
+
+Other VS Code versions run on CI only (docs/DESIGN.md, rule 6): use the `floor` workflow, passing the versions to
+try. Do not set the download variables on a laptop. The first measurement did, once, and each downloaded build took
+about 1 GB and filled the disk.
+
+Results on the downloaded builds: 1.105.0 passes 49 tests, fails 22 and has 10 pending. 1.107.0 and 1.108.0 fail the
+viewer tests. All fail with `this[#listeners].getOrInsertComputed is not a function` in pdf.js. Builds from 1.109.0 up
+were refused while the laptop's own VS Code had an update waiting ("Code is currently being updated"). The floor workflow
+(run 45472755729, 2026-11-24, Ubuntu) then showed 1.123.0 passing every test and 1.122.0 failing 21 tests, all of which open the PDF
+viewer, so `engines.vscode` is `^1.123.0`.
+
+### A remote window, by hand (about 10 minutes; no automated test exists)
+
+The test runner cannot open a Remote-WSL, SSH or container window, and the laptop's Remote-WSL needs the installed
+VS Code. To check by hand:
+
+1. `node scripts/vsix-scan.mjs --preview` (the preview package, in `out/vsix/`), then in a Remote-WSL window run the
+   Command Palette command "Extensions: Install from VSIX..." and pick it. By default the extension runs on the
+   local computer, so the Extensions view should show it under "Local". This is the first pass.
+2. Open a folder in WSL with `examples/` copied in, open one `.tex`, and save it. With the default settings
+   (`livemd2tex.openPreviewOnCompile` is on) the PDF preview opens beside the editor.
+3. Open the output channel "liveMd2Tex": it should name the engine and no error.
+4. Open a Markdown file with `latex-preview: true` and check the preview. A plain Markdown file is typeset only after
+   the command "Open LaTeX preview".
+5. In the first pass only, in a folder that is not trusted (Restricted Mode), expect this (docs/DESIGN.md, "Workspace
+   Trust"): saving compiles nothing, a compile command asks first, and the Markdown HTML view cannot be switched on.
+6. In the first pass only (extension under "Local"), open the WSL terminal in the folder with `main.tex` and run
+   `ln -s main.tex link.tex`. Create `other.tex` in that folder with `\documentclass{article}`,
+   `\begin{document}`, the line `\input{link}` and `\end{document}`, and save it. Expect a plain refusal on the
+   `\input` line, because no part of a remote path may be a link.
+7. Second pass, for steps 2 to 4 only. Putting the extension in the WSL window does not move an extension that is
+   already installed locally, so first add this line to the user settings.json, then reload the window:
+   `"remote.extensionKind": { "haberwooki.livemd2tex": ["workspace"], "haberwooki.livemd2tex-extra-data": ["workspace"] }`
+   (leave out the add-on's id if you did not install it). Then click "Install in WSL" on the extension in the
+   Extensions view (or run Install from VSIX again) and expect it under "WSL". In this pass the files are plain disk
+   to the extension, so a link inside the folder is read; do not repeat step 6.
+
+Write down the VS Code version, the WSL distribution and what failed.
+
+## CI and the public history on GitHub
+
+CI runs on GitHub: on the first commit of the fresh history, and on each later sync once it is pushed.
+
+- `.github/workflows/ci.yml`: the private-marker scan over the tree and the whole history; then, on every push,
+  Linux x64, Linux arm64 and Windows x64 (`test-runner.yml`: install from the lockfile, the pinned engine inputs
+  cached by `engine/pins.json`, lint, typecheck, unit, engine and VS Code tests, with `xvfb` on Linux; both VSIX
+  scans on Linux x64). Windows arm64 and Apple Silicon run on release candidates (tags `v*-rc*`, or by hand). A
+  plain-Node-24 job runs the unit and engine tests weekly and on release candidates. The file states the
+  minutes estimate for the private phase.
+- `.github/workflows/floor.yml`: the integration tests under VS Code 1.123 and the version below it, to find the oldest
+  that passes. Run it again after every `pdfjs-dist` update: the PDF viewer uses features that only newer VS Code
+  versions have, and a new pdf.js can raise the floor.
+- `.github/workflows/references.yml`: pandoc's references for the Markdown corpus, and the zeroperl check for v1.1.
+  It and `floor.yml` run on GitHub only; pandoc and old VS Code versions never reach a development machine.
+- `.github/workflows/release-sources.yml` runs by hand on a draft release, before it is published: it attaches the
+  sources of what the release's packages ship ("Licences, notices and releases", below). It is the one workflow
+  with write access to the repository's contents, for the release's files; it pushes nothing, and its actions are
+  pinned by commit.
+- `.github/workflows/bundle.yml` (run by hand) builds the two data packages from the pinned TeX Live snapshot.
+  Its jobs are pin, fetch, build, a sharded closure test, the corpus, the reference and, by input on `main`, the
+  release of the two data packages ("The data sets", below); each keeps its report when it fails. The pin job checks TeX Live's signature with `gpg` on the runner, against the key whose
+  fingerprint `engine/bundle-pins.json` pins.
+  - The builder starts no Python or Perl.
+  - The reference job is the exception, and why it is allowed. It installs the TeX Live that the public corpus is
+    compared with, and TeX Live's only installer and package manager (`install-tl`, `tlmgr`) are Perl. The job
+    runs on the GitHub runner only. It starts after the build job has put the packages' SHA-256 in the job
+    summary, and it downloads only the corpus and the package list, so the Perl never touches a data package.
+    It checks the installer against TeX Live's signing key, and installs without root into the runner's temp
+    folder. Nothing of it reaches a development machine.
+- On CI only, `@vscode/test-cli` downloads the VS Code version the workflow names. Both `CI=true` and
+  `LIVEMD2TEX_ALLOW_VSCODE_DOWNLOAD=1` must be set (`scripts/lib/test-vscode.mjs`); elsewhere the tests use
+  the installed VS Code, and the launcher fails if a download happened anyway.
+- `test/engine/corpusBaseline.test.ts` checks that P1 to P8, compiled with the core data and the Extra
+  Packages add-on, give the same page counts and missing-package lists on every runner as on a development machine,
+  and `P7-core-only` (core data alone) reports `biblatex.sty` missing. `test/baselines/corpus.json` holds the SHA-256
+  of both images; with other images the test fails (it never skips), so rewrite it after a data release with
+  `LIVEMD2TEX_WRITE_CORPUS_BASELINE=1 npm run test:engine`.
+- `node scripts/fresh-history.mjs` makes the fresh history. It puts the files of `main` in one commit, in a new
+  repository outside this one (default `../public_candidate`), with no remote. The commit's author is
+  `haberwooki <189794217+haberwooki@users.noreply.github.com>` (`--author` changes it), and its times are in UTC.
+  A report goes beside the folder (`../public_candidate.report.txt`). It has the private-marker scan of the tree
+  and of the history, any watched words (`--watch`), and every run of 8 words that a public file shares with a
+  private fixture or a text file of the private test folder. The repository's owner reads the report before
+  anything is pushed.
+- `node scripts/public-sync.mjs --message "..." [--ref main]` brings the public repository up to a later commit of
+  this one. It adds one commit on top of the public clone's `origin/main`, made from the files of that commit,
+  never from this repository's history. The commit has the same author and UTC times. The message is required and
+  written by hand (`--message` or `--message-file`); it is never made from this repository's commits. Before
+  anything is written, any of these stops the sync:
+  - a private file by name (`.private-fixtures.json`, `.private-markers.json`, any `.private-*` path);
+  - a private marker in a file, a file name or the message (plain, encoded or decoded);
+  - a branch name of this repository, something that looks like a commit hash, or the words "private",
+    "overlay", "laptop" or "worklog" in the message;
+  - a run of 8 words that a changed file shares with the private texts, unless the reviewed allow-list
+    (`../public-sync-allow.json`, outside the repository; `--allow` names another) or the public history
+    already holds it;
+  - private texts that cannot be read (no `.private-fixtures.json`, a missing folder, a pair that cannot be
+    read). `--no-private-check` waives the comparison only on a computer without the private markers file.
+
+  After the commit it scans the clone's whole history again.
+  - `../public_candidate.sync-report.txt` holds the report: the changed files, the scans, and the runs that
+    stopped it. It is private; keep it out of any upload or issue.
+  - `../public_candidate.sync.json` records which commit here each public commit came from. It stays beside the
+    clone, never in it.
+  - A second run with the same commit changes nothing. The script never fetches, adds a remote or pushes.
+
 ## The TeX engine
 
 The engine is our own build of TeX Live's programs: pdfTeX, XeTeX, xdvipdfmx and bibtex8 on kpathsea (TeX Live
@@ -128,67 +260,8 @@ serves only each package's newest files. On a first fetch or a CI cache miss, `n
 15 archives and CTAN's zip (33.4 MB downloaded) and checks each one. It keeps only the set's 36 files: 35 unpacked
 from the archives, and the zip (13.0 MB kept).
 
-That release, `test-inputs-<snapshot date>-<n>`, is made as a draft by `.github/workflows/test-inputs.yml` (by
-hand, on `main`, with the candidate number `n`):
-- **What it holds.** Whole works, unchanged, since the LPPL counts the distribution of part of a work as a
-  modification (clause 2):
-  - every archive the pinned TeX Live snapshot has for the nine packages the set's files come from (ieeetran,
-    elsarticle, beamer, ucbthesis, acmart, llncs, pgf, dejavu and tensor: their run, doc and source archives);
-  - CTAN's `revtex.tds.zip`, which the tests use as a CTAN ZIP (TeX Live has REVTeX's files, but not the zip);
-  - the snapshot's `texlive.tlpdb.xz`, so anyone can check each archive's SHA-512;
-  - `test-inputs.json`, the list of every file with its hashes and where it comes from.
-
-  `scripts/lib/test-inputs.mjs` names each pinned file's archive and path.
-- **The checks before the draft.** `scripts/test-inputs.mjs` writes the curl configs and curl fetches (as for the
-  data releases). The tool then checks:
-  - the tlpdb against `engine/bundle-pins.json`;
-  - each archive against the tlpdb's size and SHA-512;
-  - the zip against its pin;
-  - each pinned file, unpacked, against its pin.
-
-  So the release is known to give the pinned bytes. The tag must be free, and the draft must hold every file by
-  name and size. The notes give each package's version and licence as its files state them, and where its licence
-  texts are inside the archives. That includes llncs's credit (CC BY 4.0, and the LPPL of its `splncs04.bst`) and
-  DejaVu's whole terms.
-- **Making the release**, step by step:
-  1. Run it: Actions, test-inputs, Run workflow, on `main`, with the candidate number (1 for the first).
-  2. Read the run: every step passed; the check names 21 archives, the zip and the tlpdb, and 35 test files
-     unpacked from the archives and checked; the draft holds its 24 files, which the job checked by name and size;
-     the notes name the run's commit.
-  3. When the job fails, its log says where. A failure before the draft step leaves no draft. If it fails after
-     making the draft, or an upload fails partway (`gh release create` then leaves a partial draft), delete that
-     draft on the Releases page. Then re-run the failed job, or start a new run with the next candidate number. A
-     candidate number belongs to one run, as for the data releases.
-  4. Publish the draft only after that check, with "Set as the latest release" unticked. Then check which release
-     GitHub shows as "Latest", and set it back on the engine release if it moved, as for the data releases
-     ("Running the data release", step 4).
-  5. Pin it (the next item). Before the pins reach `main`, run, logged out, `node scripts/engine-assets.mjs --root
-     <an empty folder> --source <id>` for each of the ten `ctan-*` sources. Each must say "all pinned files
-     verified".
-- **The pins, once the owner has published it.** `node scripts/pin-test-inputs.mjs --release DIR --published
-  YYYY-MM-DD` (DIR: the release's files) checks the same things again. It then points each `ctan-*` source at the
-  release: its `archives` (each with its address, size and SHA-512) and each file's `from` (an archive) and `path`
-  (inside it). The sizes and SHA-256 never change there. A new file for the set gets its pin from its archive in
-  the same way, after its entry in `scripts/lib/test-inputs.mjs`. Today all ten sources are pinned to
-  `test-inputs-20261015-1`: 15 archives and CTAN's zip. From them come 36 files kept: 35 unpacked from the
-  archives, and the zip. acmart's four `samples/*` files and llncs's `llncsdoc.tex`, which no test read, were
-  dropped then, from the pins and from `scripts/lib/test-inputs.mjs` together.
-
-  `scripts/engine-assets.mjs` then downloads each archive a missing file needs and checks it. It unpacks the file
-  with our own xz and tar readers into the same folder as before, checks it, and deletes the archive. So the tests
-  and the CI cache see the same files.
-- **Tests:** `test/unit/testInputs.test.ts`, on archives made in the test, with no network. It covers:
-  - every pinned file's archive and path;
-  - the pins' shape: every `ctan-*` source on the one release, each file from one of its source's archives (CTAN's
-    zip alone fetched by itself), every address under that release's downloads, and none on a CTAN mirror;
-  - each package whole;
-  - the tag;
-  - the fetch of unpacked files: once per archive, nothing when present, and a failure for an archive of other
-    bytes, a missing member, a member that is not its pin, `--verify` and an unpublished release;
-  - the notes;
-  - `pin-test-inputs.mjs`'s refusals.
-
-  `test/unit/workflows.test.ts` checks the job.
+The test-inputs release (`test-inputs-<snapshot date>-<n>`) holds the CTAN files and their archives; "Releases"
+below gives how it is made, checked and pinned.
 
 ```sh
 npm run engine:assets   # fetch and check every pinned file into ../engine_assets/ (about 411.6 MB; never inside the repo)
@@ -243,9 +316,33 @@ unpacked on every run, about 0.5 GB). A `LIVEMD2TEX_EXTRA_DATA` that names nothi
   "Open LaTeX preview" for a Markdown file), which tries again and always answers with a pop-up.
 - The main file may have spaces or accents in its name, or an upper-case `.TEX`. File names are case-sensitive
   in the preview on every system: `\input{Chapter1}` does not find `chapter1.tex`, even on Windows and macOS.
-- XeTeX finds fonts by name through the font list, not fontconfig: the worker joins the lists of the images it
-  mounts (`fonts/xetex-fonts.tsv` in each) into `/engine/fonts.list`, which the engine's stand-in reads
-  (docs/DESIGN.md#engine-and-data). Nothing is scanned and no font cache is written.
+- XeTeX finds fonts by name through the font list, not fontconfig (docs/DESIGN.md#engine-and-data; "The data sets",
+  "Font lists").
+- The preamble format (docs/DESIGN.md, "The preamble format"; the setting `livemd2tex.preambleFormat`, off by
+  default). It needs `tex/latex/mylatexformat/mylatexformat.ltx` in the core data: `test/engine/preamble.test.ts`
+  mounts the Extra Packages add-on only where a document needs one of its packages, so it fails, with a message that
+  says so, on a core data set without that file. The engine host makes and checks the format on workers of its own
+  (`src/engine-host/engine/preamble.ts`); the worker runs mylatexformat between our two wrapper files
+  (`preambleFormat.ts`, `worker.ts`); the extension merges the preamble's problems and files read (`pipeline.ts`).
+  The fixtures run as a user's passes do, on TeX's real clock with only the PDF's dates fixed (`SOURCE_DATE_EPOCH`
+  with `FORCE_SOURCE_DATE=0`); the check's dump runs on the real clock and its passes at a fixed date of another day. A
+  run that crosses midnight can fail the fixtures that print the date or pgf's seed. They compare each pass on a
+  format with a normal pass by the rule in `test/speed/samples.ts` (`samePreambleOutputs`, `synctexByPathAndLine`),
+  and record each fixture's outcome in the results file. The engine host's `preamble` request
+  (`EngineHost.preamble`, `EngineService.preambleStatus`) lists the stored formats, the last checks and the checks
+  counted per key (started, cancelled, refused, stored) with their CPU; with `wait` it answers after the running
+  check, which tests and the benchmark use before they compare or time anything.
+- **The preamble check's cancel.** A compile cancels a running preamble check. The check's worker is told to stop
+  through a shared word (`checkStop.ts`). TeX looks at the word whenever it prints, reads or writes, which is every
+  millisecond or two, and unwinds. The worker then stays idle until the compile's result has gone out, and only then
+  ends, so its teardown never slows the compile (`core.ts`, `runOwn` and `deferCheckEnd`; `worker.ts`). Ending it at
+  once put its teardown (the port close, freeing its 64 MiB of WebAssembly memory) on the timed job.
+- A worker that does not answer within 100 ms (`CHECK_STOP_BOUND_MS`) is ended at once. A worker that is still
+  starting has not set the second shared word (`READY_INDEX`) and gets 3 s (`CHECK_START_BOUND_MS`). TeX has no stop
+  point during a long computation that prints and reads nothing, so such a check is ended at the bound.
+- `test/engine/checkStop.test.ts` cancels a real dump at five moments and requires the stop to take under 200 ms.
+  The probe fields of a cancelled check, its CPU accounting and the benchmark's clock for the preamble format are in
+  `test/speed/README.md`.
 - Engine tests can run under VS Code's own Node: set `ELECTRON_RUN_AS_NODE=1` and run
   `"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" node_modules/mocha/bin/mocha.js --config .mocharc.engine.cjs`.
 - Results go to `../s1_runs/`, outside the repository. For a private document they hold numbers only. The
@@ -276,18 +373,16 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   annotations and text. `--make-docs` writes the public corpus as project folders; `--banners`, `--formats` and `--timing`
   give the other figures of the comparison. The report names both commits. A document marked private is compared by
   counts and hashes, and nothing of its text is written. Keep it for every later engine change.
-- **The first comparison (2026-11-04):** side A was `48d823e` (the last release on TeXlyre's engine, with its worker patched
-  in two lines to take fixed dates) on core and add-on data built for it (TeX Live 2026/10/15), side B this tree with engine
-  `6a30018-4` (`ASSERTIONS=0`) and data `ae9dbba-2`. Of 47 public documents none differed in page counts, package scans,
-  log errors, exit codes, `.aux`, `.bbl`, `.xdv`, SyncTeX, the normalised PDF or per-page structure. Of 10 private runs, 7
-  matched; the other three differ only in one file path, because a package moved from the add-on to the core data (side A
-  needs the add-on mounted to compile them). The format dumps match, except the pool's total string length: 9 characters,
-  the banner-add part. The one allowed program difference is xdvipdfmx, 20260317 against 20260113 (TeX Live 2026.1's
-  quoting fix). Suites on this tree: unit 701 passing, 2 pending; engine 162 passing, 4 pending; integration 74 passing,
-  5 pending, and Restricted Mode 4 passing. Peak host memory over the run: 1073 MB on side B, 1101 MB on side A (1.5 GB is
-  the line). A run on an idle machine gave B/A between 0.805 and 0.992 on six rows (host start, first compile, worker
-  restart, one warm pass, three XeTeX passes, the beamer document), and the largest `heapBytes` of all 57 documents within
-  +10 % of side A.
+- **The first comparison (2026-11-04):** side A was `48d823e` (the last release on TeXlyre's engine, with its worker
+  patched in two lines to take fixed dates) on core and add-on data built for it (TeX Live 2026/10/15), side B this
+  tree with engine `6a30018-4` (`ASSERTIONS=0`) and data `ae9dbba-2`. Of 47 public documents none differed in page
+  counts, package scans, log errors, exit codes, `.aux`, `.bbl`, `.xdv`, SyncTeX, the normalised PDF or per-page
+  structure. Of 10 private runs, 7 matched; the other three differ only in one file path, because a package moved
+  from the add-on to the core data (side A needs the add-on mounted to compile them). The format dumps match, except
+  the pool's total string length: 9 characters, the banner-add part. The one allowed program difference is
+  xdvipdfmx, 20260317 versus 20260113 (TeX Live 2026.1's quoting fix). Peak host memory stayed under the 1.5 GB line
+  (1073 MB on side B, 1101 MB on side A). On an idle machine, B/A timing was 0.805 to 0.992 on six rows, and the
+  largest `heapBytes` of the 57 documents was within +10 % of side A.
 
 - **Host tools** (Ubuntu package names; `engine-build-pins.json`, `hostTools`): `build-essential python3 xz-utils
   curl git gawk`; for the font check also `fontconfig libfreetype-dev libexpat1-dev pkg-config gperf`. `gawk` is
@@ -338,28 +433,7 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   that differ; the CI run's `engine-generated-sources` artifact holds the same set as `<out>/generated-sources` under
   WSL. If GitHub ever serves a commit archive with other bytes, `build.sh` refuses the pinned SHA-256; build with
   `--downloads` pointing at the engine release's copy of the archive.
-- **The release.** Published releases cannot change, so the draft holds everything, and it holds the bytes that
-  were compared. The order: run `engine.yml` on `main` without "release"; download its `engine-build` artifact and
-  its `engine-generated-sources` artifact into `<dir>/generated-sources/` beside it (the artifact is rooted at the
-  folder itself); build under WSL from a fresh clone of the same commit; run `engine-compare.mjs`. Only on "match",
-  run `engine.yml` again on `main` with "release" ticked and three inputs copied from the compared run: the commit
-  (`expected_commit`) and the SHA-256 of `engine.wasm` and `engine.js`. The release job fails before the draft
-  unless it runs on `main` at that commit and its new build has those hashes. It checks TeX Live's and Emscripten's
-  archives against their commits' trees, the artifacts against the manifest, the pins and the checkout, and an
-  archive of our build scripts at the commit (`engine/build/`, the pins and `LICENSE`, whose files must give the
-  manifest's tree hash); it fails if the tag or a release of it exists; and it makes the draft
-  `engine-<TeX Live short commit>-<n>`: the engine, its manifest and logs, the licence texts and notice files of
-  `engine/engine-notices.json`, a generated `NOTICE`, the two source archives, our scripts' archive, and notes
-  with the source directions (`scripts/engine-release.mjs`); then it counts the draft's files. The owner publishes
-  it with "Set as the latest release" unticked (the extension's releases are the latest). While the engine release
-  was the repository's only published release, GitHub showed it as "Latest" even with the box unticked. Since the
-  data releases, it keeps the mark only because the owner set it back by hand ("Running the data release", step
-  4); the first extension release, published as the latest, takes the mark. Then
-  `engine/engine-build.json` is committed from the draft's own copy. Nothing is added later. `engine/pins.json`
-  then pins the release (`livemd2tex-engine`: each file's address, size and SHA-256, the tag and the commit), and
-  the data packages are built again for its `abi`. Once the owner has published the release, the next commit sets
-  the pin's `published` to the date of publication and rewords its `note`; until then `scripts/engine-assets.mjs`
-  refuses to download the release's files, and every CI job stops at its first step.
+- **The release** is made as in "Releases", "The engine release".
 - **The font check** (`engine/build/tools/font-check.mjs`) compares the font list our fontconfig stand-in reads with
   a native `fc-scan` of fontconfig 2.13.96 (check 1), and every font name through the earlier engine (run with
   `--old-host`, a worktree of a commit that still pins it) and ours (check 2). It builds the list as the host will: each data set's list with its own `fontOrder` rules, joined core
@@ -385,21 +459,17 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   one linked.) B may not warn where A does not. A document that gets the add-on after a "not found" is compiled
   twice, and its time covers both. A speed comparison of two builds measures with it. The engine host gives the
   engine the font list of the images it mounts, so the shake-down also covers fonts that LaTeX looks up by name.
-- **Decisions, 2026-10-31.** Fonts by name go through our stand-in, with no fontconfig and no expat. The `-g1` glue
-  ships. The collision report is on request only, and the builder checks collisions across the sets mounted together.
-  CI runs on `ubuntu-26.04`.
-- **The level, 2026-11-01.** The engine is built at `-O3` with `-sTEXTDECODER=2` (`build.sh`'s defaults). By the
-  speed plan's pass rule, fixed before the timing, `-O3` failed: on its guard row, a short paper's first compile
-  after each host start (which follows 10 idle minutes by default), it was slower in 30 of 30 pairs in three runs,
-  by 21 to 29 ms. The maintainer took `-O3` anyway, as a recorded exception to that rule, for its gain per edit in
-  a running session: about 0.25 s for a 31-slide deck, about 75 ms for a Markdown note, and 3 to 18 ms for a paper.
-  The cost accepted: those 21 to 29 ms on a short paper's first compile after each host start, and an engine about
-  1.6 MB larger. `-sTEXTDECODER=2` keeps `-Oz`'s text decoding (at `-O3` Emscripten's default decodes short strings in
-  JavaScript, which gives other characters for invalid UTF-8). The engine releases `engine-6a30018-1` and `-2` were
-  `-Oz` drafts, and `-3` an `-O3` draft with a false notice line; none was published. Another level may replace
-  `-O3` at the yearly TeX Live rebuild, if it builds in its own root, passes the build's checks and the font
-  check, measures with the shake-down paired against the shipped level with every PDF the same, passes the
-  recursion case with the workers' stack, and passes its own gate.
+- **The level, 2026-11-01.** The engine is built at `-O3` with `-sTEXTDECODER=2` (`build.sh`'s defaults). The
+  maintainer took `-O3` for its gain per edit in a running session (about 0.25 s for a 31-slide deck, about 75 ms for a
+  Markdown note, and 3 to 18 ms for a paper), as a recorded exception to the pass rule fixed before the timing: on
+  that rule's guard row, a short paper's first compile after each host start (which follows 10 idle minutes by
+  default), `-O3` was slower in 30 of 30 pairs in three runs, by 21 to 29 ms. The cost accepted: those 21 to 29 ms and
+  an engine about 1.6 MB larger. `-sTEXTDECODER=2` keeps `-Oz`'s text decoding (at `-O3` Emscripten's default decodes
+  short strings in JavaScript, which gives other characters for invalid UTF-8). The engine releases
+  `engine-6a30018-1` and `-2` were `-Oz` drafts, and `-3` an `-O3` draft with a false notice line; none was
+  published. Another level may replace `-O3` at the yearly TeX Live rebuild, if it builds in its own root, passes the
+  build's checks and the font check, measures with the shake-down paired against the shipped level with every PDF the
+  same, passes the recursion case with the workers' stack, and passes its own gate.
 - **Runtimes.** The smoke test runs under Node 22 and 24, and under VS Code's own runtime (`Code.exe` with
   `ELECTRON_RUN_AS_NODE=1`; on 2026-10-31 Electron 43.7.7 with Node 24.21.0 and V8 15.0). The engine's workers need a
   larger stack than Node's default: with `resourceLimits: { stackSizeMb: 16 }` TeX's own `expand_depth` stops a
@@ -407,6 +477,9 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   `RangeError` first); the smoke test records it. At the shipped level, `-O3`, the engine tests' recursion fixture
   fails without the 16 MiB (pdfLaTeX's second run, XeLaTeX's first), so it guards the setting.
 - **Decisions, 2026-10-30 and 2026-10-31** (the maintainer's, on the plan for this engine):
+  - Fonts by name go through our stand-in, with no fontconfig and no expat. The `-g1` glue ships. The collision
+    report is on request only, and the builder checks collisions across the sets mounted together. CI runs on
+    `ubuntu-26.04` (2026-10-31).
   - LuaTeX is left out (2026-10-31). Adding it back would take a new build with its parts, the LuaTeX data
     packages and their format, and their notices again.
   - No code comes from TeXlyre's build. BusyTeX's MIT code is a reference, and a line copied from it is marked
@@ -415,9 +488,9 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   - One file holds the four programs. The lists of renamed and shared names that this needs are computed by the
     build, not kept by hand.
   - ICU's data is compiled in whole.
-  - `system()` and `popen()` can never start a shell: our stubs replace Emscripten's.
+  - `system()` and `popen()` can never start a shell: our stubs replace Emscripten's (see above).
   - Emscripten 6.0.13, pinned with its emsdk archives and its Node; it moves on purpose, once or twice a year.
-  - No patch to the generated glue. Its web-request lines are reviewed entries of the scan's allow-list.
+  - No patch to the generated glue (see above).
   - The files are `engine.wasm`, `engine.js` and `/bin/engine`.
   - The engine lives in a release of this repository, and immutable releases are on (2026-10-31). A release holds
     everything from its first publication: the engine, its record and logs, the licence texts and notices,
@@ -445,7 +518,7 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   published before the repository's `main` pins it, the engine's and each data package's alike:
   `scripts/engine-assets.mjs` cannot download a draft's files, and says so.
 
-## Version 0: compile on save (V0)
+## Compile on save
 
 - Saving a `.tex` file compiles its root document: the file named by `% !TEX root`, the file itself when it
   has `\documentclass`, or a file beside or above it that includes it. The engine is chosen per document: a
@@ -468,12 +541,10 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   `latex-preview: true` or its folder's `.latexpreview.json` has `"latexPreview": true` at the top level. The
   converter's LaTeX is compiled as an in-memory `name.tex` (a real `name.tex` beside it is not read, and its
   `name.pdf` is not overwritten); TeX problems are shown on Markdown lines through the converter's line map,
-  next to the converter's own warnings (M1, below).
-- In Restricted Mode nothing compiles by itself; a compile command asks first (a yes holds for the session). When LaTeX Workshop is
-  installed and builds on save, the extension offers once per workspace to turn its auto-build off.
+  next to the converter's own warnings ("Markdown to PDF", below).
 - The engine host starts on the first compile and stops after `livemd2tex.engineIdleMinutes`.
 
-The engine and data are not in the normal package yet (the data packages come with B1 and G0). For a
+The store package does not exist yet; the preview package (below) holds the engine and the core data. For a
 development machine, with a core-data package built for the pinned engine ("The TeX engine"):
 
 ```sh
@@ -487,12 +558,12 @@ copy only in what it is for: a normal profile, as the asset of a GitHub pre-rele
 `extensionDependencies`, so the package needs no other extension (both flags refuse to build if one is added).
 The test copy goes into a throwaway VS Code profile only (`code --user-data-dir DIR --extensions-dir DIR
 --install-extension FILE`, then `Code.exe` with the same two folders), never into a normal profile.
-`npm run test:engine` includes the V0 route at Node level (`test/engine/v0.test.ts`: every corpus document
-through the save pipeline, a second save, a bibliography change, errors on their lines, the Markdown corpus),
-and `npm run test:integration` lays the corpus out as the test window's workspace and saves each document in
+`npm run test:engine` includes the compile-on-save route at Node level (`test/engine/v0.test.ts`: every corpus
+document through the save pipeline, a second save, a bibliography change, errors on their lines, the Markdown
+corpus), and `npm run test:integration` lays the corpus out as the test window's workspace and saves each document in
 the editor (`test/integration/v0.test.ts`).
 
-## Live preview: when to compile (M2-A)
+## Live preview: when to compile
 
 - `src/extension/compile/scheduler.ts` decides when to compile, with no VS Code in it. An edit starts a quick
   pass (one TeX pass on the unsaved text, reusing the `.aux` and `.bbl`) after a pause in typing
@@ -503,19 +574,82 @@ the editor (`test/integration/v0.test.ts`).
   module and the image stay), except the document's first compile, which always finishes. A cancelled
   compile's pass kind and save carry over to the one that replaces it.
 - A quick pass whose log asks for another pass, or whose citations changed, is followed by a full pass.
-- The engine host keeps one worker on standby that has already instantiated the engine and mounted the image,
-  so a compile pays only for its own files and the TeX run.
+- The engine host keeps one worker on standby that has already instantiated the engine and mounted the image, so a
+  compile pays only for its own files and the TeX run. The next standby starts when a compile settles. The earlier
+  order, which starts it as soon as a compile takes the current one so that it prepares while that compile runs
+  (`44add5f`), is kept only as the measuring build's switch `standby=start`; the shipped build cannot take it. Under
+  that order the standby holds about 67 MB (64 MiB) of engine memory beside the running compile's, plus its own
+  JavaScript heap and file tree *(estimate)*; at a cancel three workers are alive for a moment (the one ending, the
+  one running the next job, and the new standby).
+- A job is posted only once the worker it cancelled has exited: a cancelled worker that is still busy must not run
+  beside the next job. A job does not wait for a discarded early worker. That worker never had the job and only reads
+  the image into decompression buffers of its own, so it cannot change what the job reads. The two may run together for
+  a few ms. The early worker's exit is still joined to the chain, so every later job and early run waits for it.
+- The next quick pass started early (`livemd2tex.nextPassEarly`: `pdflatex` by default, `all`, `off`;
+  `src/engine-host/engine/nextPass.ts`, `core.ts`, `worker.ts`). docs/DESIGN.md, "Live behaviour", gives what it does,
+  what is checked, what ends it and when it runs. It is on for pdfLaTeX documents by default from 0.2.0, so a user in
+  live mode pays for a second background worker: its memory, a copy of the project's files, and the CPU time to run the
+  preamble again after each preview, until the engine's idle stop. What a developer needs beside that:
+  - A job carries `prepareNext: { early: true }` only in a trusted workspace, in live mode, for a quick pass, with the
+    setting covering its engine (`pipeline.ts`, `prepareNextFor`; the runner gives it the workspace's own trust,
+    `nextPassContext`), and never with a fixture-only field (`forceShellEscape`, `steps`, `readBack`,
+    `returnNewFiles`). A job that asks for both the early run and the preamble format (the field's `preamble` part) gets
+    only the early run.
+  - After such a job settles, the engine host starts (a tick after the result goes out; a compile or `earlyStatus()`
+    that comes first runs the start itself) a second standby worker (16 MiB stack, the job's data images,
+    `-no-shell-escape` as always) on the same files and the state files the runner will carry (`carriedState` in
+    `engineJobs.ts`, the one rule the runner uses too). TeX runs the preamble and waits where the main file's line with
+    `\begin{document}` starts: the main file's read blocks in `Atomics.wait` on a buffer the host shares.
+  - The next job takes the run only when the host's match holds (the document, the job fields that change TeX's run,
+    the data images in order and the installed ones, the environment override, the engine load, the main file's bytes up
+    to that line, the sorted file lists of the project with its state files and of the package folder). The host then
+    posts the job, with the paths of the files that are not the arrays the run mounted, on the run's port and writes GO;
+    the run claims it (`Atomics.compareExchange`), checks the bytes of every file TeX looked up before the wake, found
+    or not, the files it opened for writing, and whether the preamble asked for the main file's size or date (a stat of
+    the main file's node that no open of it follows; the mechanism is in `nextPass.ts`), writes only the changed files
+    and serves the job's main file from that line on.
+  - A carried state file the preamble opened for writing without reading it first (`\makeindex`'s `.idx`) is left as
+    the run made it; any other carried file it wrote, or a look at the main file's size or date, throws the run away and
+    bars that preamble. A run thrown away ends its worker (the cancel word, then `terminate()`), and the job runs in the
+    standby worker at once, without waiting for that worker to exit; nothing the run wrote reaches it.
+  - A run that already waits (parked, idle) is discarded in the host only (marked dead, so nothing it sends is used, and
+    neither an early run nor a spare worker), and its worker is ended on the event-loop turn after the timed job's result
+    has been handed to the caller (or the job failed or was cancelled, or the host stops): ending it while the job's TeX
+    runs slowed that TeX by the same time (`callMainMs`). Its exit is joined to the chain at once. A run still in its
+    preamble is ended at once, as it burns CPU. A failure of the early run before its wake is an `ended` notice on its
+    port, never a result: the host takes a result only once the run has woken. The probe's live-worker counts and
+    `early.discardMs` are in `test/speed/README.md`.
+  - The states of an early run, and what the engine host does:
+
+    | State | What the host does |
+    |---|---|
+    | Still in the preamble when the job comes | Hands the job over, but takes it back and sends it to the standby worker once the run has gone 1.5 times the document's last time to the wait. |
+    | Waiting | Hands the job over, or ends the run when any other job comes. |
+    | Ended before the wait (`\endinput`, a fatal error, a trap) | The run is ended, and that preamble gets no early run again in this engine host while the data images stay the same; a fix in an `\input` file does not lift the bar. |
+    | Looping (TeX not at the wait within 3 times the last quick pass's TeX time, at least 2 s, counted from TeX's own start) | The run is ended, and that preamble gets no early run again. |
+    | Too old (more than 5 minutes, or another day) | A timer ends it and starts nothing; a job never uses one. |
+
+    After a compile that hit the extension's request time limit, the engine service asks for no early run until a
+    new engine host starts. One early run at a time. The result's `early` says what happened (used or not, why, how
+    long the job waited for the run, how long ending it took), and so does the compile's log line; the engine host's
+    memory answer gives the early run's state (`early`) and the host's CPU time (`cpuMs`).
+- `npm run test:unit` runs `test/unit/nextPass.test.ts` (the read on a fake node, the claim, the record and the check at
+  the wake, the match, the time limits, `prepareNextFor` and "On save" mode, and a pin of the glue's file system shape:
+  `contents`, `usedBytes`, `stream_ops.read`, `lookupPath`) and `test/unit/engineCoreEarly.test.ts` (the host's states
+  with a stand-in worker), and `test/unit/engineServiceEarly.test.ts` (no early run after a request time limit).
+  `npm run test:engine` runs `test/engine/nextPass.test.ts`: each case's next quick pass, early or not, against a normal
+  quick pass of the same job on a fresh worker, with fixed dates, byte for byte (PDF, state files, log, SyncTeX, files
+  read). The two cases that print the main file's own date (`embedfile`, `\pdffilemoddate`) compare with that date
+  masked: a project file's date is the moment its run mounted it, which two normal runs need not share to the second. A
+  preamble barred from early runs is checked by seeing that no early run starts after its next pass, before any other
+  compile could end one.
 - TeX runs with `-recorder`; the files each compile read (and its `.bib` files) are watched, and a change on
   disk to one that is not open in an editor recompiles.
 - The status bar switch (`$(zap) Live` / `$(save) On save`, setting `livemd2tex.compileOn`) turns live
   compiles off; saves still compile. The engine host stops after `livemd2tex.engineIdleMinutes`.
-- Confinement (`src/extension/project/confine.ts`): the project folder is the workspace folder that holds the
-  document (the document's folder when none does). Only the document's folder and below are read, plus files
-  the documents name elsewhere in the project folder. An absolute path, or a `..` that leaves the project
-  folder, is not read, and the Problems panel says so on its line (`\input{../../.ssh/id_rsa}` is the
-  fixture). A file reached through a link (a symbolic link or a Windows junction) that leads outside the
-  project folder is not read either, and the Problems panel says so too. A file in no workspace folder reads
-  only the files beside it, plus the files it names.
+- Confinement (`src/extension/project/confine.ts`; docs/DESIGN.md#confinement-and-trust): `\input{../../.ssh/id_rsa}`
+  is the fixture. A path or a link that leaves the project folder is not read, and the Problems panel says so on its
+  line. A file in no workspace folder reads only the files beside it, plus the files it names.
 - The named files come from `\input`, `\include`, the graphics and listings commands, `\VerbatimInput`, the
   bibliography commands, the `import` package, the folders of `\graphicspath`, and `\usepackage`,
   `\documentclass` and `\bibliographystyle` when the name holds a path. `\openin` and names built by macros are
@@ -535,11 +669,20 @@ the editor (`test/integration/v0.test.ts`).
 
 `npm run test:engine` runs `test/engine/m2a.test.ts` (confinement, watched files, quick passes, cold start) and
 `test/engine/liveSession.test.ts`, a scripted typing session through the scheduler and the engine
-(`M2A_SESSION_SECONDS=600` for the ten-minute session; 45 s by default). The short run only checks that the
-loop gives fresh PDFs, and its test title says so. The latency limit is the single pass plus 1 s: S1's figure
-for T1, and a fixed figure measured the same way for P1.
+(`M2A_SESSION_SECONDS=600` for the ten-minute session; 45 s by default). It measures; only the latency limit is a pass
+criterion, and the short run only checks that the loop gives fresh PDFs (its test title says so). The latency limit is
+the single pass plus 1 s: a fixed figure for the test document T1, measured earlier, and a fixed figure measured the
+same way for P1.
+- With `M2A_NEXT_PASS=on` its quick passes ask for early runs of the next quick pass, and with `M2A_NEXT_PASS=both` each
+  session runs twice, early runs off and then on; two more documents then join (an article with `\makeindex`, and
+  Markdown notes whose typing adds the first table and edits the title), and each session reports the share of quick
+  passes that found an early run waiting, the ones that met it still in its preamble and what that added, the early runs
+  thrown away by cause, and the engine host's CPU per minute. These are measures, for a quiet machine.
+- With `M2A_PREAMBLE=1` the session runs with the preamble format's setting on (early runs off); either way it reports
+  the engine host's preamble checks (started, cancelled, refused, stored, per minute, and their CPU) and the quick
+  passes that ran on a format.
 
-## The PDF viewer (S3)
+## The PDF viewer
 
 `src/webview/viewer.ts` shows PDFs with pdf.js 6.4 in a webview under the CSP `default-src 'none'`, scripts
 from the webview's `cspSource` with `'wasm-unsafe-eval'`, `worker-src blob:`. Two slots swap so a new PDF
@@ -551,186 +694,7 @@ extension and hands them to the worker. pdf.js then skips ICC colour management 
 conversion). Bytes sent to the webview are always plain `Uint8Array` views: a Node `Buffer` would arrive as
 `{type: 'Buffer', data: [...]}`.
 
-## Private test files
-
-Private documents and the tests that use them never enter this repository. A git-ignored
-`.private-fixtures.json` (format: `.private-fixtures.example.json`) points to copies kept outside it. Tests that
-need them skip when the file is absent, and nothing derived from them is written inside the tree.
-
-The same file can name a private test folder outside the repository (`"privateTests"`). It is laid out like
-`test/`, with `engine/`, `unit/`, `integration/` and `converter/`. Write each test there as if it lay one folder
-below the repository root, so it imports `../../src/...` and `../../test/support/...`.
-
-- `scripts/private-tests.mjs` type-checks the folder against the repository and compiles it into the git-ignored
-  `out/private/`. `npm run test:unit`, `npm run test:engine` and `npm run test:integration` run it after `tsc`.
-- Each test runner adds `out/private/<suite>/**/*.test.js` (`.mocharc.cjs` takes `unit` and `converter`,
-  `.mocharc.engine.cjs` takes `engine`, `.vscode-test.mjs` takes `integration`).
-- Without the file or the folder, nothing is added and nothing is said (`scripts/lib/private-tests.cjs`).
-  `test/unit/privateTests.test.ts` checks this hook on a throwaway folder.
-
-## Integration tests and an open VS Code window
-
-`npm run test:integration` starts a second VS Code window with its own throwaway profile. Keep runs few; the
-window closes when the tests finish (about 110 s with the V0 workspace: 58 tests on 2026-10-16, VS Code 1.142).
-The throwaway profile's extensions folder starts empty, so the window runs without `--disable-extensions`; the
-built-in extensions that start language servers or git are switched off one by one.
-
-Day-1 check (M0, 2026-10-15, VS Code 1.141 on Windows): `@vscode/test-cli` runs while your own VS Code window
-is open; the test window uses its own profile and does not touch yours. One exception: while VS Code is
-installing an update in the background, it refuses to start any new window from the same installation until
-you restart VS Code. The launcher detects that state and says so. If the command line ever cannot run the
-tests, run them by hand with F5 (an Extension Development Host); from G0 they also run on CI.
-
-## Measuring speed
-
-The speed tools are in `test/speed/`: the pass rule (`compare.ts`) and the shape of the result files it reads
-(`samples.ts`), the reader of the benchmark's options and its start-load report (`benchArgs.ts`), shared helpers
-(`common.ts`, which holds the measuring lock), the benchmark's six documents (`docs.ts`), CPU profiles
-(`profile.ts`) and a data package unpacker (`unpackData.ts`). None of them knows the engine's file names. The
-benchmark itself, which drives the extension's compile route and writes the result files, and the focused
-experiments come with the engine's own build, which renames the engine's files they start; their commands are
-added here then. `compare.ts` reads result files only.
-
-- The probe (`src/engine-host/engine/speedProbe.ts`) is built in only by `--speed-probe`, which cannot be combined
-  with `--production`. Every other build bundles `speedProbeOff.ts` in its place, in every bundle and for any import
-  path that ends in `speedProbe`; the stand-in does nothing and reads no variable. `test/unit/speedProbe.test.ts`
-  fails if any built script in `dist/` holds the probe, and checks the stand-in's values; the VSIX scan refuses a
-  package whose scripts hold the text `LIVEMD2TEX_SPEED_`. By hand,
-  `node scripts/build.mjs && grep -c LIVEMD2TEX_SPEED dist/engine-worker.js` prints 0. Run `node scripts/build.mjs`
-  again before packaging or before the other tests.
-- In the measuring build the probe still does nothing unless the engine host's environment sets
-  `LIVEMD2TEX_SPEED_PROBE=1` (the benchmark sets it). Its switches (`LIVEMD2TEX_SPEED_RESTORE`, `_SYNCTEX`,
-  `_STACKLIMIT`, `_LZ4SLOTS`, `_FILES`, and a job's `.speed.json` file) are read only then, and a value that is not
-  on a switch's list is ignored. It also fixes the dates (`SOURCE_DATE_EPOCH`), so two runs give the same PDF bytes,
-  and reports the worker's own phases and its thread's CPU time in each step's `probe` record.
-- Compare in pairs: the same text compiled twice, A and B, one after the other, so a busy machine slows both alike.
-  Calibrate first with an A/A run of the same rows and kind, on the same engine, image and host flags as the test's
-  A side, and give that file to `compare.js --band`. A result file records each engine by the hash of its files and
-  each image by the hash of its index file, and the load at the start: the CPU use over two seconds, the free
-  memory, and what a calling script reports in `LIVEMD2TEX_SPEED_START_LOAD`, read at that moment (JSON: `wslLoad`,
-  WSL's one-minute load average; `windowsCpuPct`; `power`). A field of the wrong type stops the benchmark. A calling
-  script reports a WSL load of 0 when WSL is not running, since reading it would start WSL's virtual machine and take
-  memory the run needs. The benchmark's own power watcher reads Windows' battery status at the start, about every
-  30 s and at the end, and the result file keeps every reading with its time; on another system the file says that
-  there is no watcher.
-- With two engine hosts (B with other flags, another image, other variables or another engine), both restart every
-  `--restart-every` pairs (4) within a row, the one started first alternating. Each host keeps its own speed for as
-  long as it runs (within about 1 to 3 %), so the pairs between two restarts form one block, and the blocks, not the
-  pairs, are a two-host row's independent units: 16 pairs make 4 blocks, 2 in each start order. In one host (A and B
-  differ only in a worker switch) the row is one block.
-- `compare.js --paired P.json --aim doc:mode,... --band CAL.json` judges a change aimed at a gain. An aimed row
-  passes with at least `--min-pairs` pairs (default 8; 16 to 20 for a gain under 10 %), an even number, B faster in a
-  clear majority (sign test, p at most 0.05, on the untied pairs: a tie counts as neither), and a median change below
-  minus the band, 3 d/√n, where d comes from the calibration's row (10 % for a row it lacks, which the report names).
-  With two hosts the band is the larger of that and 3 d_block/√blocks, where d_block is the median of the
-  calibration row's absolute block medians and blocks is the number of blocks in the run's row; the report shows
-  each block's median. Any other row fails when its wall median is past the band and either the sign test says B is
-  slower or the CPU median is past its band too. Every pair,
-  set-aside tries included, must give the same PDF, `.aux`, problems list and SyncTeX text (`--outputs-may-differ`
-  lifts this for an engine or data change, but a pair still fails if either side has no PDF, the page counts differ,
-  or B has more errors). A pair is noisy above 40 % machine CPU or below 1,000 MB of free memory, whatever the run
-  was told. `compare.js` also fails a missing CPU time (unless `--no-cpu`), a row with more than half its pairs
-  noisy, a run that started busy, with less than 3,000 MB free, or reported no WSL load (`--no-wsl` on a machine
-  without WSL), a run whose power record has a reading that is not mains, fewer than a start and an end reading, a
-  gap of more than 90 s (a watcher that stopped), or no readings (`--no-power` on a system without the watcher; it
-  is refused for a run made on Windows, where the watcher always runs), a two-host row whose hosts started in one
-  order only, and a calibration that is not A/A, pairs the other way, ran under another runtime, engine, image or
-  host flags than the run's A side, restarted its two hosts at another interval, fails the same start and power
-  checks, is noisy in more than half its pairs, has a row with fewer than 10 pairs (with two hosts, fewer than 4
-  restart blocks outside fresh mode), or has a row that leans: its two-sided sign test on the untied pairs is clear
-  after Holm's correction for the number of rows the run uses (0.10 for the family). The report gives each guard
-  row's band as the slowdown that would pass unseen, and names every check that `--no-cpu`, `--outputs-may-differ`,
-  `--no-wsl` or `--no-power` lifted. The worker's CPU time is reported but is no
-  second witness: on a loaded laptop it grows with the load as wall time does. PASS is necessary, not sufficient. A
-  change gets one full rerun at most, of every row, with a fresh A/A calibration made in the same quiet window and
-  judged by the same rules; it passes only if the rerun passes every row; both runs are reported.
-- A change that only removes work, one of those named in `compare.ts`'s `REMOVES_WORK_TIMERS` (today the restore
-  between programs), is judged with `compare.js --paired P.json --removes-work restoreMs --band CAL.json`, with no
-  aimed row. The timer's entry lists every document and mode the change acts on (for `restoreMs`: all six
-  documents, quick and cold), and says whether the change moves work past the result. `--rows` may add rows, never
-  leave one out. Every row is a guard row, and every other check above applies; each listed row needs at least 16
-  pairs and a calibration row. The timer must be present on both sides (the benchmark writes a missing one as
-  `null`), lower on B in a clear majority of pairs in each listed row, and higher in none; and in each listed row the
-  wall median must show the timer's gain: at most minus that gain (as a share of A's wall time) plus the band, or the
-  work may have moved out of the timed code. When the entry says work moves past the result, the default-pause run
-  is given as `--paired` and a run made with `--pause 0` as `--pause0` (its calibration as `--pause0-band`), and both
-  must pass. The gain claimed is the timer's.
-- Unpaired mode (`compare.js A.json B.json [--a2 A2.json] [--allow 5] [--aim ...]`) is for a B that cannot run beside
-  A. It checks the same outputs, that every row of A and every aimed row is in both files, that no row is slower than
-  `--allow` %, and that each aimed row is faster by more than `--allow` and A's own drift. It has no sign test, no
-  noisy check and no start-load check, so pairs are better whenever B can run beside A.
-- One measurement at a time: the tools take `../speed_runs/.measuring.lock`. Do not measure while a WSL build runs:
-  `compare.js` fails a run that started at a WSL load above 1, however its pairs went. Results go to
-  `../speed_runs/` (outside the repository) or `--out`; the printed tables hold no absolute path. A table pasted into
-  a commit message goes through the marker hook.
-
-## CI and the public history on GitHub
-
-CI runs on GitHub since G0: on the first commit of the fresh history, and on each later sync once it is pushed.
-
-
-- `.github/workflows/ci.yml`: the private-marker scan over the tree and the whole history; then, on every push,
-  Linux x64, Linux arm64 and Windows x64 (`test-runner.yml`: install from the lockfile, the pinned engine inputs
-  cached by `engine/pins.json`, lint, typecheck, unit, engine and VS Code tests, with `xvfb` on Linux; both VSIX
-  scans on Linux x64). Windows arm64 and Apple Silicon run on release candidates (tags `v*-rc*`, or by hand). A
-  plain-Node-24 job runs the unit and engine tests weekly and on release candidates. The file states the
-  minutes estimate for the private phase.
-- `.github/workflows/floor.yml`: the integration tests under VS Code 1.105 and older versions, to find the oldest
-  that passes. `.github/workflows/references.yml`: pandoc's references for the Markdown corpus, and the
-  zeroperl check for v1.1. Both run on GitHub only; pandoc and old VS Code versions never reach a development machine.
-- `.github/workflows/release-sources.yml` runs by hand on a draft release, before it is published: it attaches the
-  sources of what the release's packages ship ("Licences, notices and releases", below). It is the one workflow
-  with write access to the repository's contents, for the release's files; it pushes nothing, and its actions are
-  pinned by commit.
-- `.github/workflows/bundle.yml` (B1, run by hand) builds the two data packages from the pinned TeX Live snapshot.
-  Its jobs are pin, fetch, build, a sharded closure test, the corpus, the reference and, by input on `main`, the
-  release of the two data packages ("The data sets", below); each keeps its report when it fails. The pin job checks TeX Live's signature with `gpg` on the runner, against the key whose
-  fingerprint `engine/bundle-pins.json` pins.
-  - The builder follows the plan's rule: no Python and no Perl.
-  - The reference job is the exception, and why it is allowed. It installs the TeX Live that the public corpus is
-    compared with, and TeX Live's only installer and package manager (`install-tl`, `tlmgr`) are Perl. The job
-    runs on the GitHub runner only. It starts after the build job has put the packages' SHA-256 in the job
-    summary, and it downloads only the corpus and the package list, so the Perl never touches a data package.
-    It checks the installer against TeX Live's signing key, and installs without root into the runner's temp
-    folder. Nothing of it reaches a development machine.
-- On CI only, `@vscode/test-cli` downloads the VS Code version the workflow names. Both `CI=true` and
-  `LIVEMD2TEX_ALLOW_VSCODE_DOWNLOAD=1` must be set (`scripts/lib/test-vscode.mjs`); elsewhere the tests use
-  the installed VS Code, and the launcher fails if a download happened anyway.
-- `test/engine/corpusBaseline.test.ts` is G0's acceptance check: P1 to P8, compiled with the core data and the Extra
-  Packages add-on, give the same page counts and missing-package lists on every runner as on a development machine,
-  and `P7-core-only` (core data alone) reports `biblatex.sty` missing. `test/baselines/corpus.json` holds the SHA-256
-  of both images; with other images the test fails (it never skips), so rewrite it after a data release with
-  `LIVEMD2TEX_WRITE_CORPUS_BASELINE=1 npm run test:engine`.
-- `node scripts/fresh-history.mjs` makes the fresh history. It puts the files of `main` in one commit, in a new
-  repository outside this one (default `../public_candidate`), with no remote. The commit's author is
-  `haberwooki <189794217+haberwooki@users.noreply.github.com>` (`--author` changes it), and its times are in UTC.
-  A report goes beside the folder (`../public_candidate.report.txt`). It has the private-marker scan of the tree
-  and of the history, any watched words (`--watch`), and every run of 8 words that a public file shares with a
-  private fixture or a text file of the private test folder. The repository's owner reads the report before
-  anything is pushed.
-- `node scripts/public-sync.mjs --message "..." [--ref main]` brings the public repository up to a later commit of
-  this one. It adds one commit on top of the public clone's `origin/main`, made from the files of that commit,
-  never from this repository's history. The commit has the same author and UTC times. The message is required and
-  written by hand (`--message` or `--message-file`); it is never made from this repository's commits. Before
-  anything is written, any of these stops the sync:
-  - a private file by name (`.private-fixtures.json`, `.private-markers.json`, any `.private-*` path);
-  - a private marker in a file, a file name or the message (plain, encoded or decoded);
-  - a branch name of this repository, something that looks like a commit hash, or the words "private",
-    "overlay", "laptop" or "worklog" in the message;
-  - a run of 8 words that a changed file shares with the private texts, unless the reviewed allow-list
-    (`../public-sync-allow.json`, outside the repository; `--allow` names another) or the public history
-    already holds it;
-  - private texts that cannot be read (no `.private-fixtures.json`, a missing folder, a pair that cannot be
-    read). `--no-private-check` waives the comparison only on a computer without the private markers file.
-
-  After the commit it scans the clone's whole history again.
-  - `../public_candidate.sync-report.txt` holds the report: the changed files, the scans, and the runs that
-    stopped it. It is private; keep it out of any upload or issue.
-  - `../public_candidate.sync.json` records which commit here each public commit came from. It stays beside the
-    clone, never in it.
-  - A second run with the same commit changes nothing. The script never fetches, adds a remote or pushes.
-
-## Markdown to LaTeX (C0a)
+## Markdown to LaTeX
 
 The extension converts Markdown to LaTeX itself (`src/converter/`), with no pandoc and no outside program. The
 dialect aims at pandoc's Markdown, so existing documents work, plus the GitHub and Obsidian habits people use:
@@ -775,7 +739,7 @@ The HTML view plugin for VS Code's own Markdown preview does nothing unless the 
 Tests: `test/converter/` (unit, under plain Node with the stubs), with the public corpus P9, P10, P16, P17 and
 Manubot's rootstock sample in `test/converter/corpus/` and their hand-written expected structures.
 
-## Presets and class templates (C0b)
+## Presets and class templates
 
 A preset is a JSON file of options for the converter, one set per mode. It is off unless a folder config names
 it. The same converter, line map and views are used; the preset only changes how text is escaped and how front
@@ -837,7 +801,7 @@ Class templates: a `documentclass` of `revtex4-2`, `IEEEtran`, `elsarticle`, `ac
 writes the title, authors, affiliations, abstract and keywords the way that class expects, leaves out packages
 the class loads or forbids, and picks its bibliography style (`src/converter/classes.ts`). Starting documents
 for each are in `templates/markdown/` (CC0); "New document from template" offers those for REVTeX, IEEEtran,
-elsarticle and report (M4, below). CTAN's llncs has no sample paper that compiles, so its starting document is
+elsarticle and report ("New documents, the walkthrough and help for TeX errors", below). CTAN's llncs has no sample paper that compiles, so its starting document is
 our own. acmart's fonts (Libertine, newtx, Inconsolata) are in core-data.
 
 Tests:
@@ -856,7 +820,7 @@ typesets on the bundled engine). Private tests, such as a preset's output compar
 whitespace- and comment-blind diff, live outside the repository in a test overlay named by `.private-fixtures.json`,
 and are skipped when it is absent.
 
-## Markdown to PDF (M1)
+## Markdown to PDF
 
 A Markdown file is typeset with pdfLaTeX and the default template unless it has characters pdfLaTeX cannot
 print as single characters. Those are Greek or arrows in code or math, box-drawing lines, script letters, most
@@ -902,7 +866,7 @@ Tests: `test/converter/m1.test.ts` (unit), `test/engine/m1.test.ts` (P9, P10, P1
 symbols checked in the PDF's text as pdf.js reads it). Private documents are typeset the same way by the private
 test overlay, when `.private-fixtures.json` names one.
 
-## Click-to-source and source-to-PDF (M2-A, SyncTeX)
+## Click-to-source and source-to-PDF (SyncTeX)
 
 - **PDF to source:** in the preview, a double-click or a Ctrl+click (Cmd+click on macOS) opens the source line,
   with the clicked word selected. For Markdown, the line goes through the converter's line map to the Markdown
@@ -959,7 +923,7 @@ Tests:
 - `test/integration/sync.test.ts` runs both ways through the real viewer.
 - `test/integration/syncTags.test.ts` covers a click on the PDF on screen, links, and the lists.
 
-## Several documents, LaTeX Workshop, trust and the keyboard (M2-B)
+## Several documents, LaTeX Workshop, trust and the keyboard
 
 **Several root documents in one folder.** Each `.tex` file with `\documentclass` is its own document with its
 own preview. A file without one belongs to the document named by its `% !TEX root` comment, else to a document
@@ -983,11 +947,11 @@ need no TeX installation), and this extension builds and previews.
 
 The rules are unit tests against LaTeX Workshop 10.19.0's own keybindings and PDF editor
 (`test/unit/coexistence.test.ts`). `node scripts/run-integration.mjs --with-latex-workshop` also runs the
-integration tests beside LaTeX Workshop, installed into a throwaway test profile only. There the stubs allow
-LaTeX Workshop two things, so that it activates: the MathJax worker process it forks, and its PDF viewer's
-server on the loopback address 127.0.0.1. Its builds stay blocked and recorded. So the tests see both
-extensions build on save, and only ours once the offer's setting is written. The walkthrough step about the
-pairing is `walkthrough/latex-workshop.md`.
+integration tests beside LaTeX Workshop, installed into a throwaway test profile only. In that window the stubs
+allow LaTeX Workshop two things, so that it activates: the MathJax worker process it forks, and its PDF viewer's
+server on the loopback address 127.0.0.1 (`test/stubs/coexist.cjs`). Its builds (it runs `latexmk`) stay blocked and
+recorded. So the tests see both extensions build on save, and only ours once the offer's setting is written. The
+walkthrough step about the pairing is `walkthrough/latex-workshop.md`.
 
 **Workspace Trust.** In Restricted Mode:
 
@@ -1000,9 +964,6 @@ The manifest declares limited support. A setting that names a file path will be 
 (none does yet, and a unit test fails if one is added without being listed). `test/restricted/restricted.test.ts`
 checks all of this in a real Restricted Mode window: `scripts/run-integration.mjs` starts it with Workspace Trust
 on and a workspace nobody trusted, because `@vscode/test-cli` always turns Workspace Trust off.
-
-**Markdown stays opt-in.** The HTML view plugin for VS Code's Markdown preview does nothing unless switched on,
-and a Markdown file is typeset only after "Open LaTeX preview", or when its front matter or folder config asks.
 
 **The viewer by keyboard and screen reader.**
 - The toolbar (previous and next page, zoom, fit width, go to source) has labels for screen readers.
@@ -1034,15 +995,15 @@ Tests:
   listener); other files, other addresses and other forks stay blocked. The forks are allowed as exact
   (target, caller) pairs (`allowForkPairs` in `test/stubs/stub-state.cjs`), and the crossed pairs are refused.
 - `test/engine/multiroot.test.ts`, on the multi-root fixture `test/corpus/multiroot/` (CC0).
-- `test/integration/multiroot.test.ts` and `coexistence.test.ts`; the latter runs with LaTeX Workshop installed in
-  a throwaway profile (`--with-latex-workshop`). LaTeX Workshop stays inactive there, because the test stubs block
-  the worker process it starts. So these tests check the setting it reads, its keys and its PDF editor, not two
-  builds on save side by side.
+- `test/integration/multiroot.test.ts` and `coexistence.test.ts`; the latter runs with LaTeX Workshop installed in a
+  throwaway profile (`--with-latex-workshop`) and checks that it activates, that our compile and PDF write work beside
+  it, that it is not the editor for `.pdf` files, that no keybinding is shared, and that both extensions build on save
+  until the offer's setting is written, after which only ours does.
 - `test/integration/keyboard.test.ts`: every viewer command with no mouse event. It also reads the first page's
   canvas as drawn: white with dark ink, then black with white ink under VS Code's High Contrast theme.
 - `test/restricted/restricted.test.ts`, in a Restricted Mode window.
 
-## When a package is missing (M6)
+## When a package is missing
 
 - **The preamble scan** (`src/extension/project/packageScan.ts`) runs before every compile. It reads
   `\documentclass`, `\usepackage` and `\RequirePackage` (options and lists), `\usetikzlibrary`,
@@ -1055,7 +1016,7 @@ Tests:
   prompt.
 - **Package indexes.** Each data set has one: file name to package, and the files each package loads. The
   builder writes it into the set's `data/manifest.json`, and the core manifest also lists what the Extra Packages
-  add-on holds (`elsewhere`). The core's own dependencies are left to B1's closure test, and a project's class or
+  add-on holds (`elsewhere`). The core's own dependencies are left to the data builder's closure test, and a project's class or
   package is not followed (they load some packages only for some options).
 - **"Install Extra Packages"** opens VS Code's Extensions view on `haberwooki.livemd2tex-extra-data`; the user
   installs it there and the extension downloads nothing. The resolver (`src/extension/engine/dataResolver.ts`)
@@ -1064,7 +1025,7 @@ Tests:
   message.
 - **A data extension is an image.** Its `data/` folder holds `manifest.json` and one image: a `.data` file and
   its index, in the layout of the core image (Emscripten's file_packager format; `scripts/lib/data-image.mjs`
-  builds it). The manifest's format is the contract B1 builds to (`DataManifest` in
+  builds it). The manifest's format is the contract the data builder builds to (`DataManifest` in
   `src/extension/engine/dataSets.ts`): `format` 1, `texLive`, `abi`, `image` (`file`, `index`, `bytes`,
   `sha256`), the package `index`, and in the core `elsewhere`. When the scan needs one of its packages, the
   engine host reads the image once and every compile worker mounts it whole under `/texmf-extra`, searched after
@@ -1104,7 +1065,61 @@ its own compile, never an older one that was still running); `test/engine/gate2.
 an image's package loads indirectly, the mount after "not found", a package build beside a live compile, the
 user's files in the change sets).
 
-## The data sets: core-data and extra-data (B1; released as core-data-ae9dbba-2 and extra-data-ae9dbba-2)
+## New documents, the walkthrough and help for TeX errors
+
+- **New document from template** (`src/extension/templates/`), in the Command Palette and in File > New File.
+  `catalog.ts` lists the starting documents, with no VS Code in it; `newDocument.ts` is the command. It makes a
+  new folder with a free name (`article`, `article-2`, ...). Nothing is overwritten, by construction (`place.ts`,
+  with no VS Code in it): only a parent that does not exist counts as empty, and any other failure to list it
+  refuses with a plain message and nothing written; a folder that is there although the listing did not show it is
+  refused; each file is created with a workspace edit that may not overwrite; two runs at once (API calls) take
+  turns (`oneAtATime`), so they never share a folder. Files go through VS Code's file system only. A Markdown document gets
+  `latex-preview: true` in its front matter. The preset paper gets a `.latexpreview.json` that names the example
+  preset, copied beside it. The command takes a template id and a folder as arguments, as the walkthrough's
+  buttons do; otherwise it asks. The starting documents are in `templates/` (CC0); `.vscodeignore` ships them
+  and the example preset.
+- **The walkthrough** "Get started with liveMd2Tex" (`contributes.walkthroughs` in `package.json`, pages in
+  `walkthrough/`): open a sample, see the preview, try Markdown, a missing package, and LaTeX Workshop. Its
+  buttons run "New document from template" with a template id, so the user only picks a folder.
+- **Help for TeX errors** (`src/extension/diagnostics/errorHelp.ts`). The table matches the message as the log
+  parser gives it, and adds a sentence that names the command, file or environment. The 20 errors: undefined
+  control sequence; file not found (a package or class, an image, another file); missing `$`; extra `}` or
+  forgotten `$`; missing `}`; too many `}`; runaway argument (a paragraph ended); file ended while scanning;
+  environment undefined; `\begin` ended by another `\end`; misplaced `&`; extra alignment tab; missing number;
+  illegal unit; missing `\begin{document}`; preamble-only command; no line to end; lonely `\item`; double
+  superscript or subscript; and a Unicode character pdfLaTeX cannot print. The runner adds the help to each TeX
+  error that has one (`withErrorHelp`); the Problems panel shows it on its own line after TeX's message, with the
+  error's id (such as `undefined-command`) as the problem's code (`compile/outputs.ts`). An error shown on a
+  Markdown line gets the Markdown wording where it differs (the front matter's `engine:` and `header-includes`,
+  not `% !TEX` lines or the preamble). For an undefined command inside a macro or an argument, the log parser
+  keeps TeX's first context line as `(in: ...)`, and the help names its last command: the one TeX did not know.
+  epstopdf's "Shell escape feature is not enabled" note (graphicx with hyperref) is left out unless the compile's
+  files include an .eps file; then it has help, and so does the missing `*-eps-converted-to.pdf` (put a PDF copy
+  beside the figure). Fixtures: `test/fixtures/shell-escape/`; test: `test/engine/shellEscapeNote.test.ts`.
+
+Tests:
+
+- `test/unit/templates.test.ts`: the catalog, the opt-in, free names, and that every starting document ships in
+  the VSIX (vsce's own file list).
+- `test/engine/newDocuments.test.ts`: each starting document, written as the command writes it, typesets on the
+  bundled engine with no TeX error and no undefined reference. A journal class is first named by the preamble
+  scan, then typesets with its files from the pinned CTAN set.
+- `test/unit/errorHelp.test.ts` and `test/engine/errorHelp.test.ts`: each of the 20 errors happens on the engine
+  from its fixture in `test/fixtures/tex-errors/` (CC0) and gets its help; in `variants/`, an undefined command
+  inside a macro and inside an argument gets help that names it; the Markdown wording on Markdown lines.
+- `test/unit/newDocumentPlace.test.ts`: nothing is replaced when the parent cannot be listed, when the folder is
+  there but not listed, or when a file appears before it is created. `test/integration/m4.test.ts` checks VS
+  Code's create-only write on a real file.
+- `test/unit/storeReadme.test.ts`: README.md, the store page, has no developer sections or build commands.
+- `test/unit/walkthrough.test.ts`: the five steps in order, every page in the VSIX, every button a contributed
+  command with a template the catalog has, and each page's "Click ..." the label of its button.
+- `test/integration/m4.test.ts`, in VS Code: the command makes a LaTeX article (twice: `article`, then
+  `article-2`), a Markdown article and the preset paper, each with its PDF; each of the 20 fixtures shows its
+  help in the Problems panel; the walkthrough opens.
+- By hand, waiting for its testers: `test/manual/walkthrough-timed.md`, the timed check that a newcomer reaches a
+  PDF from the walkthrough alone in under 10 minutes.
+
+## The data sets: core-data and extra-data (released as core-data-ae9dbba-2 and extra-data-ae9dbba-2)
 
 `scripts/build-bundle.mjs` builds the two data sets from TeX Live itself, on GitHub (`.github/workflows/bundle.yml`,
 run by hand). On a development machine it runs on a downloaded copy of the pinned snapshot (`--local DIR`), to
@@ -1148,21 +1163,8 @@ its unit tests use tiny made-up archives.
     - the six cheapest of the larger ones: bidi, hfbright with cmbright, fourier, stix2-type1, arimo and
       fontawesome7;
     - lhcyr, whose T2A metrics (7, 9 and 10 pt) join lh's (6, 8, 10.95, 12 and 17.28 pt), with cm-super's outlines
-      from core-data. Not every style has metrics in each of these sizes. In a 10 pt document (yes: the text is
-      set; no: its metrics exist only as Metafont sources, and its text is left out; compiled 2026-11-02):
-
-      | Size | roman | bold | italic | slanted | bold italic | sans | bold sans | typewriter |
-      |---|---|---|---|---|---|---|---|---|
-      | `\tiny` (5 pt) | no | no | no | no | no | no | no | yes |
-      | `\scriptsize` (7 pt) | yes | yes | no | no | no | no | no | yes |
-      | `\footnotesize` (8 pt) | yes | no | no | no | no | no | no | yes |
-      | `\small` (9 pt) | yes | yes | yes | yes | no | no | no | yes |
-      | `\normalsize` (10 pt) | yes | yes | yes | yes | no | yes | yes | yes |
-      | `\large` (12 pt) | yes | yes | yes | no | no | no | no | no |
-      | `\Large` (14.4 pt) | no | no | no | no | no | no | no | no |
-      | `\LARGE` (17.28 pt) | yes | yes | no | no | no | no | no | no |
-      | `\huge` (20.74 pt) | no | no | no | no | no | no | no | no |
-      | `\Huge` (24.88 pt) | no | no | no | no | no | no | no | no |
+      from core-data. Not every style has metrics in each of these sizes; the README's list of limits gives the
+      table for a 10 pt document (compiled 2026-11-02).
 
     Larger font packages (Fira, Roboto, Source Sans and others, 3 to 75 MB each) stay out, and the files that need
     them are expected failures (below).
@@ -1268,11 +1270,11 @@ its unit tests use tiny made-up archives.
     path, its package, its original's SHA-256, the snapshot archive that holds the original unmodified (its URL),
     what was done to it, and the date of the build. README.md and LICENSE.txt point to it, and a packed GPL font it
     does not list stops the build.
-  - **Where the sources are (the licence gate, M6).** CTAN keeps only a package's newest version, so a pointer to
+  - **Where the sources are (the licence gate).** CTAN keeps only a package's newest version, so a pointer to
     CTAN alone stops finding the source of the shipped files at the next update. LICENSE.txt therefore names the
     pinned snapshot (its date and URL), which keeps each package's run, source and doc archives as shipped. For each
     package under the GPL, LGPL or AGPL, or with a packed font under the GPL, `licences.json` lists those archives
-    (`archives`: kind, URL, the tlpdb's SHA-512), and the release attaches a copy of each (Releases, below).
+    (`archives`: kind, URL, the tlpdb's SHA-512), and the release attaches a copy of each ("Releases", "The extension release").
   - A licence with no rule, a text that is not the pinned one, and a package whose text or terms are not found
     stop the build. cv4tw is left out of extra-data for this: none of its files states its terms.
 - **Core size: fonts kept in core, one add-on; decided by the maintainer, 2026-10-22.** core-data keeps its fonts
@@ -1308,9 +1310,8 @@ its unit tests use tiny made-up archives.
     carry several licences that its Catalogue licence does not give) as they are. The package's README and
     LICENSE.txt say how the fonts are stored; LICENSE.txt groups the packed fonts by their own terms, lists the
     fonts stored as they are with the reason, and quotes the LPPL's clause 9 on alternative formats.
-  - **Cost.** Unpacking costs about 15 ms per MB of fonts read. On T1, P1 and P5 (two runs of one cold and three
-    warm compiles each) the compile times stayed within run-to-run noise, about ±15 %, and the engine host's peak
-    memory was about 600 MB packed and 617 MB unpacked (a Windows 11 development machine, Node 22). A compile
+  - **Cost.** Unpacking costs about 15 ms per MB of fonts read. On T1, P1 and P5, compile times stayed within
+    run-to-run noise (about ±15 %), and peak host memory was about 600 MB packed and 617 MB unpacked. A compile
     keeps the fonts it opens until it ends: at most the core's packed fonts, about 100 MB.
   - **Publishing.** Publish a core-data VSIX only from a `bundle.yml` run whose `corpus` job passed for that same
     package. That job checks every packed font on the engine: each unpacks to its original, pdfTeX reads each one
@@ -1346,74 +1347,17 @@ its unit tests use tiny made-up archives.
   then the build's packages. It compiles the public corpus again, and the page counts must match
   (`test/engine/bundleCorpus.test.ts`, `scripts/bundle-reference.mjs`). Why its Perl is allowed is under
   "CI and the public history on GitHub".
-- **The data releases** (`bundle.yml`'s `release` job, input `release`, on `main` only; `scripts/data-release.mjs`).
-  The job waits for the `build`, `closure`, `corpus` and `reference` jobs, and makes no draft unless each of them
-  passed and the closure test covered both sets (input `closure` `all`); it runs within the packages' 3-day
-  artifact window. Each package gets a draft release of its own:
-  `core-data-<engine short hash>-<n>` and `extra-data-<engine short hash>-<n>`. The short hash is the first 7 hex
-  digits of the SHA-256 of the `engine.wasm` both are built for (their `abi`), and `n` is the input `candidate`,
-  the same for the two packages of one build. Two releases, because each package is its own store item with its own
-  pin, licences and sources; the shared hash and number name the pair built together (the core lists the add-on's
-  files, so the two are used together). The job checks that the build holds exactly one package of each set, both
-  for the pinned engine and from one snapshot; then for each package `release-sources.mjs list` names the pinned
-  snapshot's archives of its GPL, LGPL and AGPL packages and packed GPL fonts, curl downloads them, and
-  `release-sources.mjs check` checks each against the pinned tlpdb's SHA-512 (as `release-sources.yml` does for
-  an extension release). `data-release.mjs notes` then checks the list itself against the pinned tlpdb, so a short
-  list stops the job: every package under the GPL, LGPL or AGPL, and every package `LICENSES/CHANGES-GPL` names,
-  must list each archive the tlpdb gives it, and `LICENSES/INDEX` must be there. Each draft holds the package,
-  `<tag>-sources.tar`, `sources.json`, the pinned `texlive.tlpdb.xz` and `<tag>-LICENSES.tar` (the package's
-  `LICENSES/`, every file of it: the job counts them against the package), with notes that give the package's
-  SHA-256, its engine and where the sources are; the job writes every file's SHA-256 into its summary, each line
-  with its release's tag. Both tags must be free before either draft is made (a failed `git ls-remote` stops the
-  job; it never counts as "free"), each draft must hold every file by name and size, and the job must make exactly
-  two drafts. Only that job may write, and only to make the drafts; the owner publishes each one after its check,
-  with "Set as the latest release" unticked ("Publishing", above).
-- **Running the data release**, step by step:
-  1. Before the run: `engine/pins.json` pins the published engine release the packages are built for; no other
-     `bundle` run with "release" ticked is queued or running; the snapshot answers (an anonymous `curl -I` of the
-     pinned `texlive.tlpdb.xz` gives 200); and both tags are free (anonymously, `git ls-remote --tags` lists
-     neither; logged in, the Releases page shows no draft of either, since drafts cannot be seen anonymously).
-  2. Start it: Actions, bundle, Run workflow, on `main`: job `build`, closure `all` with 8 shards, reference on,
-     version empty (it gives the snapshot's date), "release" ticked, and the candidate number.
-  3. Read the run: every job passed; the build summary's two `.vsix` SHA-256 equal the release summary's; each
-     draft holds its five files, which the job checked by name and size; each `<tag>-LICENSES.tar` holds every
-     file of its package's `LICENSES/` (the job's log gives the count), and each `<tag>-sources.tar` the archives
-     its `sources.json` lists; the notes name the run's commit.
-  4. Publish each draft only after that check, with "Set as the latest release" unticked, then pin both ("The
-     pins", below). Then check which release GitHub shows as "Latest", and set it back on the engine release if it
-     moved. Observed on 2026-11-03: publishing the two data drafts with the box unticked (`gh release edit
-     --draft=false --latest=false`) still made `extra-data-ae9dbba-2` "Latest", and `gh release edit
-     engine-6a30018-4 --latest` gave the mark back to the engine release.
-  5. When the job fails, its summary and its `bundle-release` report say where. A failure before the drafts leaves
-     none. If it fails after making a draft, or an upload fails partway (`gh release create` then leaves a partial
-     draft), delete every draft of that run on the Releases page. Then re-run the failed job within the 3 days, or
-     start a new run with the next candidate number.
-  6. A candidate number belongs to one build run: a re-run of that run's release job uses it again once its drafts
-     are deleted, and a new run takes the next number. The number of a deleted draft is never given to another
-     build.
-- **The pins.** `engine/pins.json` pins both packages, added in one commit: `livemd2tex-core-data` (release
-  `core-data-ae9dbba-2`) and `livemd2tex-extra-data` (release `extra-data-ae9dbba-2`), both from candidate 2's run
-  at the commit each pin's `commit` names. Each pin has every field: `id`, `folder` (its folder under
-  `../engine_assets/`), `release`, `tag`, `published`, `commit`, `licence`, `note`, and `files`, the `.vsix` with
-  its `name`, `url` (the published release's address, `releases/download/<tag>/<name>`), `size` and `sha256`. The
-  size and SHA-256 are the draft's own (the release's asset digest, checked against a download of the draft), never
-  a laptop build's: a laptop build of the same commit gives a package with other bytes. The
-  pins are written while the drafts wait, with `published` null; `scripts/engine-assets.mjs` then cannot download
-  the files and says so, and the drafts' files go into the pinned folders by hand for the checks. Once the owner
-  publishes both releases, a second commit sets each `published` to the date, and only then does the pair reach
-  `main`. CI then moves from "skip with one notice" to "fail without the data" at once (`scripts/lib/data-pins.mjs`
-  keys on both, and a unit test, `dataRelease.test.ts`, fails a commit that pins one without the other).
-- **mylatexformat in core-data** (`forOwnDocuments`, decided 2026-11-01): a planned format that holds a pdfLaTeX
-  document's preamble, which the engine host would dump, needs it, so it is in core-data rather than the add-on.
-  No code builds that format yet. Its licence, read in the pinned snapshot: the LaTeX Project Public License 1.3 or
-  later (`mylatexformat.ltx` lines 13-17; Copyright 2010-2011 Florent Chervet, line 24, after David Carlisle's
-  mylatex.ltx, line 29; the tlpdb gives `lppl1.3`). Checked on our engine with TeX Live 2026's kernel
-  (2026-11-02): `pdflatex -ini -jobname=pre "&pdflatex" mylatexformat.ltx doc.tex` dumps the format, and a pass
-  with `-fmt=pre` gives the same PDF as the ordinary format, byte for byte with fixed dates, and no error. One
-  difference: in that pass `\begin` is an ordinary macro, while the kernel makes it `\protected` (`latex.ltx` line
-  15563, TeX Live's `latex` package in the pinned snapshot): mylatexformat redefines `\begin` with `\gdef` to catch
-  `\begin{document}`, and puts the old body back the same way, which drops the `\protected` (`mylatexformat.ltx`
-  lines 184-196). Whoever uses the format must allow for that.
+- **The data releases** are made by `bundle.yml`'s `release` job ("Releases", "The data releases").
+- **The pins** are written for the data packages as in "Releases", "The data releases".
+- **mylatexformat in core-data** (`forOwnDocuments`, decided 2026-11-01): the format that holds a pdfLaTeX document's
+  preamble, which the engine host dumps (`src/engine-host/engine/preamble.ts`, docs/DESIGN.md, "The preamble format"),
+  needs it, so it is in core-data rather than the add-on. Its licence, read in the pinned snapshot, is the LaTeX Project
+  Public License 1.3 or later (Copyright 2010-2011 Florent Chervet, after David Carlisle's mylatex.ltx; the tlpdb gives
+  `lppl1.3`). On our engine with TeX Live 2026's kernel, `pdflatex -ini -jobname=pre "&pdflatex" mylatexformat.ltx
+  doc.tex` dumps the format, and a pass with `-fmt=pre` gives the same PDF as the ordinary format, byte for byte with
+  fixed dates, and no error. One difference: in that pass `\begin` is an ordinary macro, while the kernel makes it
+  `\protected`: mylatexformat redefines `\begin` with `\gdef` to catch `\begin{document}`, and puts the old body back
+  the same way, which drops the `\protected`. Whoever uses the format must allow for that.
 - **Still open.** Our own copy of the snapshot after the first build.
 
 Tests: `test/unit/xz.test.ts`, `tar.test.ts`, `tlpdb.test.ts`, `bundle.test.ts` (the whole build without the engine,
@@ -1425,7 +1369,7 @@ data releases' tags, plan and notes, the sources' list against the tlpdb, the ch
 both pins or neither, mylatexformat's place), `m6.test.ts` (an add-on from another snapshot);
 `test/engine/bundleEngine.test.ts` (the formats, the patterns' cost and the closure test on the engine).
 
-## How many documents compile (M5, prepared, not yet run)
+## How many documents compile (prepared, not yet run)
 
 The method is `docs/coverage-method.md`, written down before any document was fetched. It measures the frame
 without arXiv: TeX Live's own example and template documents of the pinned snapshot, the public corpus and the
@@ -1517,75 +1461,239 @@ checks the workflow's rules (the arXiv jobs never run and no choice names them; 
 token in a checkout; no cache saved by the compile job; `sudo` in two lines only, the reference's without network).
 The minutes are estimated in the workflow's header.
 
-When M5 passes, the README's "How many documents compile" gets the numbers the method's "What lands in the README"
+When the measurement has run, the README's "How many documents compile" gets the numbers the method's "What lands in the README"
 names, from the report, as shares of TeX Live's own example and template documents, never of papers; "Not yet
 measured" goes.
-
-## New documents, the walkthrough and help for TeX errors (M4)
-
-- **New document from template** (`src/extension/templates/`), in the Command Palette and in File > New File.
-  `catalog.ts` lists the starting documents, with no VS Code in it; `newDocument.ts` is the command. It makes a
-  new folder with a free name (`article`, `article-2`, ...). Nothing is overwritten, by construction (`place.ts`,
-  with no VS Code in it): only a parent that does not exist counts as empty, and any other failure to list it
-  refuses with a plain message and nothing written; a folder that is there although the listing did not show it is
-  refused; each file is created with a workspace edit that may not overwrite; two runs at once (API calls) take
-  turns (`oneAtATime`), so they never share a folder. Files go through VS Code's file system only. A Markdown document gets
-  `latex-preview: true` in its front matter. The preset paper gets a `.latexpreview.json` that names the example
-  preset, copied beside it. The command takes a template id and a folder as arguments, as the walkthrough's
-  buttons do; otherwise it asks. The starting documents are in `templates/` (CC0); `.vscodeignore` ships them
-  and the example preset.
-- **The walkthrough** "Get started with liveMd2Tex" (`contributes.walkthroughs` in `package.json`, pages in
-  `walkthrough/`): open a sample, see the preview, try Markdown, a missing package, and LaTeX Workshop. Its
-  buttons run "New document from template" with a template id, so the user only picks a folder.
-- **Help for TeX errors** (`src/extension/diagnostics/errorHelp.ts`). The table matches the message as the log
-  parser gives it, and adds a sentence that names the command, file or environment. The 20 errors: undefined
-  control sequence; file not found (a package or class, an image, another file); missing `$`; extra `}` or
-  forgotten `$`; missing `}`; too many `}`; runaway argument (a paragraph ended); file ended while scanning;
-  environment undefined; `\begin` ended by another `\end`; misplaced `&`; extra alignment tab; missing number;
-  illegal unit; missing `\begin{document}`; preamble-only command; no line to end; lonely `\item`; double
-  superscript or subscript; and a Unicode character pdfLaTeX cannot print. The runner adds the help to each TeX
-  error that has one (`withErrorHelp`); the Problems panel shows it on its own line after TeX's message, with the
-  error's id (such as `undefined-command`) as the problem's code (`compile/outputs.ts`). An error shown on a
-  Markdown line gets the Markdown wording where it differs (the front matter's `engine:` and `header-includes`,
-  not `% !TEX` lines or the preamble). For an undefined command inside a macro or an argument, the log parser
-  keeps TeX's first context line as `(in: ...)`, and the help names its last command: the one TeX did not know.
-  epstopdf's "Shell escape feature is not enabled" note (graphicx with hyperref) is left out unless the compile's
-  files include an .eps file; then it has help, and so does the missing `*-eps-converted-to.pdf` (put a PDF copy
-  beside the figure). Fixtures: `test/fixtures/shell-escape/`; test: `test/engine/shellEscapeNote.test.ts`.
-
-Tests:
-
-- `test/unit/templates.test.ts`: the catalog, the opt-in, free names, and that every starting document ships in
-  the VSIX (vsce's own file list).
-- `test/engine/newDocuments.test.ts`: each starting document, written as the command writes it, typesets on the
-  bundled engine with no TeX error and no undefined reference. A journal class is first named by the preamble
-  scan, then typesets with its files from the pinned CTAN set.
-- `test/unit/errorHelp.test.ts` and `test/engine/errorHelp.test.ts`: each of the 20 errors happens on the engine
-  from its fixture in `test/fixtures/tex-errors/` (CC0) and gets its help; in `variants/`, an undefined command
-  inside a macro and inside an argument gets help that names it; the Markdown wording on Markdown lines.
-- `test/unit/newDocumentPlace.test.ts`: nothing is replaced when the parent cannot be listed, when the folder is
-  there but not listed, or when a file appears before it is created. `test/integration/m4.test.ts` checks VS
-  Code's create-only write on a real file.
-- `test/unit/storeReadme.test.ts`: README.md, the store page, has no developer sections or build commands.
-- `test/unit/walkthrough.test.ts`: the five steps in order, every page in the VSIX, every button a contributed
-  command with a template the catalog has, and each page's "Click ..." the label of its button.
-- `test/integration/m4.test.ts`, in VS Code: the command makes a LaTeX article (twice: `article`, then
-  `article-2`), a Markdown article and the preset paper, each with its PDF; each of the 20 fixtures shows its
-  help in the Problems panel; the walkthrough opens.
-- By hand, waiting for its testers: `test/manual/walkthrough-timed.md`, the timed check that a newcomer reaches a
-  PDF from the walkthrough alone in under 10 minutes.
 
 ## The CC0 files
 
 The starting documents (`templates/`) and the example presets (`examples/presets/`) are dedicated to the public
 domain under CC0 1.0 (`CC0-1.0`), because "New document from template" and the preset instructions copy them into
-users' own folders, so that a paper or thesis written from them carries no conditions. Each folder has a
-`LICENSE.md` notice, each file with a comment form carries the line `SPDX-License-Identifier: CC0-1.0`, and the
-legal text is `LICENSES/CC0-1.0.txt` (in the package, `dist/licenses/CC0-1.0.txt`). The command writes these files
-as they are and adds no header of the extension's. `package.json` keeps `GPL-3.0-or-later`, our own code's terms,
-and the CC0 files carry their own notice, as the bundled MIT and Apache-2.0 parts do. The VSIX scan fails a package whose starting documents lack the notices, the legal text or an
-SPDX line, or name the GPL (`cc0Headers` and `missingNotices` in `scripts/vsix-scan.mjs`). The test fixtures
-marked CC0 (`test/fixtures/`, `test/corpus/`, `test/converter/`) are not shipped.
+users' own folders (docs/DESIGN.md, "Store and packaging"). Each folder has a `LICENSE.md` notice, each file with a
+comment form carries the line `SPDX-License-Identifier: CC0-1.0`, and the legal text is `LICENSES/CC0-1.0.txt` (in the
+package, `dist/licenses/CC0-1.0.txt`). The command writes these files as they are and adds no header of the
+extension's. `package.json` keeps `GPL-3.0-or-later`, our own code's terms. The VSIX scan fails a package whose
+starting documents lack the notices, the legal text or an SPDX line, or name the GPL (`cc0Headers` and
+`missingNotices` in `scripts/vsix-scan.mjs`). The test fixtures marked CC0 (`test/fixtures/`, `test/corpus/`,
+`test/converter/`) are not shipped.
+
+## Measuring speed
+
+The timing tools are in `test/speed/`. They need the measuring build (`node scripts/build.mjs --speed-probe`) and the
+staged engine and core data. They compare two builds in pairs on a quiet machine, on mains power, and judge the result
+with `compare.js`. `test/speed/README.md` gives the commands, the pass rule and the batch queue ("Measuring speed in
+batches"). Rebuild with `node scripts/build.mjs` before packaging: the VSIX scan refuses a package that holds the
+probe.
+
+## Releases
+
+Four kinds of release are made from this repository: the test inputs, the engine, the two data packages and the
+extension. A GitHub workflow makes each as a draft, a person checks it, and the owner publishes it. The rules they
+share come first.
+
+### Rules for every release
+
+- **Publish with "Set as the latest release" unticked, after the checks named below.** Then check which release GitHub
+  shows as "Latest", and set it back on the engine release if it moved, until the first extension release, published
+  as the latest, takes the mark. Observed on 2026-11-03: publishing the two data drafts with the box unticked
+  (`gh release edit --draft=false --latest=false`) still made `extra-data-ae9dbba-2` "Latest", and `gh release edit
+  engine-6a30018-4 --latest` gave the mark back to the engine release.
+- **A candidate number belongs to one run.** A job that fails before the draft step leaves no draft. If it fails
+  after making a draft, or an upload fails partway (`gh release create` then leaves a partial draft), delete every draft
+  of that run on the Releases page. Then re-run the failed job (for the data releases, within the packages' 3-day
+  artifact window), or start a new run with the next candidate number. A re-run of a run's release job uses its
+  number again once its drafts are deleted; a new run takes the next number. The number of a deleted draft is never
+  given to another build.
+- **Pins.** A release must be published before the repository's `main` pins it, the engine's and each data package's
+  alike: `scripts/engine-assets.mjs` cannot download a draft's files, and says so. The pins are written while the drafts
+  wait, with `published` null; the drafts' files go into the pinned folders by hand for the checks. Once the owner
+  has published, a second commit sets `published` to the date.
+
+### The test-inputs release
+
+`test-inputs-<snapshot date>-<n>` holds the CTAN set the engine tests use. It is an immutable release of this repository
+(today `test-inputs-20261015-1`, published on 2026-11-03), and not a CTAN mirror, which serves only each package's
+newest files. It is made as a draft by `.github/workflows/test-inputs.yml` (by hand, on `main`, with the candidate
+number `n`).
+
+- **What it holds.** Whole works, unchanged, since the LPPL counts the distribution of part of a work as a
+  modification (clause 2):
+  - every archive the pinned TeX Live snapshot has for the nine packages the set's files come from (ieeetran,
+    elsarticle, beamer, ucbthesis, acmart, llncs, pgf, dejavu and tensor: their run, doc and source archives);
+  - CTAN's `revtex.tds.zip`, which the tests use as a CTAN ZIP (TeX Live has REVTeX's files, but not the zip);
+  - the snapshot's `texlive.tlpdb.xz`, so anyone can check each archive's SHA-512;
+  - `test-inputs.json`, the list of every file with its hashes and where it comes from.
+
+  `scripts/lib/test-inputs.mjs` names each pinned file's archive and path.
+- **The checks before the draft.** `scripts/test-inputs.mjs` writes the curl configs and curl fetches (as for the
+  data releases). The tool then checks:
+  - the tlpdb against `engine/bundle-pins.json`;
+  - each archive against the tlpdb's size and SHA-512;
+  - the zip against its pin;
+  - each pinned file, unpacked, against its pin.
+
+  So the release is known to give the pinned bytes. The tag must be free, and the draft must hold every file by
+  name and size. The notes give each package's version and licence as its files state them, and where its licence
+  texts are inside the archives. That includes llncs's credit (CC BY 4.0, and the LPPL of its `splncs04.bst`) and
+  DejaVu's whole terms.
+- **Making the release**, step by step:
+  1. Run it: Actions, test-inputs, Run workflow, on `main`, with the candidate number (1 for the first).
+  2. Read the run: every step passed; the check names 21 archives, the zip and the tlpdb, and 35 test files
+     unpacked from the archives and checked; the draft holds its 24 files, which the job checked by name and size;
+     the notes name the run's commit.
+  3. When the job fails, its log says where ("Rules for every release").
+  4. Publish the draft only after that check ("Rules for every release").
+  5. Pin it (the next item). Before the pins reach `main`, run, logged out, `node scripts/engine-assets.mjs --root
+     <an empty folder> --source <id>` for each of the ten `ctan-*` sources. Each must say "all pinned files
+     verified".
+- **The pins, once the owner has published it.** `node scripts/pin-test-inputs.mjs --release DIR --published
+  YYYY-MM-DD` (DIR: the release's files) checks the same things again. It then points each `ctan-*` source at the
+  release: its `archives` (each with its address, size and SHA-512) and each file's `from` (an archive) and `path`
+  (inside it). The sizes and SHA-256 never change there. A new file for the set gets its pin from its archive in
+  the same way, after its entry in `scripts/lib/test-inputs.mjs`. Today all ten sources are pinned to
+  `test-inputs-20261015-1`: 15 archives and CTAN's zip. From them come 36 files kept: 35 unpacked from the
+  archives, and the zip. acmart's four `samples/*` files and llncs's `llncsdoc.tex`, which no test read, were
+  dropped then, from the pins and from `scripts/lib/test-inputs.mjs` together.
+
+  `scripts/engine-assets.mjs` then downloads each archive a missing file needs and checks it. It unpacks the file
+  with our own xz and tar readers into the same folder as before, checks it, and deletes the archive. So the tests
+  and the CI cache see the same files.
+- **Tests:** `test/unit/testInputs.test.ts`, on archives made in the test, with no network. It covers:
+  - every pinned file's archive and path;
+  - the pins' shape: every `ctan-*` source on the one release, each file from one of its source's archives (CTAN's
+    zip alone fetched by itself), every address under that release's downloads, and none on a CTAN mirror;
+  - each package whole;
+  - the tag;
+  - the fetch of unpacked files: once per archive, nothing when present, and a failure for an archive of other
+    bytes, a missing member, a member that is not its pin, `--verify` and an unpublished release;
+  - the notes;
+  - `pin-test-inputs.mjs`'s refusals.
+
+  `test/unit/workflows.test.ts` checks the job.
+
+### The engine release
+
+Published releases cannot change, so the draft holds everything, and it holds the bytes that were compared. The order:
+
+1. Run `engine.yml` on `main` without "release"; download its `engine-build` artifact and its
+   `engine-generated-sources` artifact into `<dir>/generated-sources/` beside it (the artifact is rooted at the folder
+   itself).
+2. Build under WSL from a fresh clone of the same commit, and run `engine-compare.mjs` ("The TeX engine: our own
+   build", "Two builds must match").
+3. Only on "match", run `engine.yml` again on `main` with "release" ticked and three inputs copied from the compared
+   run: the commit (`expected_commit`) and the SHA-256 of `engine.wasm` and `engine.js`. The release job fails before
+   the draft unless it runs on `main` at that commit and its new build has those hashes. It checks TeX Live's and
+   Emscripten's archives against their commits' trees, the artifacts against the manifest, the pins and the checkout,
+   and an archive of our build scripts at the commit (`engine/build/`, the pins and `LICENSE`, whose files must give
+   the manifest's tree hash); it fails if the tag or a release of it exists; and it makes the draft
+   `engine-<TeX Live short commit>-<n>`: the engine, its manifest and logs, the licence texts and notice files of
+   `engine/engine-notices.json`, a generated `NOTICE`, the two source archives, our scripts' archive, and notes with
+   the source directions (`scripts/engine-release.mjs`); then it counts the draft's files.
+4. The owner publishes it ("Rules for every release"). Then `engine/engine-build.json` is committed from the draft's
+   own copy. Nothing is added later.
+5. `engine/pins.json` then pins the release (`livemd2tex-engine`: each file's address, size and SHA-256, the tag and
+   the commit), and the data packages are built again for its `abi`. Once the owner has published the release, the
+   next commit sets the pin's `published` to the date of publication and rewords its `note`; until then
+   `scripts/engine-assets.mjs` refuses to download the release's files, and every CI job stops at its first step.
+
+### The data releases
+
+The `release` job of `bundle.yml` (input `release`, on `main` only; `scripts/data-release.mjs`).
+The job waits for the `build`, `closure`, `corpus` and `reference` jobs, and makes no draft unless each of them
+passed and the closure test covered both sets (input `closure` `all`); it runs within the packages' 3-day
+artifact window. Each package gets a draft release of its own:
+`core-data-<engine short hash>-<n>` and `extra-data-<engine short hash>-<n>`. The short hash is the first 7 hex
+digits of the SHA-256 of the `engine.wasm` both are built for (their `abi`), and `n` is the input `candidate`,
+the same for the two packages of one build. Two releases, because each package is its own store item with its own
+pin, licences and sources; the shared hash and number name the pair built together (the core lists the add-on's
+files, so the two are used together). The job checks that the build holds exactly one package of each set, both
+for the pinned engine and from one snapshot; then for each package `release-sources.mjs list` names the pinned
+snapshot's archives of its GPL, LGPL and AGPL packages and packed GPL fonts, curl downloads them, and
+`release-sources.mjs check` checks each against the pinned tlpdb's SHA-512 (as `release-sources.yml` does for
+an extension release). `data-release.mjs notes` then checks the list itself against the pinned tlpdb, so a short
+list stops the job: every package under the GPL, LGPL or AGPL, and every package `LICENSES/CHANGES-GPL` names,
+must list each archive the tlpdb gives it, and `LICENSES/INDEX` must be there. Each draft holds the package,
+`<tag>-sources.tar`, `sources.json`, the pinned `texlive.tlpdb.xz` and `<tag>-LICENSES.tar` (the package's
+`LICENSES/`, every file of it: the job counts them against the package), with notes that give the package's
+SHA-256, its engine and where the sources are; the job writes every file's SHA-256 into its summary, each line
+with its release's tag. Both tags must be free before either draft is made (a failed `git ls-remote` stops the
+job; it never counts as "free"), each draft must hold every file by name and size, and the job must make exactly
+two drafts. Only that job may write, and only to make the drafts; the owner publishes each one after its check (see "Rules for every release").
+
+**Running the data release**, step by step:
+
+1. Before the run: `engine/pins.json` pins the published engine release the packages are built for; no other `bundle`
+   run with "release" ticked is queued or running; the snapshot answers (an anonymous `curl -I` of the pinned
+   `texlive.tlpdb.xz` gives 200); and both tags are free (anonymously, `git ls-remote --tags` lists neither; logged
+   in, the Releases page shows no draft of either, since drafts cannot be seen anonymously).
+2. Start it: Actions, bundle, Run workflow, on `main`: job `build`, closure `all` with 8 shards, reference on, version
+   empty (it gives the snapshot's date), "release" ticked, and the candidate number.
+3. Read the run: every job passed; the build summary's two `.vsix` SHA-256 equal the release summary's; each draft
+   holds its five files, which the job checked by name and size; each `<tag>-LICENSES.tar` holds every file of its
+   package's `LICENSES/` (the job's log gives the count), and each `<tag>-sources.tar` the archives its `sources.json`
+   lists; the notes name the run's commit.
+4. Publish each draft only after that check ("Rules for every release"), then pin both (next item). When the job fails,
+   its summary and its `bundle-release` report say where.
+
+**The pins.** `engine/pins.json` pins both packages, added in one commit: `livemd2tex-core-data` (release
+`core-data-ae9dbba-2`) and `livemd2tex-extra-data` (release `extra-data-ae9dbba-2`), both from candidate 2's run
+at the commit each pin's `commit` names. Each pin has every field: `id`, `folder` (its folder under
+`../engine_assets/`), `release`, `tag`, `published`, `commit`, `licence`, `note`, and `files`, the `.vsix` with
+its `name`, `url` (the published release's address, `releases/download/<tag>/<name>`), `size` and `sha256`. The
+size and SHA-256 are the draft's own (the release's asset digest, checked against a download of the draft), never
+a laptop build's: a laptop build of the same commit gives a package with other bytes. Both
+releases are published before the pair reaches `main`. CI then moves from "skip with one notice" to "fail without the data" at once (`scripts/lib/data-pins.mjs`
+keys on both, and a unit test, `dataRelease.test.ts`, fails a commit that pins one without the other).
+
+### The extension release
+
+The sources are attached before any package reaches a store. In this order:
+
+0. If the engine was rebuilt since the last release, the notice search's new hits have been read and ruled ("When the
+   engine is rebuilt", below), and its report is recorded.
+1. Push the tag `v<version>` on the commit the packages are built from.
+2. Make a draft release on GitHub for that tag, with the packages (`.vsix`) as its files. Its notes give the source:
+   the tag's tree, https://github.com/haberwooki/liveMd2Tex/tree/v<version>. For a pre-release, run
+   `.github/workflows/release-package.yml` by hand with the tag: it builds the full package
+   (`node scripts/vsix-scan.mjs --preview`, "What lands on your computer" and "Install, build, check"), scans it, and
+   makes the draft, marked as a pre-release, with that `.vsix` and notes written by `node scripts/release-sources.mjs
+   notes` (the tag's tree, the engine and core data releases, the commits and hashes of the sources). It stops if the
+   tag is not `v<version>` of `package.json`, or if a release for the tag exists. It never publishes.
+3. Run `.github/workflows/release-sources.yml` by hand with the tag. It runs `scripts/release-sources.mjs`, which:
+   - checks the tag against the extension's version and README;
+   - lists the sources each package needs: for a package with the engine, the two archives of
+     `engine/engine-notices.json`; for a data package, the snapshot archives its `licences.json` lists, each under the
+     pinned snapshot's mirrors;
+   - for the engine, checks that the packaged `engine.wasm` is the one `engine-build.json` records and `engine/pins.json`
+     pins, built from the two archives' commits, and says where our build scripts' source is: the tag itself if its
+     `engine/build/` and `engine/engine-build-pins.json` still give the build's tree hash, otherwise the engine release
+     and its commit (`buildManifestDifferences`);
+   - downloads the archives with curl, lists the trees of the two commits GitHub's archives are made from with git
+     (fetched with `--filter=blob:none`, so only the trees come down), and checks each archive: its SHA-256 or SHA-512,
+     a data archive's SHA-512 against the pinned package database, and a commit archive's files against its commit.
+
+   The workflow then attaches one tar file per group (`engine-sources-<tag>.tar`, `core-data-sources-<tag>.tar`,
+   `extra-data-sources-<tag>.tar`) and the list, `sources.json`, to the draft.
+   - The data packages are released on their own, each with its sources, by `bundle.yml`'s `release` job ("The data
+     releases"), so the two `-data-sources-<tag>.tar` names apply only when an extension release also holds a data
+     package. The full package holds the core data in `dist/data/`, so its `dist/data/licences.json` is read like a data
+     package's and its archives are attached as `core-data-sources-<tag>.tar`.
+   - A package that holds pdf.js's Liberation Sans fonts (GPL-2.0-only) also gets their source: the archive
+     `engine/viewer-sources.json` pins, attached as `viewer-sources-<tag>.tar` (the fonts' version is 1.07.4; a
+     byte-for-byte rebuild of the TrueType files from the `.sfd` sources has not been tried).
+   - The engine's two archives come from the engine release's own copies first (`mirror` in
+     `engine/engine-notices.json`, the release `engine-6a30018-4`; the hashes are the same).
+   - The workflow finds the draft by its tag with `gh release download` and `gh release upload`, though GitHub's own
+     look-up by tag does not return drafts. Its run on the v0.1.0 draft (2026-11-15) did so: the release carries the
+     three tar files and `sources.json` it attached.
+4. Only when that run has passed: check that the draft lists exactly the `.vsix`, `engine-sources-<tag>.tar`,
+   `core-data-sources-<tag>.tar`, `viewer-sources-<tag>.tar` and `sources.json`, and that the passing `release-sources`
+   run was on this draft. Then publish the release. Nothing can be attached after that.
+5. Only then: upload the packages to the VS Code Marketplace and Open VSX.
+
+GitHub makes the `archive/` files of TeX Live's and Emscripten's commits on request, and promises the same files for a
+commit, not the same bytes. An archive with other bytes but the commit's files is attached with its new SHA-256 and a
+note; one whose files differ stops the run. Never make an archive by hand with a new hash.
 
 ## Licences, notices and releases
 
@@ -1657,55 +1765,21 @@ written again for our own engine (2026-10-31). What they set up:
   `package.json`. They name the tag and do not link its tree, which opens only once the release has made the tag;
   each release's page links it. `test/unit/releaseSources.test.ts` fails when the version changes and they do not.
   The repository must be public before any package is published, so that this address works.
-- **Releases, in this order.** The sources are attached before any package reaches a store.
-  0. If the engine was rebuilt since the last release, the notice search's new hits have been read and ruled
-     ("When the engine is rebuilt", above), and its report is recorded.
-  1. Push the tag `v<version>` on the commit the packages are built from.
-  2. Make a draft release on GitHub for that tag, with the packages (`.vsix`) as its files. Its notes give the
-     source: the tag's tree, https://github.com/haberwooki/liveMd2Tex/tree/v<version>. For a pre-release, run
-     `.github/workflows/release-package.yml` by hand with the tag: it builds the full package
-     (`node scripts/vsix-scan.mjs --preview`, below), scans it, and makes the draft, marked as a pre-release, with
-     that `.vsix` and notes written by `node scripts/release-sources.mjs notes` (the tag's tree, the engine and
-     core data releases, the commits and hashes of the sources). It stops if the tag is not `v<version>` of
-     `package.json`, or if a release for the tag exists. It never publishes.
-  3. Run `.github/workflows/release-sources.yml` by hand with the tag. It runs `scripts/release-sources.mjs`,
-     which checks the tag against the extension's version and README, and lists the sources each package needs:
-     for a package with the engine, the two archives of `engine/engine-notices.json`; for a data package, the
-     snapshot archives its `licences.json` lists, each under the pinned snapshot's mirrors. For the engine it also
-     checks that the packaged `engine.wasm` is the one `engine-build.json` records and `engine/pins.json` pins,
-     built from the two archives' commits, and says where our build scripts' source is: the tag itself if its
-     `engine/build/` and `engine/engine-build-pins.json` still give the build's tree hash, otherwise the engine
-     release and its commit (`buildManifestDifferences`). curl downloads the archives, git lists the trees of the
-     two commits GitHub's archives are made from (fetched with `--filter=blob:none`, so only the trees come down),
-     and the script checks each archive: its SHA-256 or SHA-512, a data archive's SHA-512 against the pinned package
-     database, and a commit archive's files against its commit. The workflow then attaches one tar file per group
-     (`engine-sources-<tag>.tar`, `core-data-sources-<tag>.tar`, `extra-data-sources-<tag>.tar`) and the list,
-     `sources.json`, to the draft. The data packages are released on their own, each with its sources, by
-     `bundle.yml`'s `release` job ("The data sets", "The data releases"), so the two `-data-sources-<tag>.tar`
-     names apply only when an extension release also holds a data package. The full package holds the core data in
-     `dist/data/`, so its `dist/data/licences.json` is read like a data package's and its archives are attached as
-     `core-data-sources-<tag>.tar`. A package that holds pdf.js's Liberation Sans fonts (GPL-2.0-only) also gets
-     their source: the archive `engine/viewer-sources.json` pins, attached as `viewer-sources-<tag>.tar` (the
-     fonts' version is 1.07.4; a byte-for-byte rebuild of the TrueType files from the `.sfd` sources has not been
-     tried). The engine's two archives come from the engine release's own copies first
-     (`mirror` in `engine/engine-notices.json`, the release `engine-6a30018-4`; the hashes are the same). On the first real run, confirm that
-     `gh release download` and `gh release upload` find the draft by its tag: GitHub's look-up by tag does not
-     return drafts, and gh's way around that has not been tried here.
-  4. Only when that run has passed: check that the draft lists exactly the `.vsix`, `engine-sources-<tag>.tar`,
-     `core-data-sources-<tag>.tar`, `viewer-sources-<tag>.tar` and `sources.json`, and that the passing
-     `release-sources` run was on this draft. Then publish the release. Nothing can be attached after that.
-  5. Only then: upload the packages to the VS Code Marketplace and Open VSX.
-
-  GitHub makes the `archive/` files of TeX Live's and Emscripten's commits on request, and promises the same files
-  for a commit, not the same bytes. An archive with other bytes but the commit's files is attached with its new
-  SHA-256 and a note; one whose files differ stops the run. Never make an archive by hand with a new hash.
-- **A fixed copy of the engine's sources.** The engine release holds TeX Live's and Emscripten's archives from its
-  first publication, checked against their commits' trees. Once it is published, each source in
-  `engine/engine-notices.json` can get a `mirror` (the release file's address); `scripts/release-sources.mjs` uses
-  `mirror` before the upstream address, and still checks the same hashes.
+- **Releases.** How a release is made, checked and published is in "Releases", above. The sources are attached before
+  any package reaches a store. If the engine was rebuilt since the last release, the notice search's new hits have been
+  read and ruled first ("When the engine is rebuilt", above), and its report is recorded.
+- **A fixed copy of the engine's sources.** The engine release holds TeX Live's and Emscripten's archives from its first
+  publication, checked against their commits' trees. Once it is published, each source in `engine/engine-notices.json`
+  can get a `mirror` (the release file's address); `scripts/release-sources.mjs` uses `mirror` before the upstream
+  address, and still checks the same hashes.
 - **pplib's licence (the maintainer's decision, 2026-10-30).** pplib states no licence of its own. It stays
   recorded under LuaTeX's terms, GPL-2.0-or-later, as Debian and Fedora record it, and no question goes upstream.
-- **Open.**
-  - A "Licences" command that shows the notices inside VS Code, before the first release (GPL-3 section 5(d)).
-  - A first bundle run on the new repository, to check `LICENSES/INDEX`, `CHANGES-GPL` and the archives in
-    `licences.json` against real packages.
+- **The "Licences" command** (`livemd2tex.showLicences`, "liveMd2Tex: Show licences"; `src/extension/licences/`,
+  added in 0.2.0). It opens `THIRD_PARTY_NOTICES.md` and the files in `dist/licenses/` (the engine's notices
+  included) and `dist/data/LICENSES/` (only a package that holds the core data has it) in read-only text documents.
+  A picker lists the files that are there; the command also takes a path from that list as its argument. It reads
+  the installed package through VS Code's file system, so it works in Restricted Mode, offline and without a
+  workspace. `THIRD_PARTY_NOTICES.md` ships in every `.vsix` (`.vscodeignore`; the package scan requires it).
+  `test/unit/licences.test.ts` tests the list; `test/integration/licences.test.ts` runs the command.
+- **Open.** Whether GPL-3 section 5(d) calls for such a command is for the maintainer to decide. This one only
+  shows the files.

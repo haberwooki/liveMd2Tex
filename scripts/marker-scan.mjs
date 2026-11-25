@@ -2,7 +2,7 @@
 // Private-marker scan (docs/DESIGN.md#store-and-packaging). Rejects text that would tie the repository to private files:
 // a private surname, the laptop's user path, a coauthor's name, private manuscript file names and private
 // commit hashes. Runs as the git pre-commit and commit-msg hooks (scripts/install-hooks.mjs), on its own,
-// and as a CI job from G0.
+// and as a CI job.
 //
 //   node scripts/marker-scan.mjs              same as --tree
 //   node scripts/marker-scan.mjs --tree       tracked files plus untracked files that are not ignored
@@ -13,7 +13,7 @@
 //   ... --history --repo DIR                  the same history scan in another repository (the fresh public
 //                                              history made by scripts/fresh-history.mjs)
 //
-// The markers are NOT in this repository, in any form (build gate 2, G2S-01): they come from a git-ignored
+// The markers are NOT in this repository, in any form: they come from a git-ignored
 // .private-markers.json in the repository folder or in the folder above it (one file for every checkout on the
 // laptop), and on CI from the secret LIVEMD2TEX_PRIVATE_MARKERS (the same JSON in an environment variable). The
 // format: {"markers": [{"id": "surname", "kind": "text" | "word" | "user-path", "value": "..."}, ...]}; a plain
@@ -151,7 +151,7 @@ export function encodedForms(value) {
 }
 
 /**
- * Hidden markers in one text, with the same allow rules as the plain scan (build gate 2, G2S-01 and G2R-01):
+ * Hidden markers in one text, with the same allow rules as the plain scan:
  * - each marker's encoded forms (base64 of the value, lower, upper and title case, at every alignment; hex;
  *   percent encoding), searched as they stand;
  * - every decoded view of the text (lib/marker-decode.mjs: escapes, base64, base32, hex, percent, character

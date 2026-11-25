@@ -1,19 +1,24 @@
 // Messages between the extension host and the engine host (docs/DESIGN.md#architecture). The channel is the IPC pipe
 // that child_process.fork opens; serialization is 'advanced', so typed arrays cross without copying to JSON.
 
-import type { CompileJob, CompileResult, EngineAssetPaths, EngineInitInfo, EngineMemory } from './engineJobs';
+import type { CompileJob, CompileResult, EngineAssetPaths, EngineInitInfo, EngineMemory, PreambleStatus } from './engineJobs';
 
 export type ToEngine =
   | { type: 'ping'; id: number; payload: string }
   | { type: 'init'; id: number; assets: EngineAssetPaths }
   | { type: 'compile'; id: number; job: CompileJob }
-  /** Cancels the compile of job `jobId` only (any running compile without it); build gate 1, G1E-06. */
+  /** Cancels the compile of job `jobId` only (any running compile without it). */
   | { type: 'cancel'; id: number; jobId?: number }
   | { type: 'memory'; id: number }
   | { type: 'wasmCheck'; id: number }
   | { type: 'stubReport'; id: number }
-  /** Forget a project's kept files (its preview and editors are gone; re-gate G1BE-03). */
+  /** Forget a project's kept files (its preview and editors are gone). */
   | { type: 'dropProject'; id: number; key: string }
+  /**
+   * The preamble formats the engine host holds and its last checks (docs/DESIGN.md, "The preamble format"),
+   * for the tests and the benchmark. With `wait`, the answer comes after the running check has ended.
+   */
+  | { type: 'preamble'; id: number; wait: boolean }
   | { type: 'shutdown' };
 
 export interface EngineReady {
@@ -45,6 +50,7 @@ export type FromEngine =
   | { type: 'cancel'; id: number; cancelled: boolean }
   | { type: 'memory'; id: number; memory: EngineMemory }
   | { type: 'dropProject'; id: number; dropped: boolean }
+  | { type: 'preamble'; id: number; status: PreambleStatus | null }
   | { type: 'error'; id?: number; message: string };
 
 /** The global symbol under which the test stubs keep their record (see test/stubs/stub-state.cjs). */

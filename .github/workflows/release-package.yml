@@ -1,5 +1,5 @@
 # Builds the full package (the pre-release .vsix) and puts it on a DRAFT, PRE-RELEASE GitHub release (docs/DEVELOPING.md,
-# "Releases, in this order", steps 2 and 3). Prepared on the development machine; not yet run.
+# "Releases", "The extension release", steps 2 and 3). First run on 2026-11-15, for v0.1.0.
 #
 # Run it by hand (Actions, release-package, Run workflow) with the tag v<version>, which must already be pushed, on the
 # commit the package is built from. The job:
@@ -67,7 +67,7 @@ jobs:
       - name: Fetch and check the pinned engine and core data
         run: node scripts/engine-assets.mjs
       - name: Build, package and scan the full package
-        # The private markers reach this step alone (build gate 2, G2E-R2).
+        # The private markers reach this step alone.
         env:
           LIVEMD2TEX_PRIVATE_MARKERS: ${{ secrets.LIVEMD2TEX_PRIVATE_MARKERS }}
         run: node scripts/vsix-scan.mjs --preview

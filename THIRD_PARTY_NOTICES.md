@@ -2,7 +2,7 @@
 
 This file lists every part of other people's work that ships inside the liveMd2Tex extension package
 (`haberwooki.livemd2tex`), with its licence. The package holds the extension, PDF.js and the TeX engine
-(`dist/engine/`). The data packages hold TeX's files and no code; their own `LICENSE.txt` and `LICENSES/` give
+(`dist/engine/`). The preview package also holds the core data (`dist/data/`). The data packages hold TeX's files and no code; their own `LICENSE.txt` and `LICENSES/` give
 those files' terms (see "The data packages" below). The package's shape is in docs/DESIGN.md#store-and-packaging.
 
 ## This version and its source
@@ -14,7 +14,7 @@ Some TeX packages in the Extra Packages add-on stay under the AGPL; they are fil
 their licence text ("The data packages"). Copyright (C) 2026 the liveMd2Tex authors (`AUTHORS.md` in the
 repository says who they are).
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.1.0`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.2.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release is tagged `v<version>`, with the version in
 `package.json`, on the commit its packages are built from, and its page links the tag's tree. That tree holds the
 whole source, with the engine's build in `engine/build/`. The release workflow
@@ -45,9 +45,11 @@ The build fills `dist/licenses/` with:
   own source at the version the engine builds ("Inside the engine" below).
 
 `LICENSES/` also holds the AGPL-3.0 text and MakeIndex's notice (from TeX Live's sources), which only the data
-packages ship, for some of their TeX packages; nothing in the extension is under them. The test copy adds
-`dist/data/LICENSES/`: core-data's licence texts and its `INDEX`, which names each package's files ("In the test
-copy"). A "Licences" command that shows them comes before the first release.
+packages ship, for some of their TeX packages; nothing in the extension is under them. The test copy and the
+preview package add `dist/data/LICENSES/`: core-data's licence texts and its `INDEX`, which names each package's
+files ("In the test copy"). The command "liveMd2Tex: Show licences" (`livemd2tex.showLicences`) opens this file and the files
+in `dist/licenses/` and, where the package has it, `dist/data/LICENSES/`, each in a read-only text document. It reads
+them from the installed package, with no network.
 
 ## PDF.js
 
@@ -73,7 +75,7 @@ and its commit's tree, attached as `viewer-sources-<tag>.tar` by `.github/workfl
 
 ## Bundled npm packages
 
-Bundled by esbuild into `dist/extension.js` (and, for the converter, `dist/web/extension.js`) since C0a. Each
+Bundled by esbuild into `dist/extension.js` (and, for the converter, `dist/web/extension.js`) since the Markdown features were added. Each
 row's licence is the `license` field of the package's `package.json` and its `LICENSE` file (read 2026-10-15).
 
 | Part | Version | Licence | Used for | Source |
@@ -92,7 +94,7 @@ row's licence is the `license` field of the package's `package.json` and its `LI
 | async-lock 1.4.1, pify 4.0.1, diff3 0.0.3, ignore 5.3.2, safe-buffer 5.2.1, to-buffer 1.2.2, inherits 2.0.4 (ISC) | | MIT, ISC | isomorphic-git's helpers | npm |
 | get-intrinsic, call-bind, call-bound, call-bind-apply-helpers, define-data-property, set-function-length, has-property-descriptors, es-define-property, es-errors, es-object-atoms, gopd, hasown, has-symbols, has-tostringtag, get-proto, dunder-proto, math-intrinsics, for-each, is-callable, is-typed-array, which-typed-array, typed-array-buffer, available-typed-arrays, possible-typed-array-names, isarray | (lockfile) | MIT | small helpers pulled in by sha.js and to-buffer (function-bind is replaced by a one-line file of ours, `scripts/shims/function-bind.cjs`, because its fallback builds code from text) | npm |
 
-The licence of each row is the one stated in the file named beside it (read 2026-10-15); B1's licence scan
+The licence of each row is the one stated in the file named beside it (read 2026-10-15); the bundle builder's licence scan
 rechecks every row before a release.
 
 ## The TeX engine (`dist/engine/`)
@@ -258,15 +260,15 @@ files differ, the workflow stops.
 
 `node scripts/vsix-scan.mjs --test-copy --data-package PATH` builds the development machine's test copy: the
 package with the engine, plus a core-data package's data in `dist/data/` and its licence texts in
-`dist/data/LICENSES/`, for a throwaway VS Code profile only. The store packages get these files from the data
-packages instead. The pre-release package (`--preview`, for a GitHub pre-release) holds the same files, so
+`dist/data/LICENSES/`, for a throwaway VS Code profile only. The store packages are planned to get these files
+from the data packages instead. The pre-release package (`--preview`, for a GitHub pre-release) holds the same files, so
 this section covers it too; its release attaches the data's source archives (`core-data-sources-<tag>.tar`).
 
 | Part | Version | Licence | Where in the test copy | Source |
 |---|---|---|---|---|
 | TeX Live's packages, classes and fonts of core-data, as that data package holds them ("The data packages") | TeX Live 2026 | each package's own; `dist/data/LICENSES/INDEX` names each package's licence files | `dist/data/` | https://ctan.org, https://tug.org/texlive/ |
 
-## The data packages (core-data, extra-data; B1, released as core-data-ae9dbba-2 and extra-data-ae9dbba-2)
+## The data packages (core-data, extra-data; released as core-data-ae9dbba-2 and extra-data-ae9dbba-2)
 
 TeX Live's packages, classes and fonts in the data packages are unchanged as TeX reads them. core-data stores
 most of its Type 1 fonts with their encryption removed, and the engine host restores each one to the original
@@ -280,7 +282,7 @@ core-data file has (`engine/bundle-sets.json`, `leaveOut`). The READMEs state lh
 its source archive's README, in lhcyr's `LICENSES` folder, and the add-on's `LICENSE.txt` lists the four files
 with their reasons.
 
-Each package is under its own licence, as `data/licences.json` lists it from the TeX Catalogue. B1's licence scan
+Each package is under its own licence, as `data/licences.json` lists it from the TeX Catalogue. The bundle builder's licence scan
 of the 2026-10-15 snapshot finds: LPPL (1.3c and earlier), GPL, LGPL, AGPL, GNU FDL, SIL OFL, GUST Font License,
 Apache-2.0, BSD, 0BSD, MIT, ISC, X11, Artistic, CC0, CC BY, CC BY-SA, public domain, Knuth's terms, the
 Catalogue's "other-free", and TeX Live's own files. "collection" packages and the publisher classes labelled
@@ -307,9 +309,9 @@ Catalogue's "other-free", and TeX Live's own files. "collection" packages and th
 
 ## Added later (planned; not in the package yet)
 
-| Part | Milestone | Licence (docs/DESIGN.md#store-and-packaging) |
+| Part | Planned for | Licence (docs/DESIGN.md#store-and-packaging) |
 |---|---|---|
-| KaTeX, jsdiff | M1 and later | MIT, BSD-3-Clause |
+| KaTeX, jsdiff | later | MIT, BSD-3-Clause |
 | zeroperl, latexdiff (v1.1) | v1.1 | MIT, Apache-2.0, GPL-3.0-or-later |
 
 ## Test copies only (not in the store package)
@@ -380,7 +382,7 @@ itself holds does ("Inside the engine").
 
 | Part | Version | Licence | Used for | Source |
 |---|---|---|---|---|
-| LaTeX Workshop (James-Yu.latex-workshop): its keybindings, PDF custom editor and auto-build setting, copied as data from its `package.json` into `test/unit/fixtures/latex-workshop-10.19.0.json`; no code | 10.19.0 | MIT; Copyright (c) 2016 James Yu (the licence in full: `test/unit/fixtures/latex-workshop-LICENSE.txt`) | the coexistence tests (M2-B) | https://github.com/James-Yu/LaTeX-Workshop |
+| LaTeX Workshop (James-Yu.latex-workshop): its keybindings, PDF custom editor and auto-build setting, copied as data from its `package.json` into `test/unit/fixtures/latex-workshop-10.19.0.json`; no code | 10.19.0 | MIT; Copyright (c) 2016 James Yu (the licence in full: `test/unit/fixtures/latex-workshop-LICENSE.txt`) | the coexistence tests | https://github.com/James-Yu/LaTeX-Workshop |
 
 `scripts/run-integration.mjs --with-latex-workshop` installs LaTeX Workshop's VSIX (pinned by SHA-256, a
 development-only download kept outside the repository) into a throwaway test profile, and nowhere else.

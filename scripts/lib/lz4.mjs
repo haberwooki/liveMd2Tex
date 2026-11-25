@@ -1,4 +1,4 @@
-// An LZ4 block compressor (B1; docs/DESIGN.md#engine-and-data) for the data images: Emscripten's file_packager LZ4
+// An LZ4 block compressor (docs/DESIGN.md#engine-and-data) for the data images: Emscripten's file_packager LZ4
 // layout stores each 2,048-byte chunk as one LZ4 block when that is smaller, raw otherwise, and the engine's own
 // LZ4 reader (MiniLZ4) and scripts/lib/image-files.mjs read it back. Greedy, with a hash of four bytes: chunks are
 // small, so the ratio matters more than the speed. The block rules: a match is at least 4 bytes, reaches back at

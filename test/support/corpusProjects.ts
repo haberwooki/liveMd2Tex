@@ -1,7 +1,7 @@
 // Lays out the test documents as ready-to-compile project folders under a temporary folder (never inside the
 // repository): P1-P8 from test/corpus and the pinned CTAN files in ../engine_assets, the Markdown corpus P9, P10,
 // P16 and P17 from test/converter/corpus with the figures and bibliography they use, and T1-T5 copied from the
-// private fixtures when .private-fixtures.json exists. Used by the V0 tests, in Node and in VS Code.
+// private fixtures when .private-fixtures.json exists. Used by the compile-route tests, in Node and in VS Code.
 
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -92,11 +92,11 @@ export function tinyPng(width = 64, height = 40): Buffer {
 }
 
 /**
- * The Markdown corpus (agent B's test/converter/corpus, CC0) as project folders, with the figures and the
+ * The Markdown corpus (test/converter/corpus, CC0) as project folders, with the figures and the
  * bibliography the documents refer to, drawn or written here: P9 notes, P10 paper (references.bib with an entry
  * for every cited key, figures/ratio.png, figures/spectrum.pdf), P16 README (docs/logo.png), P17 Obsidian note;
- * and two of M1's stand-ins (test/converter/m1, CC0): M1-unsupported (one warning per unsupported construct)
- * and M1-tex-error (a TeX error on a known Markdown line).
+ * and two of the Markdown stand-ins (test/converter/m1, CC0): markdown-unsupported (one warning per unsupported
+ * construct) and markdown-tex-error (a TeX error on a known Markdown line).
  */
 export async function materializeMarkdownCorpus(target: string): Promise<CorpusProject[]> {
   const corpus = path.join(root, 'test', 'converter', 'corpus');
@@ -120,8 +120,8 @@ export async function materializeMarkdownCorpus(target: string): Promise<CorpusP
   put('P16', 'P16-github-readme.md', { 'docs/logo.png': tinyPng(48, 48) });
   put('P17', 'P17-obsidian-note.md', { 'phonon-dispersion.png': tinyPng(), 'spectrum-sketch.png': tinyPng(80, 50) });
   const m1 = path.join(root, 'test', 'converter', 'm1');
-  put('M1-unsupported', 'unsupported.md', {}, m1);
-  put('M1-tex-error', 'tex-error.md', {}, m1);
+  put('markdown-unsupported', 'unsupported.md', {}, m1);
+  put('markdown-tex-error', 'tex-error.md', {}, m1);
   return out;
 }
 
@@ -192,7 +192,7 @@ export async function materializeCorpus(
 
   out.push(...(await materializeMarkdownCorpus(target)));
 
-  // M2-B: two root documents in one folder, sharing refs.bib and a section (test/corpus/multiroot, CC0).
+  // Two root documents in one folder, sharing refs.bib and a section (test/corpus/multiroot, CC0).
   const multi = path.join(target, 'multiroot');
   cpSync(path.join(root, 'test', 'corpus', 'multiroot'), multi, { recursive: true });
   add('MR-paper', multi, 'paper.tex');

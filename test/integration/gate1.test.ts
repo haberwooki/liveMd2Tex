@@ -1,11 +1,11 @@
-// Build gate 1 in VS Code, small documents in a gate1/ folder of the test workspace, removed afterwards:
-// - a preview the user closed stays closed while typing compiles, until the compile command opens it (G1E-10);
+// Previews, saves, links and encodings in VS Code, small documents in a gate1/ folder of the test workspace, removed
+// afterwards:
+// - a preview the user closed stays closed while typing compiles, until the compile command opens it;
 // - two quick saves while the file watcher lags: the PDF next to the source holds the second text, and a change
-//   by another program to an open, saved file compiles in "On save" mode (re-gate G1BE-01);
-// - \input through a link that leads outside the workspace is refused by the extension's own file access
-//   (re-gate G1B-S-02);
+//   by another program to an open, saved file compiles in "On save" mode;
+// - \input through a link that leads outside the workspace is refused by the extension's own file access;
 // - a PDF cut short is not written next to the source and does not replace the PDF in the preview;
-// - an unsaved Latin-1 buffer reaches TeX in Latin-1, the document's own encoding (G1E-08).
+// - an unsaved Latin-1 buffer reaches TeX in Latin-1, the document's own encoding.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ async function typeAtEnd(editor: vscode.TextEditor, text: string): Promise<void>
   }
 }
 
-describe('gate 1 in VS Code: previews, saves, links and encodings', function () {
+describe('previews, saves, links and encodings in VS Code', function () {
   this.timeout(180000);
   let api: TestApi;
   let folder = '';
@@ -62,7 +62,7 @@ describe('gate 1 in VS Code: previews, saves, links and encodings', function () 
     }
   });
 
-  it('G1E-10: a preview the user closed does not come back at the next pause, only through the command', async () => {
+  it('a preview the user closed does not come back at the next pause, only through the command', async () => {
     const main = path.join(folder, 'closing.tex');
     writeFileSync(main, '\\documentclass{article}\n\\begin{document}\nA preview that the user closes.\n\\end{document}\n');
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(main));
@@ -88,7 +88,7 @@ describe('gate 1 in VS Code: previews, saves, links and encodings', function () 
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
   });
 
-  it('G1BE-01: two quick saves while the file watcher lags: the PDF next to the source holds the second text', async () => {
+  it('two quick saves while the file watcher lags: the PDF next to the source holds the second text', async () => {
     const main = path.join(folder, 'twosaves.tex');
     const pdfPath = path.join(folder, 'twosaves.pdf');
     const body = (mark: string) => `\\documentclass{article}\n\\begin{document}\n${mark}\n\\end{document}\n`;
@@ -129,7 +129,7 @@ describe('gate 1 in VS Code: previews, saves, links and encodings', function () 
     }
   });
 
-  it('G1B-S-02: the extension\'s own file access refuses \\input through a link that leads outside the workspace', async () => {
+  it('the extension\'s own file access refuses \\input through a link that leads outside the workspace', async () => {
     const secret = 'OUTSIDE-TEXT-THROUGH-A-LINK';
     const outside = path.join(path.dirname(path.dirname(folder)), 'outside-for-links');
     mkdirSync(outside, { recursive: true });
@@ -186,7 +186,7 @@ describe('gate 1 in VS Code: previews, saves, links and encodings', function () 
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
   });
 
-  it('G1E-08: an unsaved Latin-1 file is sent to TeX in Latin-1', async () => {
+  it('an unsaved Latin-1 file is sent to TeX in Latin-1', async () => {
     const main = path.join(folder, 'latin1.tex');
     // pdfTeX compares the byte of "é" in the source with the byte E9. In Latin-1 they are equal; had the buffer
     // been sent as UTF-8, "é" would be the two bytes C3 A9 and the document would stop with an error.

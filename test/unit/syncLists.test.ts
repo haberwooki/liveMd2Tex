@@ -1,4 +1,4 @@
-// Click-to-source on the lists TeX makes (src/synctex/generated.ts; build gate 1 follow-up, G1S-06): a contents
+// Click-to-source on the lists TeX makes (src/synctex/generated.ts): a contents
 // line goes to its heading, a list-of-figures line to its caption, a bibliography entry to its .bib entry.
 
 import * as assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ const bib = ['% references', '@article{callaway1959,', '  author = {Callaway, J.
 const markdown = ['---', 'title: Notes', '---', '', '# Setup {#sec:setup}', '', 'Text.', '', '## The *minimal* model', '', '![The ratio plot.](r.png)', '', '# Open questions'];
 const tex = [`${BS}documentclass{article}`, `${BS}begin{document}`, `${BS}section{Setup}`, 'Text about the setup.', `${BS}subsection*{The ${BS}emph{minimal} model}`, `${BS}section{Open questions}`];
 
-describe('build gate 1 follow-up (G1S-06): clicks on the contents list and the bibliography', () => {
+describe('clicks on the contents list and the bibliography', () => {
   it('reads a contents line: the title without its number, from the line or the one above', () => {
     assert.equal(contentsTitle(toc, 2), 'Setup');
     assert.equal(contentsTitle(toc, 3), `The ${BS}emph {minimal} model`);

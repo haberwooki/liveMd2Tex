@@ -1,15 +1,15 @@
 # liveMd2Tex: design
 
-This note is the design that the code follows and cites. The README says how to use the extension, and
-`docs/DEVELOPING.md` how to build and test it; this note says what the extension promises and how its parts fit
-together. Code comments cite its sections as `docs/DESIGN.md#<section>`.
+This note is the design: what the extension promises and how its parts fit together. Code comments cite its sections as
+`docs/DESIGN.md#<section>`. Users read `README.md`; contributors read `docs/DEVELOPING.md`.
 
 ## Rules
 
 These rules hold for everyone who installs the extension.
 
 1. **One download.** The only download is the extension package (and, if the user wants it, the optional
-   Extra Packages add-on, from the same store). Nothing is downloaded after installation.
+   Extra Packages add-on, from the same store; during the preview, from its GitHub release). Nothing is downloaded
+   after installation.
 2. **No network.** The installed extension opens no network connection.
 3. **No outside program.** The extension starts no program outside itself. Its only child process is its own
    engine host, started once with `child_process.fork` from one file (`dist/fork.js`), run by VS Code's own
@@ -33,8 +33,11 @@ These rules hold for everyone who installs the extension.
   pipeline, the converter and the log parser run in plain Node tests too.
 - **Engine host** (`src/engine-host/`): one long-lived child process. It compiles the WebAssembly module once,
   reads the TeX image once into a `SharedArrayBuffer`, and runs each compile in a `worker_thread`. Cancel
-  terminates the worker; the process, the module and the image stay. A standby worker prepares the next
-  compile. The next job starts only after the previous worker has exited.
+  terminates the worker; the process, the module and the image stay. Each compile runs in a worker started ahead
+  of time, the *standby* worker. A new standby starts when a compile settles. With the experimental early start on (the default for pdfLaTeX documents),
+  a live document's quick pass can instead run in a second worker that has already read the preamble (Live
+  behaviour). A job starts only after the previous job's worker has exited. A discarded early worker may still be
+  ending (Live behaviour).
 - **Compile backend** (`src/shared/backend.ts`): what the compile loop needs of an engine (capabilities, a
   check, a warm-up, compile with change sets, a cancel bound to its job, dispose). The engine service is the
   first implementation.
@@ -99,64 +102,46 @@ These rules hold for everyone who installs the extension.
   `src/extension/engine/dataSets.ts` is the contract): the TeX Live year, the engine build it was made for (the
   SHA-256 of the engine WebAssembly), one image (a `.data` file and its index, in Emscripten's file_packager
   layout), and a package index (each file's package; each package's files and requires). A data set for
-  another year or engine build is refused with one plain message. So is an add-on from another TeX Live snapshot
-  than the core, once the core names its snapshot: the core's font maps name the add-on's fonts.
+  another year or engine build is refused with one plain message. An add-on built from another TeX Live snapshot than
+  the core is refused too, once the core names its snapshot, because the core's font maps name the add-on's fonts.
 - **Building the data sets.** One builder (`scripts/build-bundle.mjs`), run on CI only, makes core-data and
-  extra-data from a dated TeX Live snapshot: one pinned SHA-256 for the package database, which lists a SHA-512
-  for every package archive. The pin is taken only after TeX Live's signature vouches for the database (gpg on
-  the CI runner, with the key whose fingerprint the repository pins). It unpacks the archives with its own xz and tar readers, writes the generated files
-  (ls-R, the language files, fmtutil.cnf, the font maps) as TeX Live's tools do, and starts no program but the
-  extension's own engine host, which builds the formats and checks that every bundled package loads alone. A
-  package whose licence is not free stays out, publisher classes included (decided by the maintainer, 2026-10-22).
-  A "collection" package, and a publisher class labelled "other-free" or given no licence, comes in only once its
-  files are read and their licences recorded. Each package's TeX files are complete and unchanged as TeX reads
-  them. core-data stores its Type 1 fonts packed (t1c; font packing: decided by the maintainer, 2026-10-22): each
-  .pfb with its eexec section and charstrings decrypted, so the image and the package compress it. The engine host
-  encrypts a packed font again when TeX opens it, checks the original's SHA-256 that the image's index records,
-  and serves exactly the original bytes; a font that fails the check does not open, and the compile names the
-  damaged data set, for the user to reinstall. The index and the manifest must list the same packed files, or the
-  engine host refuses the image. A compile keeps the fonts it opens in memory until it ends: at most the core's
-  packed fonts, about 100 MB, which only a test that reads every font reaches. Which fonts are packed is
-  decided font by font, by the terms the font's own header states: only the LPPL, the GUST Font License, the GPL
-  and DejaVu's terms. A font under the SIL Open Font License (which counts a change of format as a modification),
-  IBM's Courier terms, no clear terms, or a package's mixed terms is stored as it is. The package's licence file
-  says how the fonts are stored, groups them by their terms, and quotes the licence terms on it.
-  For each packed font under the GPL, a notice of the change (`LICENSES/CHANGES-GPL`) gives its path, its
-  original's SHA-256, what was done and the date of the build (decided by the maintainer, 2026-10-26).
-  Documentation,
-  sources and programs stay out, also where TeX Live lists them as run files, and the build fails if a program
-  file (a .jar, a Python wheel, a script, a binary) would ship. The data extensions list
-  every package's licence and CTAN page, and ship the licence texts each package requires in `LICENSES/`, with
-  an INDEX that names each package's files: the texts of its licences, pinned by their SHA-256, and its own
-  licence files or the file that states its terms, from its archives. A package whose licence text is not found
-  stops the build. The workflow runs in separate jobs (pin, fetch, build, a sharded
-  closure test, the corpus, and a TeX Live reference in a job of its own), and each keeps its report on a failure.
-  A last job, by input on `main` and only after the run's checks passed, makes each data package a draft release
-  of its own (`core-data-<engine short hash>-<n>`, `extra-data-<engine short hash>-<n>`), with the sources of what
-  it ships, checked against the pinned package database, and its licence texts; the owner publishes each one after
-  its check. The repository's tests take the packages from those releases, which `engine/pins.json` pins
-  (`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`). core-data also holds what the extension itself
-  needs: the packages of its starting documents and presets, and mylatexformat, for a planned format that holds a
-  document's preamble.
+  extra-data from a dated, signature-checked TeX Live snapshot, with its own readers and the extension's own engine
+  host and no other program. Only packages under a free licence ship. The data extensions list every package's licence
+  and CTAN page, and ship the licence texts each package requires in `LICENSES/`, with an INDEX that names each
+  package's files. Each package's TeX files are complete and unchanged as TeX reads them. Documentation, sources and
+  programs stay out, and the build fails if a program file (a .jar, a Python wheel, a script, a binary) would ship.
+  core-data stores its Type 1 fonts packed: the engine host restores each font's exact original bytes when TeX
+  opens it, checked by the SHA-256 that the image's index records, and a font that fails the check does not open (the
+  compile names the damaged data set, for the user to reinstall). The index and the manifest must list the same packed
+  files, or the engine host refuses the image. Only fonts whose own terms allow a change of format are packed
+  (docs/DEVELOPING.md lists the terms), and each packed font under the GPL gets a notice of the change
+  (`LICENSES/CHANGES-GPL`). A compile keeps the fonts it opens in memory until it ends: at most the core's packed
+  fonts, about 100 MB, which only a test that reads every font reaches. A last job, by input on `main` and only after
+  the run's checks passed, makes each data package a draft release of its own, with the sources of what it ships and
+  its licence texts; the owner publishes each one after its check. The repository's tests take the packages from those
+  releases, which `engine/pins.json` pins (`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`). core-data also holds what
+  the extension itself needs: the packages of its starting documents and presets, and mylatexformat, for the format
+  that holds a document's preamble (the preamble format, below). The process and the decisions are in
+  docs/DEVELOPING.md, "The data sets".
 - **Mounting.** The engine host mounts a data extension's image whole, when a compile needs one of its packages
-  (or an earlier "not found" named one of its files), under a tree searched after the user's own packages and
-  before the core. It keeps images by id, version and content, forgets images that were removed or updated,
-  and a worker mounts exactly the images its job lists. TeX finds the images' files in a file list (kpathsea's
-  ls-R) that the worker writes for the files it mounted, and never searches the tree's folders on disk, for a
-  file an image has or one no image has. File names in the images must match exactly, case included, as in the
-  core. The user's own package folder is still searched on disk.
-  A Type 1 font file that pdfTeX cannot open counts as
-  "not found" too, and so does a font that XeTeX cannot find by name.
+  (or an earlier "not found", including a Type 1 font pdfTeX could not open or a font XeTeX could not find by name,
+  named one of its files), under a tree searched after the user's own packages and before the core. It keeps images
+  by id, version and content, forgets images that were removed or updated, and a worker mounts exactly the images its
+  job lists. TeX finds the images' files through a file list (kpathsea's ls-R) that the worker writes for what it
+  mounted. It never searches the image tree's folders on disk, whether or not an image holds the file. File names in
+  the images must match exactly, case included, as in the core. The user's own package folder is still searched on
+  disk.
 - **Fonts by name.** XeTeX finds OpenType and TrueType fonts by name through a font list instead of fontconfig.
   Each data set's image holds its list (`fonts/xetex-fonts.tsv`: for each face, its file, its names, and its
   weight, width and slant), which the builder writes with the set's `fontOrder` rules for faces that share a name.
   The worker joins the lists of the images it mounts, core first, into the one file that the engine's stand-in for
   fontconfig reads. So an add-on's fonts are found by name once it is mounted.
 - **Package help.** Before each compile a preamble scan lists every file the document needs that no installed
-  set has, in one message with the fix. It includes the dependencies of packages it knows, but not yet those of
-  a package in a data set that is not installed, until that set's manifest lists them. The fix: install the add-on, add a package from a file
-  (a `.sty`, `.cls`, `.dtx` with `.ins` built on the bundled engine, or a CTAN ZIP), or put a copy in the
-  project. Font packages and packages that need an outside program get their own message.
+  set has, in one message with the fix. It follows the dependencies of the packages it knows. It cannot yet follow
+  those of a package in a data set that is not installed; that needs the set's manifest to list them. The fix: install
+  the add-on, add a package from a file (a `.sty`, `.cls`, `.dtx` with `.ins` built on the bundled engine, or a CTAN
+  ZIP), or put a copy in the project. Font packages and packages that need an outside program get their own
+  message.
 - **Results.** A PDF that comes back cut short is no PDF: the compile fails, and the preview keeps the last
   good one.
 
@@ -236,7 +221,9 @@ These rules hold for everyone who installs the extension.
 - **The package.** One universal VSIX for every platform: JavaScript and WebAssembly only, no native code, no
   source maps, no `node_modules` (dependencies are bundled). Every file is scanned before release.
 - **Data extensions** carry no code. The Extra Packages add-on is never a dependency: the user installs it from
-  the same store through VS Code's Extensions view.
+  the same store (during the preview, from its GitHub release) through VS Code's Extensions view. `package.json`
+  does not yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0, v0.2.0) is one `.vsix` file
+  that holds the engine and the core data.
 - **Licences.** Our own code is GPL-3.0-or-later. The engine as a whole can be passed on under GPL-3.0, and its
   parts keep their own terms. No program code under the AGPL ships, but some TeX packages in the add-on stay
   under the AGPL. Every bundled package's licence text ships in
@@ -253,8 +240,8 @@ These rules hold for everyone who installs the extension.
   code's terms; the VSIX scan checks the notices, the legal text and the SPDX lines.
 - **Releases** are built on CI from pinned inputs, so anyone can check them.
 - **The public history** is made from scanned trees, never from the development history: one commit per sync
-  (`scripts/public-sync.mjs`) with a message written for it, after the private-marker scan and the 8-word check,
-  either of which stops it; the owner pushes.
+  (`scripts/public-sync.mjs`) with a message written for it, after the private-marker scan and a check that no run of
+  8 words matches a private text. Either check stops the sync, and the owner pushes.
 
 ## Live behaviour
 
@@ -274,27 +261,147 @@ These rules hold for everyone who installs the extension.
   closed when the user closes it until a command opens it again. A preview the user puts in the editor's own
   group stays behind the editor; it is never brought over it.
 
+### The next quick pass started early
+
+Experimental: the setting `livemd2tex.nextPassEarly` (`pdflatex` by default from 0.2.0; it was `off` before).
+
+- **What.** After a quick pass, a second standby worker starts the next quick pass of the same document at once, on
+  the text just compiled and the state files the next pass will carry. TeX runs up to the main file's line with
+  `\begin{document}` and the main file's read waits there. When the next quick pass comes and nothing TeX has read
+  so far differs, the job is handed over and TeX reads its text from that line on. Otherwise the worker is ended and
+  the job runs in the standby worker, as without the setting. A preamble that reads the main file again reads through
+  the wait and gets the job's text.
+- **What is checked.** In the engine host: the job's settings, the data images, the main file up to that line and the
+  sorted file lists. In the worker: the bytes of every file TeX looked up and every file it opened for writing.
+- **What defeats it.** A preamble that asks for the main file's size or date (`\pdffilesize{\jobname.tex}`,
+  `embedfile`'s `\embedfile{\jobname.tex}`, `\pdffilemoddate`) throws the early run away and gets none again.
+- **What ends it.** A save, a first compile, another document's compile, an edit of the preamble, a file added,
+  removed or renamed, and an early run more than 5 minutes old or from another day. The engine host also ends one
+  at that age by itself.
+- **When it runs, and its cost.** Only a job that carries `prepareNext.early` starts one. The extension sets it only
+  in a trusted workspace, in live mode, for a quick pass, with the setting on (never in Restricted Mode or "On save"
+  mode), and not after a compile that hit its request time limit, until the engine host starts again. A quick pass
+  shows the date and time of its early start, at most 5 minutes old. While you edit in live mode, the second standby
+  worker holds its memory and a copy of the project's files, until the engine's idle stop.
+
+### The preamble format
+
+With the setting `livemd2tex.preambleFormat` on (off by default while it is tested), a quick pass of a pdfLaTeX
+document can skip its preamble: it starts from a TeX format that holds the preamble already. The code is in
+`src/engine-host/engine/preamble.ts` (the store, the key, the check), `preambleFormat.ts` (our two wrapper files
+and the rules) and `worker.ts` (the dump and the pass on a format).
+
+- **When.** Only for a quick pass in live mode, in a trusted workspace, with the setting on: the extension then
+  sets `prepareNext.preamble` on the job (`pipeline.ts`, `prepareNextFor`). So never in Restricted Mode, never in
+  "On save" mode, never for a full pass (a first compile, a save, a rerun, a command), never for XeLaTeX (XeTeX
+  cannot dump a format that has loaded an OpenType font), and never for a job that forces shell escape or runs
+  explicit steps. Never either for a job that also asks for its next pass to start early (`prepareNext.early`):
+  that early run reads the whole preamble itself, so a format would save it nothing. A main file with text or a
+  comment after `\begin{document}` on the same line has no format, because mylatexformat would misread that line.
+  Spaces there are fine.
+- **How the format is made.** mylatexformat (`mylatexformat.ltx`, version 3.4 of 2011/02/12, by Florent Chervet,
+  under the LaTeX Project Public License 1.3 or later) comes from the core data (or from the Extra Packages add-on,
+  when an older core data lacks it), never from the extension's own package. It runs the document's preamble in
+  `pdflatex -ini` on the standard pdfLaTeX format and dumps a format at `\begin{document}`; a later run on that format
+  skips the lines up to `\begin{document}`, so line numbers stay right. Two short files of ours (GPL-3.0-or-later,
+  the extension's licence) go around it. The first sets up the check below. The second keeps mylatexformat from
+  preloading fonts, makes `\begin` `\protected` again, and runs the check. The worker writes both files to
+  `/engine/preamble/`, outside the project folder, and names them, mylatexformat and the standard format by full
+  path, so no project file can take their place. The format comes back gunzipped (Node's own zlib), and the dump's
+  `.fmt`, `.log` and `.fls` leave the working folder at once. The dump runs on the real clock, with no fixed date, so
+  the format holds what a pass on that day would see. How the two files work, and what in pdfTeX's sources each
+  rule rests on, is in the header of `src/engine-host/engine/preambleFormat.ts`.
+- **The dump-time check.** A format holds TeX's memory, but pdfTeX keeps some state in its own C code, outside
+  that memory, and a format loses it. The check refuses the format when the preamble made a colour stack, a form, set
+  the random seed, left a read stream open (a format reopens no stream), kept a box in register 32767 (the page below
+  uses it), put code in front of `\begin` (etoolbox's `\pretocmd`), or used one of the primitives whose effect a
+  format loses (the list is in `preambleFormat.ts`). The probes use copies of the primitives taken before any package
+  runs. Objects (`\pdfobj`) and images (`\pdfximage`) made in the preamble are kept, so the check counts them without
+  refusing them, and TikZ, pgf and beamer preambles can use a format. An object, form or image written
+  `\immediate`ly in the preamble is the exception: it is written into every normal pass's PDF, and a pass on the
+  format lacks it, so the check below always sees the difference. Not watched: `\pdfglyphtounicode` (its table is in
+  the format), `\pdfnoligatures` (it changes TeX's own font tables, which are dumped) and `\pdfmatch` (see the
+  limits). A preamble that reads its own main file (its size, date or checksum through `\pdffilesize`,
+  `\pdffilemoddate` or `\pdfmdfivesum`, or its bytes) is refused too: the value would stay as it was at the dump
+  while the body changes. pdfTeX's `-recorder` list shows such a read as a second entry for the main file. A preamble
+  that fails (a missing package, wherever it stands before `\begin{document}`) makes no format: its passes fail, so no
+  check starts, and each pass is a normal one with TeX's own error. A `filecontents` environment in the preamble
+  refuses the format: during the dump its text reaches the page.
+- **The page the preamble leaves.** A preamble can leave nodes on TeX's current page: the `\color{black}` at the
+  end of `xcolor.sty` leaves a colour push, and the kernel's `\clearpage` an empty `\write`. A normal pass ships
+  them at the top of page 1, but a format holds no page (TeX starts every run with an empty one). The second file
+  moves the page into a box register the kernel never allocates (32767) and puts it back when each run on the
+  format starts, with `\deadcycles` and `\outputpenalty` as the preamble left them. A box, a rule or an insert that
+  has reached the page refuses the format; one still waiting to go to the page is carried with it. A `\everyjob`
+  set by the preamble itself is set back at that moment too, so it runs in no pass, as in a normal pass.
+- **The check before first use.** After two quick passes of a document in a row with the same key, while no compile
+  runs, the engine host runs three jobs, each on a worker of its own: the dump on the real clock, then a normal
+  quick pass and a quick pass on the new format, both at a fixed date of another day. The format is kept only if
+  the two passes give the same PDF bytes and the same state files (`.aux`, `.bbl` and the rest), and the pass on
+  the format logs no problem that the normal pass lacks; the problems both show are the ones a later pass may show.
+  The other day catches a preamble that stores the date it ran on, when the check's own pass shows that date.
+  Any compile cancels the check, and the next try waits for a quiet time as long as the cancelled check had run (at
+  least 1 s). The cancelled check's worker is asked to stop, and TeX in it unwinds within milliseconds; the worker is
+  then ended after that compile's result, not while the job runs (docs/DEVELOPING.md, "The preamble check's cancel").
+  A preamble that is refused is not tried again in this session until a file it read changes. The engine host counts
+  the checks it starts, cancels, refuses and stores, and the CPU they use.
+- **The key.** A format is used only for its project and main file, on the day it was made, with the same text up
+  to `\begin{document}`, the same data sets mounted in the same order, the same lists of project files, of the
+  user's package files and of the state files a pass carries (a new file can change what `\IfFileExists` finds),
+  and the same bytes in every project, package and state file the preamble read (pdfTeX's `-recorder` list names
+  images too). The job's own fields and the file lists are read as the early run of the next pass reads them
+  (`nextPass.ts`, `runFields` and `pathList`), so the two features agree on what is the same run. A format whose
+  preamble reads a state file that the passes rewrite is dropped and not tried again. A new engine or a new data
+  set means a new store.
+- **The store.** In the engine host's memory only, never on disk: at most 64 MB of formats together (a format is
+  11 to 16 MB), the one used longest ago leaving first. A project dropped from the engine host loses its formats,
+  its refusals and its running check; so does everything when the engine host restarts or stops after its idle
+  minutes.
+- **A pass on a format** is compared with nothing, so it is watched: a pass with no PDF, or whose log has an error,
+  a pdfTeX warning or a colour-stack message that the format has not accepted, is thrown away, and the job runs
+  again normally. A problem is its log line with its file and line number, and for an error the source line TeX
+  prints after it, so the same error at another place or with another command is another problem. The format is
+  then dropped and its key not tried again, unless the normal pass shows each such problem too (an error of the
+  user's own) and both passes agree on whether there is a PDF; the format then accepts those problems.
+- **What differs by design.** A pass on a format opens fewer files, so its SyncTeX file numbers its files
+  differently: the records of the project's own files are the same by path and line. Its log has no preamble: the
+  Problems panel adds the preamble's problems from the log of the run that made the format, and the files the
+  preamble read join the watched files. Its log also starts with mylatexformat's banner and ends with a file list,
+  and `\endofdump` is `\relax` in it. `\begin` is always `\protected`, as the kernel's is.
+- **What the check cannot see.** Each of these stays as it was at the dump while the format lives; the check sees
+  it only when its own pass shows it:
+  - a time of day the preamble stores (`\time`), or a random seed taken from it (pgf sets its seed from `\time`
+    and `\year` when pgfmath loads), at most for that day, since a pass on another day finds no format;
+  - random numbers the preamble draws (`\pdfuniformdeviate`, `\pdfnormaldeviate`: the check compares only the
+    seed), and `\pdflastmatch` after a `\pdfmatch` in the preamble;
+  - a copy a package makes of a watched primitive (by `\let`) while the check watches it: the copy keeps our
+    wrapper (pdftexcmds' `\pdf@primitive` is set right; no other such copy is known);
+  - object numbers taken by `\pdfannot` or `\pdfstartlink` in the preamble, which `\pdflastobj` does not count,
+    and `\pdflastannot`, which a format does not keep;
+  - a file opened for writing through the kernel's `\tex_openout:D`, which mylatexformat does not reopen;
+  - font codes that a preamble sets for a font it also loads (`\lpcode`, `\rpcode`, `\efcode` and the like live
+    in pdfTeX's font arrays), which are lost;
+  - a value computed from a file's date rather than its bytes, which is not in the key;
+  - lost state that shows as the very same error, at the same place, as an error of the user's own that the
+    format has accepted.
+
 ## Help for new users
 
 - **New document from template** (`src/extension/templates/`) makes a new folder with a starting document:
   LaTeX for the standard classes (article, report, beamer) and three journal classes (REVTeX, IEEEtran,
   elsarticle), all in the core data, Markdown for the converter's templates, and a Markdown paper with the
-  example preset and its folder config. Nothing is overwritten, by construction: the folder gets a free name, a
-  parent folder that cannot be listed or a folder that is already there is refused, and each file is created only
-  when it does not exist; two runs at once take turns (`templates/place.ts`). A Markdown document asks to be typeset in its front matter. The
-  starting documents are in `templates/` (CC0, as the example preset).
+  example preset and its folder config. Nothing is overwritten: the new folder gets a free name, each file is created
+  only if it does not exist, and two runs at once take turns (`templates/place.ts`). A Markdown document asks to be
+  typeset in its front matter. The starting documents are in `templates/` (CC0, as the example preset).
 - **The walkthrough** (`walkthrough/`) has five steps: open a sample, see the preview, try Markdown, a missing
   package, and working beside LaTeX Workshop.
 - **Help for TeX errors.** The 20 most common TeX errors, and two font errors (a Type 1 font file pdfTeX cannot
-  open, a font XeTeX cannot find by name), get a sentence in plain words after TeX's message in
-  the Problems panel, on a line of its own, with the error's id as the problem's code: what usually causes the
-  error, and what to try, naming the command, file or environment (`src/extension/diagnostics/errorHelp.ts`).
-  For an undefined command it names the one TeX did not know, also inside a macro or an argument (the log
-  parser keeps TeX's first context line). On a Markdown line the help speaks of Markdown: the front matter, not
-  the preamble or a `% !TEX` line. Each error has a fixture that makes it happen on the engine
-  (`test/fixtures/tex-errors/`, with harder cases in `variants/`). epstopdf's note that shell escape is off,
-  which every pdfLaTeX document with graphicx and hyperref gets, is left out unless the project has an .eps file;
-  then it, and the failed conversion of the figure, say to put a PDF copy beside it.
+  open, a font XeTeX cannot find by name), get a sentence in plain words after TeX's message in the Problems panel, on
+  a line of its own, with the error's id as the problem's code: what usually causes the error, and what to try, naming
+  the command, file or environment (`src/extension/diagnostics/errorHelp.ts`). On a Markdown line the help speaks of
+  Markdown: the front matter, not the preamble or a `% !TEX` line. Each error has a fixture that makes it happen on
+  the engine (`test/fixtures/tex-errors/`, with harder cases in `variants/`). The undefined-command and epstopdf cases
+  are in docs/DEVELOPING.md.
 
 ## Testing
 
@@ -308,17 +415,14 @@ These rules hold for everyone who installs the extension.
 - **VS Code tests** run in the installed VS Code (on CI, in downloaded versions) in a throwaway profile, with
   the stubs in the extension host and the engine host; a separate window runs Restricted Mode. Another window
   has LaTeX Workshop installed: there the stubs also allow its MathJax worker and its PDF viewer's server on the
-  loopback address, which it needs to activate, so the tests meet it building on save beside ours.
+  loopback address, which it needs to activate. Its builds stay blocked and recorded, so the tests see it build on
+  save beside ours.
 - **Scans.** The VSIX scan, the private-marker scan (also of encoded forms), the licence check.
-- **Coverage** is measured on CI as `docs/coverage-method.md` writes down, on TeX Live's own example and template
-  documents of the pinned snapshot (400 package examples stratified by Catalogue topic, every publisher-collection
-  template and Beamer package) and the public corpus, each compiled with core-data alone, with extra-data, and with
-  a full TeX Live of the same snapshot (without network, with Ghostscript). These documents are written to compile,
-  so the shares measure package coverage, not papers. Both sides are held to the same rules, every sampled
-  document is reported ("not measured" with its reason included), and the shares carry 95 % Wilson intervals. A
-  rehearsal on the public corpus and a few probes proves every step first, and a canary in every shard, on
-  the extension and on TeX Live, shows an engine or a TeX Live that stops working. An arXiv frame is kept in the code,
-  disabled until arXiv agrees; nothing asks arXiv anything.
+- **Coverage** is to be measured on CI by the method in `docs/coverage-method.md`, on TeX Live's own example and
+  template documents of the pinned snapshot and the public corpus, each compiled with core-data alone, with
+  extra-data, and with a full TeX Live of the same snapshot. These documents are written to compile, so the shares
+  measure package coverage, not papers. An arXiv frame is kept in the code, disabled until arXiv agrees; nothing asks
+  arXiv anything.
 - **Private tests** are not in the repository. A git-ignored `.private-fixtures.json` can point to private
   documents and to a private test folder. `scripts/private-tests.mjs` compiles that folder against the
   repository, and each test runner adds its tests when it is named. Otherwise they are skipped, and the runners

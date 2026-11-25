@@ -1,4 +1,4 @@
-// The steps of B1's builder that need the engine (docs/DESIGN.md#engine-and-data): the formats, made by the engine
+// The steps of the bundle builder that need the engine (docs/DESIGN.md#engine-and-data): the formats, made by the engine
 // itself in initex mode from the new core tree; their cost in hyphenation patterns; and the closure test, in which
 // every bundled LaTeX package loads alone in a minimal document. They run in the extension's own engine host
 // (dist/engine-host.js, with the client compiled to out/ by tsc), so the builder starts no program but that one
@@ -80,7 +80,7 @@ export async function patternCost(host, formats, usOnlyLanguageDat) {
 }
 
 /**
- * The files a package's closure test loads (build gate B1, GB1E-04): every class (.cls) it has, and every .sty in its
+ * The files a package's closure test loads: every class (.cls) it has, and every .sty in its
  * own tex/latex/<folder>/ (not in subfolders, where helpers live). The main ones, whose name is the package's
  * (without case), must also give a PDF; a helper may stop with an error of its own, but may not miss a file.
  * Returns [] for a package with no .sty or .cls (fonts, BibTeX styles, plain TeX), which the report lists as untested.

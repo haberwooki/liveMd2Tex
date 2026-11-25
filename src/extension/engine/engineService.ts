@@ -1,23 +1,23 @@
 // The extension's handle on the engine host (docs/DESIGN.md#store-and-packaging, #engine-and-data): started on the first compile, not on
 // activation; stopped after an idle period; the engine files found inside the extension. It is the first
-// compile backend (src/shared/backend.ts; build gate 1, G1E-06).
+// compile backend (src/shared/backend.ts).
 //
-// Two rules from build gate 1:
+// Two rules:
 // - A failed start or engine load stops the forked process at once and is remembered: later compiles fail with
 //   the same message and fork nothing, until the engine files or the Node flags change or retry() is called
-//   (the compile command does). One leaked process per typing pause is what it prevented (G1E-02).
-// - Only changed files cross the process boundary (docs/DESIGN.md#engine-and-data, #live-behaviour; G1E-03). For each project the
+//   (the compile command does). One leaked process per typing pause is what it prevented.
+// - Only changed files cross the process boundary (docs/DESIGN.md#engine-and-data, #live-behaviour). For each project the
 //   service remembers what it sent; a job carries the files that changed since then and the paths removed, and
 //   the engine host keeps the rest. If the host lacks that base (it restarted), it answers "need-full" and the
 //   service sends everything once.
 // - Cancel names the job it means: the one this service has in flight. The engine host ignores a cancel for any
-//   other job (G1E-06).
+//   other job.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as path from 'node:path';
 import type { BackendCapabilities, BackendResult, CanCompile, CompileBackend } from '../../shared/backend';
-import { TEXMF_PREFIX, type CompileJob, type CompileResult, type EngineAssetPaths, type EngineInitInfo, type EngineMemory, type ProjectFile } from '../../shared/engineJobs';
-import { EngineHost, type EngineHostOptions } from '../engineHostClient';
+import { TEXMF_PREFIX, type CompileJob, type CompileResult, type EngineAssetPaths, type EngineInitInfo, type EngineMemory, type PreambleStatus, type ProjectFile } from '../../shared/engineJobs';
+import { EngineHost, RequestTimeoutError, type EngineHostOptions } from '../engineHostClient';
 
 /** The core manifest's image names, by the manifest file and its size and time: it is about 2 MB, read once per change. */
 const imageNames = new Map<string, { stamp: string; file: string; index: string }>();
@@ -79,6 +79,7 @@ export interface EngineHostLike {
   compile(job: CompileJob): Promise<CompileResult>;
   cancel(jobId?: number): Promise<boolean>;
   dropProject?(key: string): Promise<boolean>;
+  preamble?(wait?: boolean): Promise<PreambleStatus | null>;
   memory(): Promise<EngineMemory>;
   stop(): Promise<unknown>;
 }
@@ -124,6 +125,11 @@ export class EngineService implements CompileBackend {
   execArgv: string[] = [];
   /** The job whose compile is in flight, for cancel. */
   private inFlight: number | undefined;
+  /**
+   * A compile of this engine host hit its request time limit: its engine may still be busy, so no later job asks
+   * for an early run of the next quick pass (CompileJob.prepareNext.early) until a new engine host starts.
+   */
+  private compileTimedOut = false;
 
   constructor(private readonly options: EngineServiceOptions) {}
 
@@ -166,7 +172,7 @@ export class EngineService implements CompileBackend {
   }
 
   /**
-   * A project nobody shows any more: its copy here and its kept files in the engine host go (re-gate G1BE-03).
+   * A project nobody shows any more: its copy here and its kept files in the engine host go.
    * Its next compile, if any, sends all its files again.
    */
   forget(project: string): void {
@@ -210,6 +216,7 @@ export class EngineService implements CompileBackend {
       await this.host.stop().catch(() => undefined);
     }
     this.sent.clear();
+    this.compileTimedOut = false;
     const started = performance.now();
     const host = this.makeHost();
     this.host = host;
@@ -258,7 +265,13 @@ export class EngineService implements CompileBackend {
   private async send(host: EngineHostLike, job: CompileJob, project: string | undefined): Promise<CompileResult> {
     this.inFlight = job.id;
     try {
-      return await this.sendFiles(host, job, project);
+      const sent = this.compileTimedOut && job.prepareNext?.early ? { ...job, prepareNext: { ...job.prepareNext, early: false } } : job;
+      return await this.sendFiles(host, sent, project);
+    } catch (err) {
+      if (err instanceof RequestTimeoutError) {
+        this.compileTimedOut = true;
+      }
+      throw err;
     } finally {
       if (this.inFlight === job.id) {
         this.inFlight = undefined;
@@ -274,7 +287,7 @@ export class EngineService implements CompileBackend {
     }
     const previous = this.sent.get(project);
     const version = (previous?.version ?? 0) + 1;
-    // The user's package files go in the change set too (G2E-02), under a prefix the engine host splits off.
+    // The user's package files go in the change set too, under a prefix the engine host splits off.
     const all = [...job.files, ...(job.texmfFiles ?? []).map((f) => ({ path: `${TEXMF_PREFIX}${f.path}`, data: f.data }))];
     const now = new Map(all.map((f) => [f.path, f.data]));
     const changed = previous ? all.filter((f) => !previous.files.has(f.path) || !equalBytes(previous.files.get(f.path) as Uint8Array, f.data)) : all;
@@ -327,6 +340,14 @@ export class EngineService implements CompileBackend {
         this.options.log(`cancel failed: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
+  }
+
+  /**
+   * The preamble formats the engine host holds and its last checks (docs/DESIGN.md, "The preamble format"),
+   * or null when it is not running; with `wait`, after its running check has ended. For the tests and the benchmark.
+   */
+  async preambleStatus(wait = false): Promise<PreambleStatus | null> {
+    return this.host?.running && this.host.preamble ? this.host.preamble(wait) : null;
   }
 
   /** The engine host's memory use, or null when it is not running. */

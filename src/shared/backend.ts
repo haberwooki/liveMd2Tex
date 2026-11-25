@@ -1,10 +1,10 @@
-// The compile backend (docs/DESIGN.md#engine-and-data; build gate 1, G1E-06): what the compile loop needs of an engine, so
+// The compile backend (docs/DESIGN.md#engine-and-data): what the compile loop needs of an engine, so
 // that a second backend (a Tectonic build, or a web worker for a browser version) can sit behind the same calls. EngineService
 // (src/extension/engine/engineService.ts) is the first implementation: the forked engine host with our TeX engine (engine/build/).
 //
 // - capabilities(): what this backend can do at all.
 // - canCompile(job): whether it can compile this job now, and if not, why (missing engine files, a failed
-//   load). The package half of docs/DESIGN.md#engine-and-data's check is the preamble scan (M6), which needs the data
+//   load). The package half of docs/DESIGN.md#engine-and-data's check is the preamble scan, which needs the data
 //   sets' package indexes that the extension holds: it runs in prepareCompile (src/extension/project/
 //   packageScan.ts, src/extension/engine/dataResolver.ts) before every compile, and lists every missing file.
 // - prepare(): start and load the engine ahead of the first compile (optional warm-up).

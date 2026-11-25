@@ -14,7 +14,7 @@ import type { InstalledSet, KnownSet } from '../project/packageScan';
 /** The parts of a data manifest the resolver reads. */
 /**
  * The data manifest, data/manifest.json, format 1: the contract between the extension and its data, the core set
- * and every data extension (build gate 2, G2E-02; B1 builds to it).
+ * and every data extension (the bundle builder builds to it).
  *
  *   format   1
  *   texLive  the TeX Live year (2026); must equal the extension's
@@ -28,28 +28,28 @@ import type { InstalledSet, KnownSet } from '../project/packageScan';
  *            it whole under /texmf-extra, searched after the user's package folder and before the core.
  *            The resolver and the engine host check the size, not the SHA-256 (reading 150 MB twice per session
  *            would cost more than it protects); the SHA-256 is the image's identity: with the id and version it
- *            is the key under which the engine host keeps and mounts it, so an update replaces it (G2E-R1).
- *            packed (core-data, B1) { method: "t1c", files }: the image's Type 1 fonts are stored with their
+ *            is the key under which the engine host keeps and mounts it, so an update replaces it.
+ *            packed (core-data) { method: "t1c", files }: the image's Type 1 fonts are stored with their
  *            eexec section and charstrings decrypted, so they compress (font packing: decided by the maintainer,
  *            2026-10-22). files maps each packed file's name to the SHA-256 of its original; the index carries the
  *            same list, and the engine host encrypts each file again when TeX reads it, checks the SHA-256, and
  *            serves the original bytes or, on a mismatch, none (src/engine-host/engine/t1c.ts). The engine host
  *            refuses an image whose index lists other packed files than this; the resolver refuses a data set
- *            packed with a method other than t1c (t1c gate, S-1 and S-6).
+ *            packed with a method other than t1c (the t1c check).
  *   no overlap  a data extension holds no file name that the core has: it is searched before the core, so an
- *            overlap would change the core's files for every document. The resolver refuses such a set; B1's
- *            builder checks it too (G2E-R3).
+ *            overlap would change the core's files for every document. The resolver refuses such a set; the bundle
+ *            builder checks it too.
  *   version  the data set's version, part of the image's identity.
- *   snapshot (B1) the dated TeX Live snapshot the set was built from. When the core names one, a data extension
+ *   snapshot the dated TeX Live snapshot the set was built from. When the core names one, a data extension
  *            must name the same: the core's font maps (pdftex.map) name the add-on's fonts, so the two come from
- *            one build (build gate B1, GB1E-06).
+ *            one build.
  *   index    the package index (file name to package; each package's files and requires), inline or { file }
- *   core     (core-data, B1) { root, formats }: the core's mount root (/texlive/texmf-dist, the worker's
- *            TEXMFDIST) and each format's path and SHA-256 (G2E-R3). The core image is the TeX tree, its generated
+ *   core     (core-data) { root, formats }: the core's mount root (/texlive/texmf-dist, the worker's
+ *            TEXMFDIST) and each format's path and SHA-256. The core image is the TeX tree, its generated
  *            files and the formats: the engine needs no other file of its own.
  *   elsewhere  (core only) the data sets this one knows of: their file lists, so a missing file can name the
  *            add-on that has it, and each package's requires, so the first message also names a dependency that
- *            no set has (build gate 2, G2S-04); B1's core manifest lists the real extra-data files and requires.
+ *            no set has; the core manifest of the bundle builder lists the real extra-data files and requires.
  */
 export interface DataManifest {
   format: number;
@@ -58,7 +58,7 @@ export interface DataManifest {
   /** The engine ABI the data was built for: the SHA-256 of the engine WebAssembly. */
   abi: string;
   version?: string;
-  /** The TeX Live snapshot the set was built from (B1). */
+  /** The TeX Live snapshot the set was built from. */
   snapshot?: string;
   /** The data image (required for a data extension). */
   image?: { file: string; index?: string; bytes: number; sha256: string; packed?: { method: string; files: Record<string, string> } };
@@ -71,7 +71,7 @@ export interface DataManifest {
 export interface Expected {
   texLive: number;
   abi: string;
-  /** The core's TeX Live snapshot, when it names one (B1): a data extension must come from the same one. */
+  /** The core's TeX Live snapshot, when it names one: a data extension must come from the same one. */
   snapshot?: string;
 }
 
@@ -90,14 +90,14 @@ export function checkDataManifest(manifest: unknown, expected: Expected, label: 
   if (typeof m.abi !== 'string' || m.abi === '' || !expected.abi || m.abi !== expected.abi) {
     return { ok: false, message: `The ${label} is built for a different engine build than this version of the extension. Update both to the same release.` };
   }
-  // The core's font maps name the add-on's fonts, so the two must come from one build (build gate B1, GB1E-06).
+  // The core's font maps name the add-on's fonts, so the two must come from one build.
   if (expected.snapshot !== undefined && m.snapshot !== expected.snapshot) {
     return {
       ok: false,
       message: `The ${label} is built from another TeX Live snapshot (${String(m.snapshot ?? 'none')}) than the core packages (${expected.snapshot}). Update both to the same release.`,
     };
   }
-  // Files stored packed in a way this version cannot unpack: refused here, not deep in the engine host (t1c gate, S-6).
+  // Files stored packed in a way this version cannot unpack: refused here, not deep in the engine host.
   const packed = (m.image as { packed?: { method?: unknown } } | undefined)?.packed;
   if (packed !== undefined && packed.method !== PACKING_T1C) {
     return { ok: false, message: `The ${label} stores some of its files in a form this version of the extension cannot read. Update both to the same release.` };
@@ -179,7 +179,7 @@ export async function readDataExtension(
   } catch {
     return { problem: `The ${label} is damaged: its data image is missing or has the wrong size. Reinstall it.` };
   }
-  // The image's identity: the set, its version and its content (G2E-R1).
+  // The image's identity: the set, its version and its content.
   const version = String((manifest as DataManifest).version ?? '0');
   return { set: { id, label, index }, image: { id, data, index: indexFile, version, sha256: String(image.sha256) } };
 }

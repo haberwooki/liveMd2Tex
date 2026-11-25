@@ -1,4 +1,4 @@
-// Build gate 1, G1S-03 and the config part of G1E-04, in VS Code: a folder config and a preset that name files
+// In VS Code: a folder config and a preset that name files
 // outside the workspace folder (by "..", and through a link) get a warning on the Markdown file, and the outside
 // text never reaches the generated LaTeX. The outside files are written next to the workspace, inside the
 // throwaway test profile.
@@ -12,7 +12,7 @@ import { activateExtension } from './support';
 
 const SECRET = 'TOP-SECRET-TEXT-OUTSIDE-THE-WORKSPACE';
 
-describe('build gate 1: config and preset paths stay in the workspace folder', function () {
+describe('config and preset paths stay in the workspace folder', function () {
   this.timeout(60000);
   let api: TestApi;
   let ws = '';
@@ -65,7 +65,7 @@ describe('build gate 1: config and preset paths stay in the workspace folder', f
     assert.doesNotMatch(result.latex, new RegExp(SECRET));
   });
 
-  it('refuses a folder config reached through a link, and never quotes a file that is not JSON (G1B-S-03)', async () => {
+  it('refuses a folder config reached through a link, and never quotes a file that is not JSON', async () => {
     const outsideConfig = path.join(path.dirname(ws), 'outside-config');
     mkdirSync(outsideConfig, { recursive: true });
     writeFileSync(path.join(outsideConfig, '.latexpreview.json'), 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ not json');

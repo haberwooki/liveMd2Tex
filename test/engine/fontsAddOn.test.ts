@@ -1,6 +1,6 @@
 // Fonts by name on the real engine, through the font lists XeTeX's fontconfig stand-in reads (each image's
 // fonts/xetex-fonts.tsv, joined by the engine host; docs/DESIGN.md, "Engine and data"), and fonts that only an add-on
-// holds (B1: the Extra Packages add-on holds bookman, charter, utopia, more OpenType fonts):
+// holds (the Extra Packages add-on holds bookman, charter, utopia, more OpenType fonts):
 // - XeLaTeX finds the core's fonts by name (DejaVu Serif with its bold and italic faces, from the files the rules
 //   choose; Latin Modern Roman). With LIVEMD2TEX_FONT_LIST_CHECK set the stand-in reports every name two faces of the
 //   shipped lists share: on the core alone and with the real add-on mounted, the reported names are exactly the

@@ -1,4 +1,4 @@
-// M0 fork smoke test inside VS Code (docs/DESIGN.md#architecture, #rules): the extension, running in VS Code's extension
+// Fork smoke test inside VS Code (docs/DESIGN.md#architecture, #rules): the extension, running in VS Code's extension
 // host with the stubs loaded, forks the engine host with VS Code's own program in Node mode
 // (ELECTRON_RUN_AS_NODE=1) and the stubs loaded there too. They exchange messages; a converter run follows.
 // Both processes' records must show zero connections and zero spawns, and exactly one fork.
@@ -36,7 +36,7 @@ describe('fork smoke test (VS Code extension host)', () => {
     assert.deepEqual(child.blocked, [], 'the engine host tried to spawn or connect');
     assert.deepEqual(child.allowedForks, [], 'the engine host started a process');
 
-    // The converter run (placeholder converter; agent B replaces it in C0a).
+    // The converter run (a placeholder converter, replaced by the real one).
     const { latex } = api.convert('# Title\n\nSome *text* with $x^2$.\n\n- one\n- two\n');
     assert.match(latex, /\\section\{Title\}/);
     assert.match(latex, /\\emph\{text\}/);

@@ -1,4 +1,4 @@
-// M5's coverage measurement, the pure parts (scripts/lib/coverage.mjs; docs/coverage-method.md): the OAI-PMH page
+// The coverage measurement, the pure parts (scripts/lib/coverage.mjs; docs/coverage-method.md): the OAI-PMH page
 // reader, the frame and its strata, the draw (order, quotas and shards), the pacer under arXiv's terms, a source's
 // version, main file and engine, what "compiles" means for both sides, the Wilson interval, every document's
 // outcome and the report. No network and no process here; the report stage's test writes only a temp folder.
@@ -144,7 +144,7 @@ function FAKE_TLPDB(archives: Record<string, { sha512: string; size: number }>):
   ].join('\n');
 }
 
-describe('M5: the coverage measurement (pure parts)', () => {
+describe('the coverage measurement (pure parts)', () => {
   let lib: Lib;
   let frame: Frame;
   before(async () => {
@@ -886,7 +886,7 @@ describe('M5: the coverage measurement (pure parts)', () => {
       badReply(reply: Reply, size?: number): string | null;
     }>('scripts/coverage.mjs');
     // texlive.info's bot check decides by the User-Agent: it answers Node's fetch, and curl with a project
-    // User-Agent, with an HTML page. The stage downloads with curl and curl's own User-Agent, as B1 does.
+    // User-Agent, with an HTML page. The stage downloads with curl and curl's own User-Agent, as the bundle builder does.
     assert.match(script.local.toString(), /download \?\? \(\(url\) => downloadWithCurl\(url, maxBytes\)\)/);
     assert.doesNotMatch(script.local.toString(), /\bfetch\(/);
     assert.match(script.downloadWithCurl.toString(), /\bcurl\(url, null, /);
@@ -962,8 +962,9 @@ describe('M5: the coverage measurement (pure parts)', () => {
     const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
     const section = readme.slice(readme.indexOf('## How many documents compile'), readme.indexOf('\n## ', readme.indexOf('## How many documents compile') + 5));
     assert.match(section, /of TeX Live's own example and template documents/);
-    assert.ok(section.includes('for each part on its own (package examples,'), 'each part on its own');
-    assert.match(section, /with its worst and\s+best case/, "each share's worst and best case");
+    // Each part has its own row, and the worst and best case are stated (they equal the share when nothing is unmeasured).
+    for (const part of ['Package examples', 'Journal, conference and thesis templates', 'Beamer packages']) assert.ok(section.includes(part), `the part ${part} on its own`);
+    assert.match(section, /worst and best case/, "each share's worst and best case");
     assert.match(method, /beside each share, its worst and best case/, 'the worst and best case land in the README');
     assert.doesNotMatch(section, /of (recent arXiv )?papers|arXiv papers/i);
   });
@@ -1156,7 +1157,7 @@ describe('M5: the coverage measurement (pure parts)', () => {
       assert.deepEqual(done.checks?.filter((c) => !c.ok).map((c) => c.key), ['measured-example']);
       const md = readFileSync(path.join(tmp, 'out', 'coverage-report.md'), 'utf8');
       assert.match(md.split('\n')[0], /^\*\*1 of \d+ checks fail\*\* \(measured-example\)\. The shares below do not count until every check passes\.$/);
-      assert.match(md, /^# Coverage of TeX Live's own example and template documents \(M5, without arXiv\)$/m);
+      assert.match(md, /^# Coverage of TeX Live's own example and template documents \(without arXiv\)$/m);
       // The document in flight counts as failing, not as not measured: 1 of 2.
       assert.match(md, /^\| Package examples \(one per package, by stratum\) \| 50\.0 % .*1 of 2\) \|/m);
       assert.match(md, /^\| Journal, conference and thesis templates \(publisher collection\) \| 100\.0 %/m);

@@ -1,4 +1,4 @@
-// TeX Live's package database and the generated tree files (scripts/lib/tlpdb.mjs, scripts/lib/texmf-config.mjs; B1,
+// TeX Live's package database and the generated tree files (scripts/lib/tlpdb.mjs, scripts/lib/texmf-config.mjs;
 // docs/DESIGN.md#engine-and-data), on a small made-up tlpdb in TeX Live's format.
 
 import * as assert from 'node:assert/strict';
@@ -119,7 +119,7 @@ const TLPDB = [
   '',
 ].join('\n');
 
-describe('TeX Live package database and generated files (B1)', () => {
+describe('TeX Live package database and generated files', () => {
   let t: Tlpdb;
   let c: Config;
   let db: Map<string, TlPackage>;
@@ -140,7 +140,7 @@ describe('TeX Live package database and generated files (B1)', () => {
     assert.equal(t.texmfPath('texmf-dist/tex/generic/hyphen/hyphen.tex'), 'tex/generic/hyphen/hyphen.tex');
     assert.equal(t.texmfPath('tlpkg/tlpobj/x.tlpobj'), null);
     assert.equal(t.licenceClass(db.get('pgf') as TlPackage), 'free');
-    // The GUST Font License and GUST Font Source License (Latin Modern, TeX Gyre) are free (GB1E-01).
+    // The GUST Font License and GUST Font Source License (Latin Modern, TeX Gyre) are free.
     for (const licence of ['gfl', 'gfsl', 'ofl', 'knuth', 'lppl1.3c', '0bsd']) {
       assert.equal(t.licenceClass({ ...(db.get('pgf') as TlPackage), license: [licence] }), 'free', licence);
     }

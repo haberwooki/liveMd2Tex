@@ -1,4 +1,4 @@
-// C0b exit criterion (docs/DESIGN.md#testing): each class template typesets its document on the bundled engine.
+// Exit criterion (docs/DESIGN.md#testing): each class template typesets its document on the bundled engine.
 // The starting documents in templates/markdown (CC0) are converted by the extension's own converter with the
 // class's template (src/converter/classes.ts) and compiled with pdfLaTeX and bibtex8, with each class and its
 // .bst file from the pinned CTAN set (../engine_assets, docs/DESIGN.md#testing; elsarticle and acmart built from their
@@ -40,7 +40,7 @@ function project(file: string): { main: string; files: ProjectFile[]; latex: str
   };
 }
 
-describe('class templates typeset their documents on the bundled engine (C0b)', function () {
+describe('class templates typeset their documents on the bundled engine', function () {
   this.timeout(900000);
 
   before(function () {

@@ -87,7 +87,7 @@ function intersect(a: Ranges, b: Ranges): Ranges {
 
 const encode = (r: Ranges) => r.map(([a, b]) => (a === b ? a.toString(16) : `${a.toString(16)}-${b.toString(16)}`)).join(' ');
 
-describe('font coverage table (M1)', function () {
+describe('font coverage table', function () {
   this.timeout(900000);
 
   before(function () {

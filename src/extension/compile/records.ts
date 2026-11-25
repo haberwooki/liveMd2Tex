@@ -1,11 +1,12 @@
-// The compile records: one per compile, as the log shows it and as the tests read it. The last 200 are kept
-// (build gate 1, G1E-12). A compile command answers with its own compile's record (nextFinished).
+// The compile records: one per compile, as the log shows it and as the tests read it. The last 200 are kept.
+// A compile command answers with its own compile's record (nextFinished).
 
 import * as vscode from 'vscode';
+import type { CompileJob, EarlyOutcome } from '../../shared/engineJobs';
 import type { StubReport } from '../../shared/engineProtocol';
 import type { PassKind } from './scheduler';
 
-/** How many compile records stay in memory (G1E-12). */
+/** How many compile records stay in memory. */
 export const MAX_RECORDS = 200;
 
 /** One compile, as logged and as the tests read it. */
@@ -50,8 +51,17 @@ export interface CompileRecord {
   readFiles: string[];
   /** Files the preamble scan found in no installed data set (docs/DESIGN.md#engine-and-data). */
   missingPackages?: string[];
+  /**
+   * The preamble format (docs/DESIGN.md, "The preamble format"): 'used' when this quick pass ran on a stored
+   * format, 'thrown away' when a pass on one was thrown away and the job ran again normally; absent or null otherwise.
+   */
+  preambleFormat?: 'used' | 'thrown away' | null;
   /** What the engine host's stubs recorded (tests only; null when no stubs are loaded, as in normal use). */
   engineStubs: StubReport | null;
+  /** What the job asked the engine host to prepare for the next quick pass (pipeline.ts, prepareNextFor). */
+  prepareNext?: CompileJob['prepareNext'];
+  /** What happened to the early run of the document when this job came (docs/DESIGN.md#live-behaviour). */
+  early?: EarlyOutcome;
   error?: string;
 }
 
@@ -75,7 +85,7 @@ export class CompileRecords implements vscode.Disposable {
    * The next finished compile of `key` from generation `from` on. A compile command answers with the compile it
    * asked for (or a later one), never with one that was already running when it came: that one started from older
    * text or older installed packages, and a document's first compile is never cancelled, so its record can arrive
-   * after the command (the cause of a flaky M6 test, build gate 3 preparation).
+   * after the command (the cause of a flaky package-help test).
    */
   nextFinished(key: string, from = 0): Promise<CompileRecord> {
     return new Promise((resolve) => {

@@ -1,8 +1,8 @@
-// Build gate 1 (agent A's MUST findings), the parts that need no engine: a failed engine load starts one process
-// and fails quietly after that (G1E-02); only changed files cross to the engine host, with a full resend when
-// the host lacks the base (G1E-03); the read cache reads a file again only after a change (G1E-03); and a link
+// The parts that need no engine: a failed engine load starts one process
+// and fails quietly after that; only changed files cross to the engine host, with a full resend when
+// the host lacks the base; the read cache reads a file again only after a change; and a link
 // inside the project folder that leads outside it is refused, with a plain message on the referencing line
-// (G1S-02, with a Windows junction as the fixture).
+// (with a Windows junction as the fixture).
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -89,7 +89,7 @@ const job = (files: [string, string][], id = 1): CompileJob => ({
   synctex: false,
 });
 
-describe('gate 1, G1E-02: a failed engine load', () => {
+describe('a failed engine load', () => {
   it('stops the process it started, forks no other on later compiles, and reports the cause once', async () => {
     const { made, createHost } = fakeHosts({ initFails: true });
     const service = new EngineService({ modulePath: 'x', assets: () => ASSETS, idleMinutes: () => 0, log: () => undefined, createHost });
@@ -118,7 +118,7 @@ describe('gate 1, G1E-02: a failed engine load', () => {
   });
 });
 
-describe('gate 1, G1E-03: only changed files cross to the engine host', () => {
+describe('only changed files cross to the engine host', () => {
   it('sends the whole project once, then only what changed and what was removed', async () => {
     const { made, createHost } = fakeHosts();
     const service = new EngineService({ modulePath: 'x', assets: () => ASSETS, idleMinutes: () => 0, log: () => undefined, createHost });
@@ -133,7 +133,7 @@ describe('gate 1, G1E-03: only changed files cross to the engine host', () => {
     assert.deepEqual(service.lastTransfer, { project: 'doc', changed: 1, removed: 1, full: false, bytes: 2 });
   });
 
-  it('forget(): the service drops its copy and asks the engine host to drop its own (re-gate G1BE-03)', async () => {
+  it('forget(): the service drops its copy and asks the engine host to drop its own', async () => {
     const { made, createHost } = fakeHosts();
     const dropped: string[] = [];
     const service = new EngineService({
@@ -194,7 +194,7 @@ describe('gate 1, G1E-03: only changed files cross to the engine host', () => {
   });
 });
 
-describe('gate 1, G1S-02: links inside the project folder that lead outside it', () => {
+describe('links inside the project folder that lead outside it', () => {
   let tmp = '';
   before(() => {
     tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-links-'));
@@ -238,7 +238,7 @@ describe('gate 1, G1S-02: links inside the project folder that lead outside it',
   });
 });
 
-describe('gate 1, G1E-06: the backend interface and a cancel bound to its job', () => {
+describe('the backend interface and a cancel bound to its job', () => {
   it('cancels only the job in flight, by its id; a cancel for another job sends nothing', async () => {
     const cancels: (number | undefined)[] = [];
     let release: ((r: CompileResult) => void) | undefined;
@@ -280,7 +280,7 @@ describe('gate 1, G1E-06: the backend interface and a cancel bound to its job', 
   });
 });
 
-describe('gate 1: a PDF cut short is recognised', () => {
+describe('a PDF cut short is recognised', () => {
   it('a whole PDF passes; one cut anywhere, or of a few bytes, does not', async () => {
     const { PDFDocument } = await import('pdf-lib');
     const doc = await PDFDocument.create();
@@ -296,7 +296,7 @@ describe('gate 1: a PDF cut short is recognised', () => {
   });
 });
 
-describe('re-gate G1BE-01 and G1BE-02: the read cache never serves a stale saved file', () => {
+describe('the read cache never serves a stale saved file', () => {
   /** A folder whose files change "on disk" without any watcher event. */
   function disk(files: Record<string, string>) {
     const reads: string[] = [];

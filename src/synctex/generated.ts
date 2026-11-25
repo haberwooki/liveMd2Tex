@@ -1,4 +1,4 @@
-// Click-to-source on the lists TeX makes itself (build gate 1 follow-up, G1S-06): the contents list, the lists of
+// Click-to-source on the lists TeX makes itself: the contents list, the lists of
 // figures and tables, and the bibliography. SyncTeX names the file TeX read them from (name.toc, name.bbl), which is
 // not a source: it lives only in the compile. The compile's own auxiliary files say where each line came from:
 //

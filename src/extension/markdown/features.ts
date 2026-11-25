@@ -1,4 +1,4 @@
-// The Markdown features of C0a in the extension host (docs/DESIGN.md#converter):
+// The Markdown features in the extension host (docs/DESIGN.md#converter):
 //   - the generated-LaTeX view: a read-only virtual document beside the Markdown, updated as the Markdown
 //     changes, with the line map used both ways (the view follows the Markdown cursor; "Go to Markdown source");
 //   - Export LaTeX: writes the .tex next to the .md, asking first when the target has uncommitted changes
@@ -158,7 +158,7 @@ export function registerMarkdownFeatures(context: vscode.ExtensionContext, log: 
         return { written: false, target, status, reason: 'not confirmed' };
       }
     }
-    // Never read or write through a link out of the project (build gate 2, G2S-02).
+    // Never read or write through a link out of the project.
     const boundary = writeBoundary(target);
     const problem = await confinedWriteProblem(boundary, target);
     if (problem) {
@@ -318,7 +318,7 @@ export function registerMarkdownFeatures(context: vscode.ExtensionContext, log: 
       const result = await convertUri(uri);
       const text = `${JSON.stringify(configFromMeta(result.meta), null, 2)}\n`;
       try {
-        // Never through a link out of the project (build gate 2, G2S-02).
+        // Never through a link out of the project.
         await writeConfined(writeBoundary(target), target, new TextEncoder().encode(text));
       } catch (err) {
         void vscode.window.showWarningMessage(`Create folder config: ${err instanceof Error ? err.message : String(err)}`);

@@ -1,6 +1,6 @@
 # The timed walkthrough test (by hand)
 
-The M4 exit check that a machine cannot run (docs/DESIGN.md#help-for-new-users): a person who has not used the
+The exit check for the new-document help that a machine cannot run (docs/DESIGN.md#help-for-new-users): a person who has not used the
 extension reaches a PDF from the walkthrough alone in under 10 minutes. Two people take it: the maintainer and
 one outside tester. Each takes it once, on their own computer. Results are kept outside the repository, with no
 names in it.

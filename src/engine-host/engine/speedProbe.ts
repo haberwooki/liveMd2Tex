@@ -1,15 +1,20 @@
-// The speed probe (docs/DEVELOPING.md, "Measuring speed"). It is built only into the measuring build of the worker
+// The speed probe (test/speed/README.md). It is built only into the measuring build of the worker
 // (`node scripts/build.mjs --speed-probe`); every other build puts speedProbeOff.ts in its place, so none of this
 // file ships. Even in the measuring build it does nothing unless the engine host's environment sets
 // LIVEMD2TEX_SPEED_PROBE=1. Then it changes no output: it counts and times what the worker does around the engine
-// (file-system calls, LZ4 reads and decoding, the memory restore, packed fonts), records the worker thread's CPU
-// time, and fixes the dates (SOURCE_DATE_EPOCH, FORCE_SOURCE_DATE), so two runs give the same PDF bytes.
+// (file-system calls, LZ4 reads and decoding, the memory restore, packed fonts) and records the worker thread's CPU
+// time. The speed tools fix the dates themselves, through the engine host's environment override
+// (EngineAssetPaths.env: SOURCE_DATE_EPOCH, FORCE_SOURCE_DATE; test/speed/assets.ts), so two runs give the same PDF
+// bytes whether the probe is on or off.
 //
 // Switches, one experiment each, read only when the probe is on. A value that is not on the list is ignored, so a
 // stray or mistyped variable can never break a compile. Each is read from LIVEMD2TEX_SPEED_<NAME>; the per-job ones
 // are also read from the job's project file `.speed.json`, which wins for that job (how `bench.js --ab` pairs them).
-// A track adds a switch by adding a line to SWITCHES.
+// A track adds a switch by adding a line to SWITCHES. The engine host (core.ts) reads the environment-only switches
+// that concern it too: with --speed-probe the probe is built into both bundles, and every other build bundles the
+// stand-in into both.
 
+import type { HostCompileRecord } from '../../shared/engineJobs';
 import type { EmscriptenModule } from './glue';
 
 export const PROBE = process.env.LIVEMD2TEX_SPEED_PROBE === '1';
@@ -30,6 +35,13 @@ const SWITCHES: Record<string, { valid: (v: string) => boolean; perJob: boolean 
   lz4slots: { valid: integer(1, 4096), perJob: false },
   // The image files read, bytes each, in the result: 1 the 40 largest, all every one (environment only).
   files: { valid: (v) => v === '1' || v === 'all', perJob: false },
+  // The engine host's (core.ts): when the next standby worker starts. settle (the default without the switch, main's
+  // order, and the only one in the shipped build): when the compile settles; start: when a compile takes the current
+  // one, the earlier standby start of 44add5f, kept as a switch for the measures only (environment only).
+  standby: { valid: (v) => v === 'start' || v === 'settle', perJob: false },
+  // The engine host's (core.ts): off starts no early run of the next quick pass, whatever the jobs ask (on, or no
+  // value: as the jobs ask). Host A of the early runs' paired measurement runs with off, host B without (environment only).
+  early: { valid: (v) => v === 'on' || v === 'off', perJob: false },
 };
 
 function fromEnvironment(): Record<string, string> {
@@ -85,11 +97,6 @@ export const restoreLazy = (): boolean => current.restore === 'lazy' || current.
 export const synctexValue = (): string => current.synctex ?? '1';
 /** LZ4 cache slots for an image whose own number is `fallback`. */
 export const lz4Slots = (fallback: number): number => (current.lz4slots ? Number(current.lz4slots) : fallback);
-
-/** Fixed dates (docs/DEVELOPING.md, "Measuring speed"), so outputs compare by hash. */
-export function probeEnv(): Record<string, string> {
-  return PROBE ? { SOURCE_DATE_EPOCH: '1700000000', FORCE_SOURCE_DATE: '1' } : {};
-}
 
 export interface ProbeCounters {
   /** Time in the wrapped file-system calls, outermost call only (nested calls are not counted twice). */
@@ -163,10 +170,61 @@ export function fileEntries(): Record<string, number> {
 
 let depth = 0;
 
+// The first open of the .xdv by xdvipdfmx (the split of the time after the last TeX pass): armed before the program
+// starts, stamped by the file-system wrapper at the first open of a .xdv file, taken after the program.
+let xdvArmed = false;
+let xdvOpenedAt: number | null = null;
+
+/** Arms the stamp for the first open of a .xdv file (probe mode only). */
+export function armXdvOpen(): void {
+  xdvArmed = PROBE;
+  xdvOpenedAt = null;
+}
+
+/** The performance.now() of the first .xdv open since armXdvOpen, or null when there was none. Disarms. */
+export function takeXdvOpen(): number | null {
+  xdvArmed = false;
+  return xdvOpenedAt;
+}
+
+/** The inputs of xdvParts: times are performance.now() stamps (ms), the others durations. */
+export interface XdvTimes {
+  restoreBeforeMs: number;
+  startedAt: number;
+  ranAt: number;
+  cpuMs: number;
+  openedAt: number | null;
+  restoreAfterMs: number;
+  readPdfMs: number;
+}
+
+/**
+ * The time from the last TeX pass's end to the PDF in hand, in its five parts (an XeLaTeX job; ms, one decimal): the
+ * restore before xdvipdfmx, its start-up to its first open of the .xdv, its run (with its CPU), the restore after it,
+ * and the read of the PDF. Without a recorded open (or one outside the program's time) the program counts all as
+ * start-up and its run as 0.
+ */
+export function xdvParts(t: XdvTimes): Record<string, number> {
+  const r = (x: number) => Math.round(x * 10) / 10;
+  const opened = t.openedAt !== null && t.openedAt >= t.startedAt && t.openedAt <= t.ranAt ? t.openedAt : t.ranAt;
+  return {
+    xdvRestoreBeforeMs: r(t.restoreBeforeMs),
+    xdvStartupMs: r(opened - t.startedAt),
+    xdvRunMs: r(t.ranAt - opened),
+    xdvRunCpuMs: r(t.cpuMs),
+    xdvRestoreAfterMs: r(t.restoreAfterMs),
+    xdvReadPdfMs: r(t.readPdfMs),
+  };
+}
+
 /** Wraps `obj[name]` so its calls are counted (and timed when outermost); `miss` counts the calls that throw. */
 function wrap(obj: Record<string, unknown>, name: string, count: keyof ProbeCounters, miss?: keyof ProbeCounters): void {
   const original = obj[name] as (...args: unknown[]) => unknown;
   obj[name] = function (this: unknown, ...args: unknown[]) {
+    if (xdvArmed && name === 'open' && typeof args[0] === 'string' && args[0].endsWith('.xdv')) {
+      xdvOpenedAt = performance.now();
+      xdvArmed = false;
+    }
     counters[count]++;
     const outer = depth === 0;
     const t0 = outer ? performance.now() : 0;
@@ -219,6 +277,23 @@ export function install(M: EmscriptenModule): void {
     counters.lz4DecodeMs += performance.now() - t0;
     return n;
   };
+}
+
+const compiles: HostCompileRecord[] = [];
+
+/** Records one compile the engine host saw (core.ts); the last 20,000 are kept (probe mode only). */
+export function noteCompile(record: HostCompileRecord): void {
+  if (PROBE) {
+    compiles.push(record);
+    if (compiles.length > 20000) {
+      compiles.shift();
+    }
+  }
+}
+
+/** The compiles recorded so far, oldest first, as a copy. */
+export function compileRecords(): HostCompileRecord[] {
+  return compiles.slice();
 }
 
 /** The worker thread's CPU time so far, ms (probe mode only; 0 otherwise). */

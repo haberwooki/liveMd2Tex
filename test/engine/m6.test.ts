@@ -1,10 +1,10 @@
-// M6 at engine level (docs/DESIGN.md#engine-and-data, #testing): the preamble scan on the corpus (with the Extra
-// Packages add-on installed when the tests have it, support.ts extraAddOn), a corpus document whose class and
-// packages are in the add-on (P7: memoir, biblatex) named before the compile with the add-on offered and then
-// reaching a PDF through the Extra Packages route (the real add-on, read the way the extension reads an installed
-// data extension), P2 without its REVTeX files through "Add a package from a file" (the CTAN ZIP), and a real .dtx
-// and .ins package from CTAN (tensor) built by docstrip on the bundled engine and loaded. Needs the staged engine
-// and data (dist/), and the pinned CTAN files; skips without them.
+// Package help at engine level (docs/DESIGN.md#engine-and-data, #testing): the preamble scan on the corpus (with the
+// Extra Packages add-on installed when the tests have it, support.ts extraAddOn), a corpus document whose class and
+// packages are in the add-on (P7: memoir, biblatex) named before the compile with the add-on offered and then reaching
+// a PDF through the Extra Packages route (the real add-on, read the way the extension reads an installed data
+// extension), P2 without its REVTeX files through "Add a package from a file" (the CTAN ZIP), and a real .dtx and .ins
+// package from CTAN (tensor) built by docstrip on the bundled engine and loaded. Needs the staged engine and data
+// (dist/), and the pinned CTAN files; skips without them.
 
 import * as assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,7 @@ import { extraAddOn, needAddOn, record, stagedEngine, writeResults } from './sup
 
 const assets = path.resolve(root, '..', 'engine_assets');
 
-describe('M6 (engine level): package help', function () {
+describe('package help (engine level)', function () {
   this.timeout(900000);
   let engine: EngineService;
   let tmp = '';
@@ -104,7 +104,7 @@ describe('M6 (engine level): package help', function () {
         `${p.id}: reported missing although it compiles`,
       );
     }
-    record('M6-scan-corpus', report);
+    record('package-help-scan-corpus', report);
     console.log(`      requests scanned: ${Object.entries(report).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   });
 
@@ -125,7 +125,7 @@ describe('M6 (engine level): package help', function () {
     assert.match(scanned.find((d) => /biblatex\.sty/.test(d.message))?.message ?? '', /"biblatex\.sty" \(package biblatex\) is not inside the installed packages\. The Extra Packages add-on has it/);
     // The log's own "not found" names the package and the add-on too.
     assert.ok(diagnostics.some((d) => d.source === 'TeX' && /memoir\.cls is in package memoir, in the Extra Packages add-on/.test(d.message)), diagnostics.map((d) => d.message).join('\n'));
-    record('M6-P7-missing', { missing: missing.map((m) => m.file), pdf: result.pdf !== null });
+    record('package-help-P7-missing', { missing: missing.map((m) => m.file), pdf: result.pdf !== null });
   });
 
   it('the Extra Packages route: with the add-on installed, P7 reaches a PDF', async function () {
@@ -135,7 +135,7 @@ describe('M6 (engine level): package help', function () {
     const p7 = projects.find((p) => p.id === 'P7') as CorpusProject;
     const prepared = await prepareCompile({ fs: nodeFs(p7.folder), mainRel: p7.main, engineSetting: 'pdflatex', packages: context([extra]) });
     assert.deepEqual(prepared.packageScan?.missing, []);
-    // The add-on's image is mounted whole; no file of it is copied into the job (build gate 2, G2E-02).
+    // The add-on's image is mounted whole; no file of it is copied into the job.
     assert.deepEqual(prepared.job.dataImages?.map((i) => i.id), [EXTRA_DATA_NAME]);
     assert.equal(prepared.job.texmfFiles, undefined);
     const { result } = await engine.compile(prepared.job);
@@ -144,7 +144,7 @@ describe('M6 (engine level): package help', function () {
     assert.equal(result.bibtexRan, true);
     const errors = diagnosticsFor(result, prepared).filter((d) => d.severity === 'error');
     assert.deepEqual(errors.map((d) => d.message), []);
-    record('M6-P7-extra', { images: prepared.job.dataImages?.length, pdfBytes: result.pdf.length });
+    record('package-help-P7-extra', { images: prepared.job.dataImages?.length, pdfBytes: result.pdf.length });
   });
 
   it('a data set built for another engine or TeX Live year is refused with one plain message', async () => {
@@ -171,7 +171,7 @@ describe('M6 (engine level): package help', function () {
     assert.deepEqual(compile.packageScan?.missing, []);
     const { result } = await engine.compile(compile.job);
     assert.ok(result.pdf, 'no PDF');
-    record('M6-P2-file', { files: prepared.files.size, pdfBytes: result.pdf.length });
+    record('package-help-P2-file', { files: prepared.files.size, pdfBytes: result.pdf.length });
   });
 
   it('a .dtx and .ins package from CTAN (tensor 2.2): built by docstrip on the bundled engine, then loaded', async function () {
@@ -201,7 +201,7 @@ describe('M6 (engine level): package help', function () {
     assert.ok(result.pdf, 'no PDF');
     assert.match(result.log, /\/texmf-home\/tex\/latex\/tensor\/tensor\.sty/);
     assert.deepEqual(diagnosticsFor(result, compile).filter((d) => d.severity === 'error'), []);
-    record('M6-tensor', { built: prepared.built, pdfBytes: result.pdf.length });
+    record('package-help-tensor', { built: prepared.built, pdfBytes: result.pdf.length });
   });
 
   it('font packages and packages that need an outside program get their own plain messages', async () => {

@@ -1,4 +1,4 @@
-// Public test PDFs for the S3 viewer spike, generated in memory with pdf-lib (MIT); nothing is downloaded and
+// Public test PDFs for the viewer test, generated in memory with pdf-lib (MIT); nothing is downloaded and
 // no private PDF is used. Every version has the same layout; only a version tag in each line changes, so a
 // swap that keeps the reading position shows the same line with the new tag.
 

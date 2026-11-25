@@ -1,4 +1,4 @@
-// The engine M5's coverage run gives a document on the extension's side (docs/coverage-method.md, "The engine" and
+// The engine the coverage run gives a document on the extension's side (docs/coverage-method.md, "The engine" and
 // "A document in flight counts"). Kept apart from coverageRun.ts, which runs on import, so the unit tests can call it.
 
 import { chooseEngine, type EngineChoice } from '../../src/extension/project/texText';

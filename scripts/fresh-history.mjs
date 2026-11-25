@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Development tool (G0 preparation; docs/DESIGN.md#store-and-packaging): makes the fresh, scanned history that the GitHub
+// Development tool (docs/DESIGN.md#store-and-packaging): makes the fresh, scanned history that the GitHub
 // repository starts from. "The first commit is made from a scanned tree, never from the laptop's history, and
 // the repository's owner reviews the scan's output before the push."
 //
@@ -11,19 +11,18 @@
 //                                  [--message "..."] [--watch word1,word2]
 //
 // --author   the author and committer of the one commit. The default is the one the owner chose for the public
-//            history (PUBLIC_AUTHOR: the GitHub account and its no-reply address; build gate 1, G1S-12).
+//            history (PUBLIC_AUTHOR: the GitHub account and its no-reply address).
 // --watch    extra words to count and list (for example a name that is not yet a marker).
 //
 // The report, beside the new folder (never inside it), has: the commit (SHA, author, message), the file list
 // with sizes, the private-marker scan of the tree and of the history (the same scan as the hook and the CI job,
-// with each marker also searched encoded and in every decoded view of a file; G2S-01, G2R-01), the --watch words
+// with each marker also searched encoded and in every decoded view of a file), the --watch words
 // with file and line, and, when .private-fixtures.json is present, every run of 8 words that a public file shares
 // with any text file under the private folder or the private test folder (its presets and documents; not its
-// TypeScript, which is built from the public tests), or with a reference pair's files at their commits (G1S-13,
-// G2S-07).
+// TypeScript, which is built from the public tests), or with a reference pair's files at their commits.
 //
-// The commit's dates are in UTC (G2S-07), and its file list is checked against the source commit's: `git add`
-// would otherwise drop a tracked file that matches a .gitignore pattern without a word (G2E-13).
+// The commit's dates are in UTC, and its file list is checked against the source commit's: `git add`
+// would otherwise drop a tracked file that matches a .gitignore pattern without a word.
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -41,7 +40,7 @@ export function main(argv) {
   };
   const author = parseAuthor(arg('--author', PUBLIC_AUTHOR));
   if (!author) {
-    console.error('Give the author of the one commit as --author "NAME <EMAIL>", or leave it out for the default (build gate 1, G1S-12).');
+    console.error('Give the author of the one commit as --author "NAME <EMAIL>", or leave it out for the default.');
     return 2;
   }
   const ref = arg('--ref', 'main');

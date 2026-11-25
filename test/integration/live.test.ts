@@ -1,7 +1,7 @@
-// M2-A in VS Code (docs/DESIGN.md#testing): typing in an editor compiles the unsaved text after a pause
+// The live preview in VS Code (docs/DESIGN.md#testing): typing in an editor compiles the unsaved text after a pause
 // (a quick pass, no PDF written), the status bar switch turns that off, a file the last compile read changing on
 // disk recompiles, and a reference outside the project folder is refused with a plain message in the Problems
-// panel. Uses the V0 workspace that scripts/run-integration.mjs prepares; skips without it.
+// panel. Uses the compile-route workspace that scripts/run-integration.mjs prepares; skips without it.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,7 +37,7 @@ async function type(editor: vscode.TextEditor, text: string, gapMs = 80): Promis
   }
 }
 
-describe('M2-A: live preview in VS Code', function () {
+describe('live preview in VS Code', function () {
   this.timeout(180000);
   let api: TestApi;
   let projects: CorpusProject[] = [];
@@ -149,7 +149,7 @@ describe('M2-A: live preview in VS Code', function () {
     }
     const main = path.join(p1.folder, p1.main);
     // Close the text editors, so the change reaches the extension as a file change. The preview stays open: a
-    // document with neither a preview nor an editor is forgotten and no longer compiles (build gate 1, G1E-12).
+    // document with neither a preview nor an editor is forgotten and no longer compiles.
     assert.equal(api.previewOpen(main), true, 'P1 has no preview open');
     const textTabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => t.input instanceof vscode.TabInputText);
     await vscode.window.tabGroups.close(textTabs);

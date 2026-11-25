@@ -1,4 +1,4 @@
-// A tar reader (B1; docs/DESIGN.md#engine-and-data): TeX Live's per-package archives are tar files, xz-compressed
+// A tar reader (docs/DESIGN.md#engine-and-data): TeX Live's per-package archives are tar files, xz-compressed
 // (scripts/lib/xz.mjs). It reads ustar and GNU tar as TeX Live's tools write them: plain files, folders, symbolic
 // links, GNU long names (type L and K) and pax headers (type x and g, for long paths and sizes). Every header's
 // checksum is checked; a file that would land outside the archive's root is refused.

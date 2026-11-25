@@ -1,10 +1,9 @@
-// Confinement of the files a folder config or a preset names (docs/DESIGN.md#confinement-and-trust; build gate 1, G1S-03 and the
-// config part of G1E-04). A repository can ship .latexpreview.json and a preset, and their paths (the preset file,
-// its preamble files, its appendix) are read and their text put into the generated LaTeX, the "Show generated
-// LaTeX" view, an exported .tex and the PDF. So each path must stay inside the project folder (the workspace folder
-// that holds the Markdown file, or the file's own folder when none is open): no absolute path, drive letter, UNC
-// path, "~", URI or ".." that leaves it, and no link (a symbolic link or a Windows junction) that leads out of it.
-// No VS Code here, so Node tests check it with real links.
+// Confinement of the files a folder config or a preset names (docs/DESIGN.md#confinement-and-trust). A repository can
+// ship .latexpreview.json and a preset, and their paths (the preset file, its preamble files, its appendix) are read
+// and their text put into the generated LaTeX, the "Show generated LaTeX" view, an exported .tex and the PDF. So each
+// path must stay inside the project folder (the workspace folder that holds the Markdown file, or the file's own folder
+// when none is open): no absolute path, drive letter, UNC path, "~", URI or ".." that leaves it, and no link (a
+// symbolic link or a Windows junction) that leads out of it. No VS Code here, so Node tests check it with real links.
 
 import { promises as fsp } from 'node:fs';
 import { posix } from 'node:path';

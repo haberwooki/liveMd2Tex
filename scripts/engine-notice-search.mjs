@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Development tool for the engine's notices (engine/engine-notices.json, "search"; THIRD_PARTY_NOTICES.md,
-// "Inside the engine"; the licence gates, F2-M1 to L5-01). A library the engine links (engine-build.json's link map,
+// "Inside the engine"; the licence gates). A library the engine links (engine-build.json's link map,
 // by part) can hold code by other authors under terms of their own, and the link check cannot see below the
 // archive. This tool helps a person find that code; it is an aid to reading, not a proof. It reads the engine's
 // pinned source archives and searches the compiled sources of every linked library for licence clauses, written
@@ -90,7 +90,7 @@ export function holderOf(line, next = '') {
     .filter((w) => !/^\d+$/.test(w) && w !== 'by');
   const key = words.slice(0, 2);
   // A holder named only by generic words ("the authors", "its contributors") names nobody: every MIT disclaimer
-  // holds those words, so it must not count as named (the licence re-gate, L3-06).
+  // holds those words, so it must not count as named.
   return key.length && !key.every((w) => GENERIC_HOLDER.has(w)) ? key.join(' ') : null;
 }
 
@@ -101,7 +101,7 @@ const GENERIC_HOLDER = new Set(['the', 'its', 'all', 'and', 'others', 'author', 
  * Searches one folder's files (relative path -> text) and sorts each file with a clause: covered, by a rule, or a
  * problem. `noticeText(file)` gives a notice file's text.
  *
- * Which own licence a clause is (the licence re-gates, L4-01, L4-02 and L5-01):
+ * Which own licence a clause is (the licence checks):
  *   - an own licence covers only the clause kinds it lists ("clauses", ids of the spec's clauses), so a clause of
  *     another kind is judged on its own, wherever it sits;
  *   - an exception ("anyHolder", "reference") covers a clause only when its words start on the clause's own line;

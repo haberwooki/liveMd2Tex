@@ -100,7 +100,7 @@ describe('New document from template: each starting document typesets as the com
     assert.equal(analyse(result).undefinedRefs, 0, `${name}: undefined references or citations`);
     assert.equal(result.bibtexRan, expectBibtex, `${name}: bibtex8 ${expectBibtex ? 'did not run' : 'ran'}`);
     assert.deepEqual(result.stubs?.blocked, [], `${name}: the compile worker tried to spawn or connect`);
-    record(`M4-new-${name}`, { pages: analyse(result).pages, passes: result.passes, ms: result.timings.totalMs });
+    record(`new-document-${name}`, { pages: analyse(result).pages, passes: result.passes, ms: result.timings.totalMs });
     console.log(`      ${name}: ${analyse(result).pages} page(s), ${result.passes} pass(es)${result.bibtexRan ? ' + bibtex8' : ''}, ${result.timings.totalMs} ms`);
   }
 

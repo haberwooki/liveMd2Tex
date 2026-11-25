@@ -1,5 +1,5 @@
 // Made-up private markers for the tests of the marker scan (scripts/marker-scan.mjs). The real markers are never in
-// the repository, in any form (build gate 2, G2S-01): they live in a git-ignored file on the laptop and in a CI
+// the repository, in any form: they live in a git-ignored file on the laptop and in a CI
 // secret. The ids match the real ones, so the allow-list rules (scripts/marker-allowlist.json) apply to them.
 
 import { mkdirSync, writeFileSync } from 'node:fs';

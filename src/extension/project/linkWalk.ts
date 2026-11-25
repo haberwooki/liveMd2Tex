@@ -1,7 +1,7 @@
 // The link check for file systems other than the disk (a remote window), where real paths cannot be resolved:
-// no folder or file on the way from the project folder to a file may be a symbolic link (build gate 1, G1S-02
-// and G1S-03). One rule for every reader: a segment that does not exist ends the walk as "no link", because
-// nothing can be read through it (the read itself then fails).
+// no folder or file on the way from the project folder to a file may be a symbolic link. One rule for every reader: a
+// segment that does not exist ends the walk as "no link", because nothing can be read through it (the read itself then
+// fails).
 
 import * as vscode from 'vscode';
 

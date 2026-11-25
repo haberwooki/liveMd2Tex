@@ -166,7 +166,7 @@ function contextWords(text: string): string[] {
  * - SyncTeX's line stands when it holds the clicked word.
  * - The line that shares most words with the clicked line, when it shares at least two and at least half of them
  *   (a line of a code block, an author's affiliation) and holds the clicked word, if there is one. This also places
- *   a click on a symbol or a one-letter word, which has no word to search for (build gate 1, G1S-06).
+ *   a click on a symbol or a one-letter word, which has no word to search for.
  * - The nearest line that holds the word (two letters or more): in `within` first (a range searched whole: the
  *   front matter, for a click on the title block), then the line before, the line after, and so on, up to `back`
  *   lines back and `ahead` lines ahead.

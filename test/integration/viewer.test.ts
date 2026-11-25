@@ -1,4 +1,4 @@
-// S3 viewer spike (docs/DESIGN.md#testing): pdf.js in a webview panel.
+// The viewer test (docs/DESIGN.md#testing): pdf.js in a webview panel.
 //   - A PDF is swapped five times and the reading position stays within one text line.
 //   - WebAssembly instantiates under the planned CSP (default-src 'none'; scripts from the webview's
 //     cspSource with 'wasm-unsafe-eval'; worker-src blob:), and pdf.js loads its own OpenJPEG WebAssembly from
@@ -12,7 +12,7 @@ import { activateExtension, ownAttempts, reportBlocked, stubState } from './supp
 import { LEADING, baselineOf, labelOf, makeTestPdf } from './testPdfs';
 import { WORKER_PROBE } from './workerProbe';
 
-describe('S3 viewer spike (pdf.js in a webview)', function () {
+describe('viewer (pdf.js in a webview)', function () {
   this.timeout(180000);
   let api: TestApi;
   let pdfs: Uint8Array[];
@@ -26,7 +26,7 @@ describe('S3 viewer spike (pdf.js in a webview)', function () {
 
   it('swaps a PDF five times, keeps the position within one text line, and loads only extension files', async () => {
     const blockedBefore = stubState().blocked.length;
-    const panel = api.openViewer({ title: 'S3 spike', workerProbe: WORKER_PROBE });
+    const panel = api.openViewer({ title: 'viewer test', workerProbe: WORKER_PROBE });
     try {
       const ready = await panel.ready;
       assert.equal(ready.error, undefined, ready.error);
@@ -109,7 +109,7 @@ describe('S3 viewer spike (pdf.js in a webview)', function () {
   });
 
   it("cannot compile WebAssembly when the CSP lacks 'wasm-unsafe-eval' (negative control)", async () => {
-    const panel = api.openViewer({ title: 'S3 negative control', cspProfile: 'no-wasm-eval' });
+    const panel = api.openViewer({ title: 'viewer negative control', cspProfile: 'no-wasm-eval' });
     try {
       const ready = await panel.ready;
       assert.ok(!ready.csp.includes('wasm-unsafe-eval'), ready.csp);

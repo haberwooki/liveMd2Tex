@@ -1,5 +1,5 @@
 // Is a PDF whole? When xdvipdfmx fails, or the TeX program stops in the middle of a page, the engine leaves a
-// PDF that was cut short (15 and 782 bytes in the probes of build gate 1). Such a file must not replace the last
+// PDF that was cut short (15 and 782 bytes in the probes). Such a file must not replace the last
 // good PDF in the viewer, nor be written next to the source. A whole PDF made by pdfTeX or xdvipdfmx starts with
 // "%PDF-" and ends with "startxref", the offset of its cross-reference section and "%%EOF"; the offset points at
 // "xref" or at the cross-reference stream's "N G obj". A quick structural check, not a full parse.

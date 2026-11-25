@@ -1,4 +1,4 @@
-// V0 in VS Code (docs/DESIGN.md#testing): each test document is opened, edited and saved in the editor;
+// The compile route in VS Code (docs/DESIGN.md#testing): each test document is opened, edited and saved in the editor;
 // the save compiles it with the engine inside the extension, the PDF appears beside the editor, lands next to
 // the source, and the log's problems reach the Problems panel. The stubs are loaded in the extension host and
 // in the engine host. scripts/run-integration.mjs prepares the workspace (test/support/prepareV0Workspace.ts)
@@ -27,19 +27,19 @@ function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<
 
 /**
  * Opens the file, adds a comment line at its end (a real edit), and saves; resolves with the compile the save
- * starts. (Opening it may first make the preview follow the editor with a compile of its own, M2-B.)
+ * starts. (Opening it may first make the preview follow the editor with a compile of its own.)
  */
 async function editAndSave(api: TestApi, file: string, rootFile: string): Promise<CompileRecord> {
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
   const editor = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, preview: false });
   const compiled = api.nextCompile(rootFile, { accept: (r) => r.trigger.split('+').includes('save') });
   const end = doc.lineAt(doc.lineCount - 1).range.end;
-  await editor.edit((b) => b.insert(end, `\n% saved by the V0 test at ${new Date().toISOString()}\n`));
+  await editor.edit((b) => b.insert(end, `\n% saved by the compile-route test at ${new Date().toISOString()}\n`));
   assert.ok(await doc.save(), `could not save ${path.basename(file)}`);
   return withTimeout(compiled, 110000, `compile of ${path.basename(rootFile)}`);
 }
 
-describe('V0: compile on save in VS Code', function () {
+describe('compile on save in VS Code', function () {
   this.timeout(120000);
   let api: TestApi;
   let projects: CorpusProject[] = [];
@@ -61,7 +61,7 @@ describe('V0: compile on save in VS Code', function () {
     const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     api = await activateExtension();
     if (!folder || !existsSync(path.join(folder, CORPUS_LIST))) {
-      console.log('      V0 workspace not prepared (run through scripts/run-integration.mjs); skipped');
+      console.log('      compile-route workspace not prepared (run through scripts/run-integration.mjs); skipped');
       this.skip();
     }
     if (!api.engineAvailable()) {
@@ -72,12 +72,12 @@ describe('V0: compile on save in VS Code', function () {
     api.setEngineExecArgv(engineStubArgs);
     addOn = await installAddOn();
     blockedBefore.count = stubState().blocked.length;
-    reportBlocked('before the V0 tests');
+    reportBlocked('before the compile-route tests');
   });
 
   after(async () => {
     if (projects.length > 0) {
-      reportBlocked('after the V0 tests');
+      reportBlocked('after the compile-route tests');
     }
     await uninstallAddOn();
   });
@@ -134,7 +134,7 @@ describe('V0: compile on save in VS Code', function () {
     }
     const main = vscode.Uri.file(path.join((p as CorpusProject).folder, (p as CorpusProject).main));
     const errors = vscode.languages.getDiagnostics(main).filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
-    // REVTeX's sample includes .eps figures, which need Ghostscript; the engine has none (S1 note).
+    // REVTeX's sample includes .eps figures, which need Ghostscript; the engine has none.
     assert.ok(errors.length >= 1, 'no error in the Problems panel');
     assert.ok(errors.every((d) => d.range.start.line > 0 && /eps-converted-to\.pdf/.test(d.message)), errors.map((d) => d.message).join('\n'));
     assert.ok(existsSync(main.fsPath.replace(/\.tex$/i, '.pdf')));
@@ -233,7 +233,7 @@ describe('V0: compile on save in VS Code', function () {
       return { p, doc, record: await withTimeout(compiled, 110000, `${id} command`) };
     };
 
-    it('P9 (M1): box drawing takes the XeTeX notes template; no TeX error, the engine notice on its line', async function () {
+    it('P9: box drawing takes the XeTeX notes template; no TeX error, the engine notice on its line', async function () {
       const run = await openPreview('P9');
       if (!run) {
         this.skip();
@@ -246,8 +246,8 @@ describe('V0: compile on save in VS Code', function () {
       assert.ok(problems.some((d) => d.source === 'Markdown to LaTeX' && d.code === 'engine'), 'no notice of the engine chosen');
     });
 
-    it('M1: one plain warning per unsupported construct in the Problems panel, on its line', async function () {
-      const run = await openPreview('M1-unsupported');
+    it('one plain warning per unsupported construct in the Problems panel, on its line', async function () {
+      const run = await openPreview('markdown-unsupported');
       if (!run) {
         this.skip();
       }
@@ -263,7 +263,7 @@ describe('V0: compile on save in VS Code', function () {
     });
 
     it('TeX problems are shown on Markdown lines', async function () {
-      const run = await openPreview('M1-tex-error');
+      const run = await openPreview('markdown-tex-error');
       if (!run) {
         this.skip();
       }

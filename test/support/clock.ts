@@ -1,4 +1,4 @@
-// Clock checks that a busy machine cannot break (the licence re-gate's timing failure, S2). A test that bounds work
+// Clock checks that a busy machine cannot break (a timing failure of the licence checks). A test that bounds work
 // on the clock passes when the work took less than its fixed limit, as before, or less than a multiple of a
 // reference: similar work, measured in the same test just before or after, which a busy machine slows down as
 // much. A real slowdown, such as a pattern that backtracks or a pass that turns quadratic, fails both.

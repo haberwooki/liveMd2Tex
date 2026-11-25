@@ -1,4 +1,4 @@
-// The parts of B1's bundle builder that need no engine (docs/DESIGN.md#engine-and-data): choosing the packages of
+// The parts of the bundle builder that need no engine (docs/DESIGN.md#engine-and-data): choosing the packages of
 // core-data and extra-data from the pinned tlpdb, fetching and checking their archives, unpacking them, making
 // the generated files of the tree, and laying out the two images. scripts/build-bundle.mjs runs them in order;
 // scripts/lib/bundle-engine.mjs adds the formats and the closure test, which need the engine.
@@ -145,7 +145,7 @@ export const isGplFamily = (key) => /^(?:a|l)?gpl/.test(key);
 /**
  * A package's archives in the pinned snapshot (`base`, its tlnet URL), with the SHA-512 the tlpdb gives for each: its
  * run files, and its source and doc archives where it has them. For a package under the GPL, LGPL or AGPL,
- * licences.json lists them: they hold the source of the files the data package ships (the licence gate, M6), and
+ * licences.json lists them: they hold the source of the files the data package ships (the licence gate), and
  * the release attaches a copy of each (scripts/release-sources.mjs).
  */
 export function snapshotArchives(name, pkg, base) {

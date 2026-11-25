@@ -1,4 +1,4 @@
-// Lays out the test documents as the workspace of the V0 integration test (scripts/run-integration.mjs calls
+// Lays out the test documents as the workspace of the compile-route integration test (scripts/run-integration.mjs calls
 // this before VS Code starts): P1 to P8 from the public corpus and, when .private-fixtures.json exists, copies of
 // T1 to T5, all under the throwaway profile folder, which run-integration deletes afterwards. P4's class is
 // built with the engine's docstrip in an engine host that runs with the engine-host stubs.

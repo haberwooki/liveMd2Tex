@@ -1,4 +1,4 @@
-// The fresh-history script (scripts/fresh-history.mjs; G0 preparation): its 8-word comparison, the two refusals
+// The fresh-history script (scripts/fresh-history.mjs): its 8-word comparison, the two refusals
 // that come before any git command (an author needs a name and an address; the new folder must lie outside the
 // repository), and the default author. The script itself runs git, so its full run is checked by hand.
 
@@ -13,7 +13,7 @@ interface FreshHistory {
   PUBLIC_AUTHOR: string;
 }
 
-describe('fresh history script (G0 preparation)', () => {
+describe('fresh history script', () => {
   let fh: FreshHistory;
   before(async () => {
     fh = await importScript<FreshHistory>('scripts/fresh-history.mjs');

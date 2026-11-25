@@ -1,4 +1,5 @@
-// C0a in VS Code (docs/DESIGN.md#converter): the generated-LaTeX view follows the Markdown, Export LaTeX writes the
+// The Markdown features in VS Code (docs/DESIGN.md#converter): the generated-LaTeX view follows the Markdown, Export
+// LaTeX writes the
 // .tex beside it and asks before overwriting uncommitted work (Git reader on workspace.fs, CRLF rule), the
 // committed .tex can be read for the comparison, and the HTML view plugin stays off unless a folder config or
 // the setting turns it on. Runs with the network and process stubs loaded; nothing may spawn or connect.
@@ -29,7 +30,7 @@ async function waitFor<T>(what: string, probe: () => T | undefined | Promise<T |
   }
 }
 
-describe('Markdown features (C0a) in VS Code', () => {
+describe('Markdown features in VS Code', () => {
   let tmp: string;
   let api: MarkdownTestApi;
   let blockedBefore = 0;

@@ -4,7 +4,7 @@
 // It holds one package, REVTeX 4.2 (class, .rtx options, .sty helpers and .bst styles), taken unchanged from the
 // pinned CTAN file revtex.tds.zip. Never published; tests only. The VS Code tests install the real add-on.
 //
-// It ships the way every data extension must (build gate 2, G2E-02; the contract is DataManifest in
+// It ships the way every data extension must (the contract is DataManifest in
 // src/extension/engine/dataSets.ts): one image (data/extra.data with data/extra.index.json, built by
 // scripts/lib/data-image.mjs in the layout of the core image) and data/manifest.json, never a tree of files.
 
@@ -63,7 +63,7 @@ export function writeStandinFolder(root, target) {
     version: STANDIN_VERSION,
     publisher: 'haberwooki',
     license: 'SEE LICENSE IN LICENSE.txt',
-    engines: { vscode: '^1.105.0' },
+    engines: { vscode: '^1.123.0' },
     categories: ['Other'],
     extensionKind: ['ui', 'workspace'],
     private: true,

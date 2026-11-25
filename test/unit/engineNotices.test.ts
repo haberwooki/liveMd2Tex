@@ -1,4 +1,4 @@
-// The engine's notices (engine/engine-notices.json; the licence gate, L-01 and M2 to M4): each component's links are
+// The engine's notices (engine/engine-notices.json; the licence gate): each component's links are
 // the part the build's link check gives it, and every part of the link map the build recorded is a component; every
 // notice file is pinned and present; THIRD_PARTY_NOTICES.md's table is the one the manifest gives; and the VSIX scan
 // requires each file wherever the engine ships.
@@ -108,7 +108,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
     }
   });
 
-  it('the search below the link line covers every linked part, with notices its parts ship (F2-M1)', () => {
+  it('the search below the link line covers every linked part, with notices its parts ship', () => {
     type Folder = { archive: string; path: string; components: string[]; notices: string[]; own: { text?: string; pattern?: string; notices: string[]; clauses: string[]; anyHolder?: boolean; why?: string }[]; rules: { files: string[]; notice?: string; skip?: string; covered?: string }[] };
     const search = (manifest as Manifest & { search: { folders: Folder[]; notSearched: Record<string, string>; clauses: { id: string; pattern: string }[] } }).search;
     const ids = manifest.components.map((c) => c.id);
@@ -124,7 +124,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
       for (const r of f.rules) {
         assert.equal([r.notice, r.skip, r.covered].filter(Boolean).length, 1, `${f.path}: ${r.files.join(', ')} needs one of notice, skip, covered`);
       }
-      // A licence that covers any holder says why; each own licence lists the clause kinds it may cover (L5-01).
+      // A licence that covers any holder says why; each own licence lists the clause kinds it may cover.
       const ids = new Set(search.clauses.map((c) => c.id));
       for (const o of f.own) {
         assert.ok(o.clauses.length > 0 && o.clauses.every((id) => ids.has(id)), `${f.path}: "${o.text ?? o.pattern}" lists no clause kinds, or one that is not in "clauses"`);
@@ -138,7 +138,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
     for (const c of search.clauses) {
       assert.doesNotThrow(() => new RegExp(c.pattern, 'i'));
     }
-    // Terms stated by reference are searched for too (L3-01).
+    // Terms stated by reference are searched for too.
     for (const words of ['Released under the MIT license', 'licensed under the BSD-style license found in the LICENSE file', 'Distributed under the Boost Software License', 'SPDX-License-Identifier: MIT', 'This file is in the public domain', 'governed by']) {
       assert.ok(search.clauses.some((c) => new RegExp(c.pattern, 'i').test(words)), words);
     }
@@ -155,7 +155,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
     assert.equal(tool.holderOf('// © 2016 and later: Unicode, Inc. and others.'), 'unicode inc');
     assert.equal(tool.holderOf(' * Portions copyright (c) 2015-present, Facebook, Inc.'), 'facebook inc');
     assert.equal(tool.holderOf(' * the above copyright notice appear in all copies'), null);
-    // A holder named only by generic words names nobody (L3-06).
+    // A holder named only by generic words names nobody.
     assert.equal(tool.holderOf(' * Copyright (c) 2021 the authors'), null);
     assert.equal(tool.holderOf(' * Copyright (c) 2021 The Contributors'), null);
     const mit = (holder: string) => `/*\n * Copyright (c) 2020 ${holder}\n *\n * Permission is hereby granted, free of charge, to any person obtaining\n * a copy of this software\n */\n`;
@@ -176,7 +176,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
       ['extra.c', mit('Rae Doe')],
       ['stranger.c', mit('Rae Doe')],
       ['bsd.c', '/* Copyright (c) 2020 Jane Roe\n * Redistribution and use in source and binary forms */\n'],
-      // Terms stated only by reference are read too (L3-01): a stranger's MIT by reference is a problem.
+      // Terms stated only by reference are read too: a stranger's MIT by reference is a problem.
       ['byref.c', '/*\n** Copyright (C) 2020 Rae Doe.\n** Released under the MIT license. See elsewhere.lua for the full notice.\n*/\n'],
       ['spdx.c', '// SPDX-License-Identifier: BSD-3-Clause\nint x;\n'],
       ['bsdstyle.c', '/* Copyright (c) 2020 Rae Doe.\n * This source code is licensed under the BSD-style license found in the LICENSE file. */\n'],
@@ -201,7 +201,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
     assert.equal(r.problems.length, 7, r.problems.join('\n'));
   });
 
-  it("an exception holds only on the clause's own lines: a stranger's clause beside it is still a problem (L4-01)", async () => {
+  it("an exception holds only on the clause's own lines: a stranger's clause beside it is still a problem", async () => {
     const tool = await importScript<{
       searchFolder(files: Map<string, string>, folder: unknown, spec: unknown, noticeText: (f: string) => string): { covered: string[]; problems: string[] };
     }>('scripts/engine-notice-search.mjs');
@@ -229,7 +229,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
 
     // Seven more probes from a licence review: clauses of one kind next to another kind's licence, on the same line,
     // the next line or in the same paragraph, and a denial of a dedication. An own licence covers only its own kind
-    // of clause, so none of these borrows one (L5-01).
+    // of clause, so none of these borrows one.
     const r5 = [
       ['texk/kpathsea', 'probe1.c', '/*\n * Released under the MIT license (this file is not public domain).\n */\n'],
       ['texk/kpathsea', 'probe2.c', '/*\n * Redistribution and use in source and binary forms must reproduce this notice;\n * the tables below are public domain.\n */\n'],
@@ -246,7 +246,7 @@ describe('the engine notices (engine/engine-notices.json)', () => {
     for (const words of ['Written in 1995 by Karl Berry.  Public domain.', 'This file is public domain.', 'This code is explicitely put in the public domain', 'Released to public domain 1-Jan-89', 'This file is public domain software donated by']) {
       assert.equal(verdict('texk/kpathsea', 'pd2.c', `/* ${words} */\n`), 'covered', words);
     }
-    // A denial is no dedication: "not", "no longer", "isn't", "never" and "no" before "public domain" (L6-01).
+    // A denial is no dedication: "not", "no longer", "isn't", "never" and "no" before "public domain".
     for (const words of ['This file is no longer in the public domain.', "This file isn't in the public domain.", 'This code was never placed in the public domain.', 'No part of this file is public domain software.']) {
       assert.equal(verdict('texk/kpathsea', 'pd3.c', `/* ${words} */\n`), 'problem', words);
     }

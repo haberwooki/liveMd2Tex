@@ -6,7 +6,7 @@
 // stays inside the project folder but outside the document's folder is collected. Pure functions, no file access.
 // Named files: \input, \include, graphics and listings commands, bibliographies, the import package, the folders
 // of \graphicspath, and \usepackage, \documentclass and \bibliographystyle when the name holds a path (a plain
-// package name comes from the TeX tree). Not followed: \openin and names built by macros (build gate 1, G1S-11).
+// package name comes from the TeX tree). Not followed: \openin and names built by macros.
 
 import { posix } from 'node:path';
 import type { TexDiagnostic } from '../diagnostics/logParser';

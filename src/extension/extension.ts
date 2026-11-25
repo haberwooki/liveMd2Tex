@@ -1,13 +1,14 @@
 // Extension entry point (desktop: the Node extension host).
-// V0 and M2-A: compile .tex and Markdown with the bundled engine when typing pauses and on save, the PDF beside the
+// Compile .tex and Markdown with the bundled engine when typing pauses and on save, the PDF beside the
 // editor, the Problems panel, the PDF next to the source on save (docs/DESIGN.md#live-behaviour); the engine host starts on the
 // first compile (docs/DESIGN.md#engine-and-data). SyncTeX both ways: ./sync/syncService.ts.
-// C0a: the Markdown features (generated-LaTeX view, Export LaTeX, Compare with committed .tex, the inert HTML
+// The Markdown features (generated-LaTeX view, Export LaTeX, Compare with committed .tex, the inert HTML
 // view plugin) live in ./markdown/features.ts; activate() returns extendMarkdownIt for markdown.markdownItPlugins.
 
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { markdownToLatex } from '../converter/markdownToLatex';
+import type { EngineMemory, PreambleStatus } from '../shared/engineJobs';
 import { STUB_STATE_KEY, type EngineReady } from '../shared/engineProtocol';
 import { COMMAND_PREFIX, DISPLAY_NAME } from '../shared/identity';
 import { offerLatexWorkshopSetup, setOfferAnswerForTests } from './coexist/offer';
@@ -16,6 +17,7 @@ import { bundledEngineAssets, EngineService } from './engine/engineService';
 import { EngineHost } from './engineHostClient';
 import { registerMarkdownFeatures, type MarkdownTestApi } from './markdown/features';
 import { registerSyncCommands, type SyncService } from './sync/syncService';
+import { registerLicences } from './licences/show';
 import { registerNewDocument } from './templates/newDocument';
 import { isTexDocument } from './languages';
 import { registerViewerCommands } from './viewer/viewerCommands';
@@ -29,7 +31,7 @@ export interface ExtensionApi {
 /**
  * Added to the returned object only under test: VS Code runs the extension in ExtensionMode.Test and the test
  * stubs are loaded in this process (their record is on a global symbol). The API can start an engine host with
- * any Node flags, so it never reaches an ordinary window (build gate 1, G1S-09).
+ * any Node flags, so it never reaches an ordinary window.
  */
 export interface TestApi extends ExtensionApi {
   enginePath: string;
@@ -48,6 +50,8 @@ export interface TestApi extends ExtensionApi {
   /** The root document (its key, a URI string) whose compile is running now, if any. */
   runningCompile(): string | undefined;
   engineAvailable(): boolean;
+  /** The compiling engine host's memory answer (with its early run's state), or null when it is not running. */
+  engineStatus(): Promise<EngineMemory | null>;
   /** Whether the preview of the root document at `rootPath` is open; closes it as the user would. */
   previewOpen(rootPath: string): boolean;
   closePreview(rootPath: string): void;
@@ -55,22 +59,24 @@ export interface TestApi extends ExtensionApi {
   previewState(rootPath: string): { title: string; viewColumn: vscode.ViewColumn | undefined; visible: boolean } | undefined;
   /** Holds back the file watcher's events by `ms`, as a slow or remote file system would (0: no delay). */
   delayDiskEvents(ms: number): void;
-  /** SyncTeX both ways (M2-A). */
+  /** SyncTeX both ways. */
   sync: SyncService;
   /** What opens a link clicked in a PDF preview (the tests record it instead of opening a browser). */
   setLinkOpener(opener: (uri: vscode.Uri) => Thenable<boolean>): void;
-  /** M6: adds packages from files (what "Add a package from a file" does after its dialogs). */
+  /** Adds packages from files (what "Add a package from a file" does after its dialogs). */
   addPackageFiles(paths: string[], projectFolder?: string): Promise<{ packages: string[]; built: string[] }>;
-  /** M6: whether the Extra Packages add-on is installed, and the number of packages each data set has. */
+  /** Whether the Extra Packages add-on is installed, and the number of packages each data set has. */
   dataSets(): Promise<{ extraInstalled: boolean; sets: Record<string, number> }>;
-  /** M6: removes a package from the user's package folder. */
+  /** Removes a package from the user's package folder. */
   removeUserPackage(pkg: string): Promise<void>;
-  /** The preview key of a document (M2-B: its root document for .tex). */
+  /** The preview key of a document (its root document for .tex). */
   previewKeyFor(uri: vscode.Uri): Promise<string | undefined>;
   /** The answer the LaTeX Workshop question gets (null: ask). */
   setLatexWorkshopAnswer(answer: string | undefined | null): void;
   /** The answer the Restricted Mode question of a compile command gets (null: ask). */
   setRestrictedAnswer(answer: string | undefined | null): void;
+  /** The engine host's preamble formats and last checks (null when it is not running); with wait, after its running check. */
+  preambleStatus(wait?: boolean): Promise<PreambleStatus | null>;
 }
 
 let engine: EngineService | undefined;
@@ -89,8 +95,10 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
   });
   const compiler = new TexCompiler(context, engine, log, markdown.conversions);
   context.subscriptions.push(compiler, ...registerSyncCommands(compiler.sync), ...registerViewerCommands(() => compiler.currentPreview()));
-  // M4: "New document from template" (docs/DESIGN.md#help-for-new-users); the walkthrough's buttons call it.
+  // "New document from template" (docs/DESIGN.md#help-for-new-users); the walkthrough's buttons call it.
   context.subscriptions.push(...registerNewDocument(context));
+  // "Show licences": the package's notices and licence files in read-only documents (src/extension/licences/).
+  context.subscriptions.push(...registerLicences(context));
 
   // LaTeX Workshop coexistence: offered once per workspace, when a .tex file is first opened or saved.
   const maybeOffer = (doc: vscode.TextDocument) => {
@@ -176,6 +184,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
     compileRecords: () => compiler.records.slice(),
     runningCompile: () => compiler.runningKey,
     engineAvailable: () => bundledEngineAssets(context.extensionPath) !== null,
+    engineStatus: () => (engine ? engine.memory() : Promise.resolve(null)),
     previewOpen: (rootPath: string) => compiler.hasPreview(vscode.Uri.file(rootPath).toString()),
     previewState: (rootPath: string) => compiler.previewState(vscode.Uri.file(rootPath).toString()),
     closePreview: (rootPath: string) => compiler.closePreview(vscode.Uri.file(rootPath).toString()),
@@ -204,6 +213,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
     previewKeyFor: async (uri: vscode.Uri) => compiler.previewKeyFor(await vscode.workspace.openTextDocument(uri)),
     setLatexWorkshopAnswer: (answer: string | undefined | null) => setOfferAnswerForTests(answer),
     setRestrictedAnswer: (answer: string | undefined | null) => setRestrictedAnswerForTests(answer),
+    preambleStatus: async (wait = false) => (engine ? engine.preambleStatus(wait) : null),
   };
 }
 

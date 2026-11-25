@@ -1,4 +1,4 @@
-// M2-A's SyncTeX exit criteria at Node level (docs/DESIGN.md#testing), on public documents: ten random clicks in
+// The SyncTeX exit criteria at Node level (docs/DESIGN.md#testing), on public documents: ten random clicks in
 // P1's PDF land within one line of the true source line, ten in P10's within one Markdown line, and forward
 // search from ten random lines lands on the right page with the highlight over the line (syncHarness.ts). P9
 // (Markdown typeset with XeTeX) checks the preamble offsets XeTeX writes. Each document is compiled through
@@ -27,7 +27,7 @@ function listsOf(folder: string, result: CompileResult): Lists {
   };
 }
 
-describe('M2-A SyncTeX: inverse and forward search on public documents (Node)', function () {
+describe('SyncTeX: inverse and forward search on public documents (Node)', function () {
   this.timeout(1800000);
   let service: EngineService;
   let client: SyncClient;
@@ -65,7 +65,7 @@ describe('M2-A SyncTeX: inverse and forward search on public documents (Node)', 
     assert.ok(loaded.files.includes('paper.tex'));
     const sources = [{ file: 'paper.tex', text: readFileSync(path.join(folder, 'paper.tex'), 'utf8') }];
     const r = await runHarness(texSubject(client, 'P1', sources, listsOf(folder, result)), result.pdf, sources, { others: generatedTexts(result) });
-    record('M2A-sync-P1', r);
+    record('sync-P1', r);
     console.log(`      ${reportLine('P1', r)}`);
     assertHarness('P1', r);
   });
@@ -81,7 +81,7 @@ describe('M2-A SyncTeX: inverse and forward search on public documents (Node)', 
       const origin = { main: t.prepared.job.main, markdown: p.main, lineMap: t.conversion.lineMap, bodyStartLine: t.conversion.bodyStartLine, latexLines: t.conversion.latex.split('\n'), markdownLines: text.split(/\r?\n/) };
       const sources = [{ file: p.main, text }];
       const r = await runHarness(markdownSubject(client, id, origin, sources, listsOf(p.folder, t.result)), t.result.pdf, sources, { others: generatedTexts(t.result) });
-      record(`M2A-sync-${id}`, r);
+      record(`sync-${id}`, r);
       console.log(`      ${reportLine(id, r)}`);
       assertHarness(id, r, id === 'P9' ? 5 : 10);
     });

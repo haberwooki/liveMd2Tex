@@ -1,4 +1,4 @@
-// M2-B's multi-root fixture on the engine (test/corpus/multiroot): both root documents compile through the
+// The multi-root fixture on the engine (test/corpus/multiroot): both root documents compile through the
 // extension's pipeline in one project folder, each to its own PDF; the files each compile read (the engine's
 // read set) include the shared refs.bib and sections/shared.tex; and a change to refs.bib, decided as the
 // extension decides it (roots.ts, previewedTargets), compiles only the previewed document.
@@ -14,7 +14,7 @@ import { root } from '../support/helpers';
 import { folderFs, markdownEngineService } from './markdownRoute';
 import { record, writeResults } from './support';
 
-describe('M2-B: the multi-root fixture on the engine', function () {
+describe('the multi-root fixture on the engine', function () {
   this.timeout(900000);
   let service: EngineService;
   let tmp = '';
@@ -49,7 +49,7 @@ describe('M2-B: the multi-root fixture on the engine', function () {
       assert.equal(result.bibtexRan, true, `${main}: bibtex8 did not run`);
       assert.doesNotMatch(result.log, /undefined (citations|references)/i, `${main}: undefined citations`);
       reads.set(main, new Set(result.readFiles ?? []));
-      record(`M2B-multiroot-${main}`, { pages: /\((\d+) pages?/.exec(result.log)?.[1], readFiles: (result.readFiles ?? []).length });
+      record(`multiroot-${main}`, { pages: /\((\d+) pages?/.exec(result.log)?.[1], readFiles: (result.readFiles ?? []).length });
     }
     for (const [main, files] of reads) {
       for (const shared of ['refs.bib', 'sections/shared.tex']) {

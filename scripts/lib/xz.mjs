@@ -1,4 +1,4 @@
-// An xz decoder in JavaScript (B1; docs/DESIGN.md#engine-and-data): TeX Live's per-package archives are .tar.xz, and
+// An xz decoder in JavaScript (docs/DESIGN.md#engine-and-data): TeX Live's per-package archives are .tar.xz, and
 // the bundle builder may start no outside program, so it unpacks them itself. It reads the .xz container (one or
 // more streams, each of blocks, an index and a footer) with the LZMA2 filter, which is the only filter TeX Live's
 // archives use, and checks each block's integrity check (CRC32, CRC64 or SHA-256) against the decoded bytes. A

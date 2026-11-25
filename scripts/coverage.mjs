@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M5, the coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing). On CI only: it
+// The coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing). On CI only: it
 // takes TeX Live's own example and template documents from the pinned snapshot (the frame without arXiv, the one
 // measured), or the repository's corpus and probes (the rehearsal), and starts TeX Live's programs. Its folders
 // (--dir, --templates, --work, --results, --out) must lie outside the repository, so no document is ever committed;
@@ -762,9 +762,9 @@ function docArchive(xzBytes) {
 }
 
 /**
- * The local stage's download from the snapshot's host: curl with curl's own User-Agent, as B1 downloads (the host's
- * bot check decides by the User-Agent: it lets curl's through, and answers Node's fetch, and curl with a project
- * User-Agent, with an HTML page), once, following no redirect. Returns { status, body, type (the Content-Type),
+ * The local stage's download from the snapshot's host: curl with curl's own User-Agent, as the bundle builder downloads
+ * (the host's bot check decides by the User-Agent: it lets curl's through, and answers Node's fetch, and curl with a
+ * project User-Agent, with an HTML page), once, following no redirect. Returns { status, body, type (the Content-Type),
  * retryAfter (seconds, from a 429 or 503), error }.
  */
 export function downloadWithCurl(url, maxBytes) {
@@ -1195,7 +1195,7 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
       : []),
     full.complete ? `**Complete.** Every one of the ${allDocs.length} sampled documents has an outcome.` : `**Incomplete.** ${notes.join(' ')}`,
     '',
-    local ? "# Coverage of TeX Live's own example and template documents (M5, without arXiv)" : '# Coverage measurement (M5)',
+    local ? "# Coverage of TeX Live's own example and template documents (without arXiv)" : '# Coverage measurement',
     '',
     ...(local
       ? [

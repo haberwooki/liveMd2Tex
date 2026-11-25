@@ -1,9 +1,9 @@
-// Build gate 2 at engine level:
-// - G2E-02: a data extension is an image the engine host mounts whole. A package in it that loads another file
+// At engine level:
+// - A data extension is an image the engine host mounts whole. A package in it that loads another file
 //   of the image indirectly (a name built by a macro, which no index lists) finds it; a document that reaches a
 //   file of an installed image without asking for any of its packages gets "not found" once, and the next compile
 //   mounts the image. The user's own package files cross in the change sets.
-// - G2E-01: a package build (docstrip, a tool job of the scheduler) and a live compile, on the real engine, never
+// - A package build (docstrip, a tool job of the scheduler) and a live compile, on the real engine, never
 //   cancel each other.
 
 import * as assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ import { stagedEngine } from './support';
 const assets = path.resolve(root, '..', 'engine_assets');
 const tex = (lines: string[]) => `${lines.join('\n')}\n`;
 
-describe('gate 2 (engine level): data images, and package builds beside compiles', function () {
+describe('engine level: data images, and package builds beside compiles', function () {
   this.timeout(600000);
   let engine: EngineService;
   let tmp = '';
@@ -68,11 +68,11 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
 
   const g2files = {
     // The .def's name is built by a macro: no regex, and no package index, sees that g2pkg loads it.
-    'tex/latex/g2pkg/g2pkg.sty': tex(['\\ProvidesPackage{g2pkg}[2026/10/16 gate 2 test]', '\\def\\gtwo@name{g2pkg-data}', '\\input{\\gtwo@name.def}']),
-    'tex/latex/g2pkg/g2pkg-data.def': tex(['\\typeout{G2-INDIRECT-LOADED}', '\\newcommand\\gtwo{indirect file found}']),
+    'tex/latex/g2pkg/g2pkg.sty': tex(['\\ProvidesPackage{g2pkg}[2026/10/16 data image test]', '\\def\\gtwo@name{g2pkg-data}', '\\input{\\gtwo@name.def}']),
+    'tex/latex/g2pkg/g2pkg-data.def': tex(['\\typeout{IMGTEST-INDIRECT-LOADED}', '\\newcommand\\gtwo{indirect file found}']),
   };
 
-  it('G2E-02: a package in a data image finds a file it loads indirectly; nothing is copied into the job', async () => {
+  it('a package in a data image finds a file it loads indirectly; nothing is copied into the job', async () => {
     const folder = await dataExtension('g2-indirect', g2files);
     const extra = await readDataExtension(folder, 'g2-extra', expected);
     assert.ok('image' in extra, 'problem' in extra ? extra.problem : '');
@@ -86,12 +86,12 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     assert.equal(prepared.job.texmfFiles, undefined);
     const { result } = await engine.compile(prepared.job);
     assert.ok(result.pdf, result.log.split('\n').slice(-10).join('\n'));
-    assert.match(result.log, /G2-INDIRECT-LOADED/);
+    assert.match(result.log, /IMGTEST-INDIRECT-LOADED/);
     assert.match(result.log, /\/texmf-extra\/tex\/latex\/g2pkg\/g2pkg-data\.def/);
     assert.doesNotMatch(result.log, /not found/);
   });
 
-  it('G2E-02: a file of an installed image reached without its package: "not found" once, then the image is mounted', async () => {
+  it('a file of an installed image reached without its package: "not found" once, then the image is mounted', async () => {
     const folder = await dataExtension('g2-ondemand', g2files);
     const extra = await readDataExtension(folder, 'g2-extra2', expected);
     assert.ok('image' in extra);
@@ -111,15 +111,15 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     assert.deepEqual(more, ['g2-extra2']);
     const second = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([extra]), mountSets: new Set(more) });
     const r2 = (await fresh.compile(second.job)).result;
-    assert.match(r2.log, /G2-INDIRECT-LOADED/);
+    assert.match(r2.log, /IMGTEST-INDIRECT-LOADED/);
     assert.doesNotMatch(r2.log, /not found/);
     await fresh.stop();
   });
 
-  it('G2E-R1: install, update with a changed file, uninstall: each compile sees exactly the installed version', async () => {
+  it('install, update with a changed file, uninstall: each compile sees exactly the installed version', async () => {
     const files = (v: string) => ({
       'tex/latex/g2upd/g2upd.sty': tex(['\\ProvidesPackage{g2upd}', '\\input{g2upd-data.def}']),
-      'tex/latex/g2upd/g2upd-data.def': tex([`\\typeout{G2-VERSION-${v}}`]),
+      'tex/latex/g2upd/g2upd-data.def': tex([`\\typeout{IMGTEST-VERSION-${v}}`]),
     });
     const doc = path.join(tmp, 'update-doc');
     mkdirSync(doc, { recursive: true });
@@ -127,7 +127,7 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     const probe = path.join(tmp, 'probe-doc');
     mkdirSync(probe, { recursive: true });
     // A document that asks for none of the add-on's packages, and looks for its file anyway.
-    writeFileSync(path.join(probe, 'main.tex'), tex(['\\documentclass{article}', '\\IfFileExists{g2upd-data.def}{\\typeout{G2-LEAK}}{\\typeout{G2-NO-LEAK}}', '\\begin{document}', 'Text.', '\\end{document}']));
+    writeFileSync(path.join(probe, 'main.tex'), tex(['\\documentclass{article}', '\\IfFileExists{g2upd-data.def}{\\typeout{IMGTEST-LEAK}}{\\typeout{IMGTEST-NO-LEAK}}', '\\begin{document}', 'Text.', '\\end{document}']));
     const compile = async (folder: string, installed: PackageContext['installed']) => {
       const prepared = await prepareCompile({ fs: nodeFs(folder), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context(installed) });
       return { prepared, result: (await engine.compile(prepared.job)).result };
@@ -135,19 +135,19 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     // Installed, version 1.
     const v1 = await readDataExtension(await dataExtension('g2upd-1.0.0', files('1'), '1.0.0'), 'g2-upd', expected);
     assert.ok('image' in v1);
-    assert.match((await compile(doc, [v1])).result.log, /G2-VERSION-1/);
-    assert.match((await compile(probe, [v1])).result.log, /G2-NO-LEAK/, 'an image the job does not list was mounted');
+    assert.match((await compile(doc, [v1])).result.log, /IMGTEST-VERSION-1/);
+    assert.match((await compile(probe, [v1])).result.log, /IMGTEST-NO-LEAK/, 'an image the job does not list was mounted');
     // Updated to version 2, with a changed file, in a new folder (as VS Code installs an update).
     const v2 = await readDataExtension(await dataExtension('g2upd-2.0.0', files('2'), '2.0.0'), 'g2-upd', expected);
     assert.ok('image' in v2);
     const after = await compile(doc, [v2]);
-    assert.match(after.result.log, /G2-VERSION-2/);
-    assert.doesNotMatch(after.result.log, /G2-VERSION-1/);
+    assert.match(after.result.log, /IMGTEST-VERSION-2/);
+    assert.doesNotMatch(after.result.log, /IMGTEST-VERSION-1/);
     // Uninstalled: the scan says so, and no compile sees either version.
     const gone = await compile(doc, []);
     assert.deepEqual(gone.prepared.packageScan?.missing.map((m) => m.file), ['g2upd.sty']);
-    assert.doesNotMatch(gone.result.log, /G2-VERSION-/);
-    assert.match((await compile(probe, [])).result.log, /G2-NO-LEAK/);
+    assert.doesNotMatch(gone.result.log, /IMGTEST-VERSION-/);
+    assert.match((await compile(probe, [])).result.log, /IMGTEST-NO-LEAK/);
   });
 
   /** docstrip on the engine, as the extension's tool job runs it. */
@@ -159,7 +159,7 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     return result.newFiles ?? [];
   };
 
-  it('G2E-01: tensor builds while a live compile runs and while typing goes on; nothing is cancelled', async function () {
+  it('tensor builds while a live compile runs and while typing goes on; nothing is cancelled', async function () {
     const dir = path.join(assets, 'ctan-tensor');
     if (!existsSync(path.join(dir, 'tensor.dtx'))) {
       this.skip();
@@ -203,7 +203,7 @@ describe('gate 2 (engine level): data images, and package builds beside compiles
     }
   });
 
-  it('G2E-02: the user\'s package files cross in the change sets: the second compile sends none of them', async function () {
+  it('the user\'s package files cross in the change sets: the second compile sends none of them', async function () {
     const dir = path.join(assets, 'ctan-tensor');
     if (!existsSync(path.join(dir, 'tensor.dtx'))) {
       this.skip();

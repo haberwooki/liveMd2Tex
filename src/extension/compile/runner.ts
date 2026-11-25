@@ -5,8 +5,8 @@
 // command, its front matter or the folder config asks; its problems are shown on Markdown lines through the line
 // map.
 //
-// Build gate 1: unsaved buffers are encoded in the document's own encoding (G1E-08); one pop-up per cause and
-// session (G1E-02), and a compile command always answers (G1BE-06).
+// Unsaved buffers are encoded in the document's own encoding; one pop-up per cause and
+// session, and a compile command always answers.
 
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
@@ -21,7 +21,7 @@ import { fingerprint } from '../project/collect';
 import { relativeTo } from '../project/uris';
 import type { SyncService } from '../sync/syncService';
 import { MissingNotices, ProblemsPanel, unsavedInputs, whyNotWritePdf, writePdf } from './outputs';
-import { diagnosticsFor, imagesForNotFound, nextState, prepareCompile, prepareMarkdownCompile, type DocumentState, type PreparedCompile } from './pipeline';
+import { diagnosticsFor, imagesForNotFound, mergedReadFiles, nextPassContext, nextState, prepareCompile, prepareMarkdownCompile, type DocumentState, type NextPassContext, type PreparedCompile } from './pipeline';
 import { revealBesideEditor, type Previews } from './previews';
 import type { CompileRecord, CompileRecords } from './records';
 import type { CompileOutcome, CompileRequest, CompileScheduler } from './scheduler';
@@ -83,6 +83,14 @@ export class CompileRunner {
     return vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) ?? vscode.workspace.openTextDocument(uri);
   }
 
+  /**
+   * What the engine host may prepare for the next quick pass (pipeline.ts, prepareNextFor): the workspace's trust,
+   * the compile mode and the settings, read for each compile, so a change takes effect at the next one.
+   */
+  private nextPass(): NextPassContext {
+    return nextPassContext(vscode.workspace.isTrusted, config);
+  }
+
   private async prepare(target: Target, request: CompileRequest, overrides: Map<string, Uint8Array>): Promise<PreparedCompile> {
     const previous = this.states.get(target.key);
     if (target.source === 'tex') {
@@ -96,6 +104,7 @@ export class CompileRunner {
         limits: target.limits,
         packages: await this.o.data.get(),
         mountSets: this.mountSets.get(target.key),
+        nextPass: this.nextPass(),
       });
     }
     const doc = await this.markdownDocument(target.uri);
@@ -118,6 +127,7 @@ export class CompileRunner {
       limits: target.limits,
       packages: await this.o.data.get(),
       mountSets: this.mountSets.get(target.key),
+      nextPass: this.nextPass(),
       bodyStartLine: conversion.bodyStartLine,
       appendix: conversion.appendixMap && conversion.appendixFile ? { file: conversion.appendixFile, map: conversion.appendixMap } : undefined,
     });
@@ -136,7 +146,7 @@ export class CompileRunner {
     for (const open of vscode.workspace.textDocuments) {
       const rel = open.isDirty ? relativeTo(folder, open.uri) : undefined;
       if (rel) {
-        // The document's own encoding (a Latin-1 file stays Latin-1), not the one the settings would pick (G1E-08).
+        // The document's own encoding (a Latin-1 file stays Latin-1), not the one the settings would pick.
         overrides.set(rel, await vscode.workspace.encode(open.getText(), { encoding: open.encoding }));
       }
     }
@@ -176,6 +186,7 @@ export class CompileRunner {
       targets.readStartedAt.set(key, performance.now());
       const prepared = await this.prepare(target, request, overrides);
       targets.usedFiles.set(key, new Map(prepared.job.files.map((f) => [f.path, fingerprint(f.data)])));
+      record.prepareNext = prepared.job.prepareNext;
       record.engine = prepared.engine.engine;
       record.engineReason = prepared.engine.reason;
       record.collectMs = prepared.collectMs;
@@ -192,7 +203,7 @@ export class CompileRunner {
         record.missingPackages = prepared.packageScan.missing.map((m) => m.file);
         this.o.missing.announce(target, prepared.packageScan);
       }
-      // Only the files that changed since this target's last compile cross to the engine host (G1E-03).
+      // Only the files that changed since this target's last compile cross to the engine host.
       const { result, engineStartMs } = await this.o.engine.compile(prepared.job, target.key);
       if (result.error === 'cancelled') {
         record.cancelled = true;
@@ -209,8 +220,11 @@ export class CompileRunner {
       record.engineTotalMs = result.timings.totalMs;
       record.error = result.error;
       record.engineStubs = result.stubs ?? null;
+      record.early = result.early;
       record.wantsFullPass = result.rerunRequested === true || result.bibtexNeeded === true;
-      record.readFiles = (result.readFiles ?? []).filter((f) => f !== mainRel || target.source === 'tex');
+      // A pass on a stored preamble format adds the files its preamble read (pipeline.ts, mergedReadFiles).
+      record.readFiles = mergedReadFiles(result).filter((f) => f !== mainRel || target.source === 'tex');
+      record.preambleFormat = result.preamble ? 'used' : result.preambleFallback ? 'thrown away' : null;
       if (result.ok) {
         this.states.set(key, nextState(result, prepared));
         targets.readSets.set(key, new Set(record.readFiles));
@@ -223,7 +237,7 @@ export class CompileRunner {
       );
       this.o.problems.publish(key, folder, diagnostics);
       // A package loaded a file that only an installed data image has, which this compile did not mount: the
-      // next compile mounts that image (build gate 2, G2E-02).
+      // next compile mounts that image.
       const more = imagesForNotFound(result, prepared).filter((id) => !this.mountSets.get(key)?.has(id));
       if (more.length > 0) {
         this.mountSets.set(key, new Set([...(this.mountSets.get(key) ?? []), ...more]));
@@ -237,7 +251,7 @@ export class CompileRunner {
       if (result.pdf) {
         record.pdfBytes = result.pdf.length;
         // The SyncTeX data goes with this PDF, under one tag; a compile without a PDF keeps both the old PDF and
-        // the old data (build gate 1, G1E-07).
+        // the old data.
         const syncTag = this.o.sync.update(key, folder, result.synctex, prepared);
         // Quick-pass PDFs stay in memory; a save writes the PDF next to the source (docs/DESIGN.md#live-behaviour).
         if (request.save && config('writePdfOnSave', true)) {
@@ -282,8 +296,8 @@ export class CompileRunner {
       record.error = err instanceof Error ? err.message : String(err);
       record.saveToDoneMs = Math.round(performance.now() - eventAt);
       log.error(`${target.label}: ${record.error}`);
-      // One pop-up per cause and session; later failures stay in the status bar and the log (G1E-02). A compile
-      // the user asked for by command always answers (re-gate G1BE-06).
+      // One pop-up per cause and session; later failures stay in the status bar and the log. A compile
+      // the user asked for by command always answers.
       const firstTime = err instanceof EngineUnavailableError ? err.firstTime && !this.shownErrors.has(record.error) : !this.shownErrors.has(record.error);
       if (firstTime || request.triggers.includes('command')) {
         this.shownErrors.add(record.error);
@@ -298,7 +312,9 @@ export class CompileRunner {
         `${record.errors} error(s), ${record.warnings} warning(s); PDF ${record.pdfBytes} bytes; latency: ` +
         `${record.keystrokeToPreviewMs !== null ? `last keystroke to preview ${record.keystrokeToPreviewMs} ms, ` : ''}` +
         `event to PDF ${record.saveToDoneMs} ms, event to preview ${record.saveToPreviewMs ?? 'n/a (viewer hidden)'} ms ` +
-        `[collect ${record.collectMs}, engine start ${record.engineStartMs}, worker ${record.warmWorker ? 'warm' : record.workerMs}, TeX ${record.texMs}]`,
+        `[collect ${record.collectMs}, engine start ${record.engineStartMs}, worker ${record.warmWorker ? 'warm' : record.workerMs}, TeX ${record.texMs}]` +
+        (record.early ? (record.early.used ? `; early run used (waited ${record.early.joinMs ?? 0} ms for it)` : `; early run not used: ${record.early.reason ?? '?'}`) : '') +
+        (record.preambleFormat === 'used' ? '; on the stored preamble format' : record.preambleFormat === 'thrown away' ? '; a pass on the stored preamble format was thrown away and run again normally' : ''),
     );
     return finish();
   }

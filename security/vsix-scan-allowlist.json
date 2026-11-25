@@ -11,7 +11,7 @@
       "line": 1241,
       "match": "fetch",
       "text": "const response = await fetch(url);",
-      "reason": "fetchData(): the page's loader for the cMap, standard-font and WASM files under the in-extension cMapUrl, standardFontDataUrl and wasmUrl. The viewer runs pdf.js with useWorkerFetch off, so this is the path those files take (S3)."
+      "reason": "fetchData(): the page's loader for the cMap, standard-font and WASM files under the in-extension cMapUrl, standardFontDataUrl and wasmUrl. The viewer runs pdf.js with useWorkerFetch off, so this is the path those files take."
     },
     {
       "file": "extension/dist/viewer/pdfjs/build/pdf.mjs",
@@ -46,7 +46,7 @@
       "line": 1356,
       "match": "fetch",
       "text": "const response = await fetch(url);",
-      "reason": "fetchBinaryData(): the worker's own loader, used only with useWorkerFetch on; the viewer turns it off because a blob: worker cannot load webview resources in VS Code (S3)."
+      "reason": "fetchBinaryData(): the worker's own loader, used only with useWorkerFetch on; the viewer turns it off because a blob: worker cannot load webview resources in VS Code."
     },
     {
       "file": "extension/dist/viewer/pdfjs/build/pdf.worker.mjs",

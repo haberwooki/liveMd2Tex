@@ -1,7 +1,7 @@
-// B1's engine steps (scripts/lib/bundle-engine.mjs; docs/DESIGN.md#engine-and-data), on the engine and the pinned engine build's
-// image, which stands in for the new core tree here: the formats made in initex mode, the cost of the hyphenation
-// patterns, and the closure test (a package that loads, one that needs XeTeX, and one that is not there). The
-// real tree is built and tested on CI. Needs the engine files; skips without them.
+// The bundle builder's engine steps (scripts/lib/bundle-engine.mjs; docs/DESIGN.md#engine-and-data), on the engine and
+// the pinned engine build's image, which stands in for the new core tree here: the formats made in initex mode, the
+// cost of the hyphenation patterns, and the closure test (a package that loads, one that needs XeTeX, and one that is
+// not there). The real tree is built and tested on CI. Needs the engine files; skips without them.
 
 import * as assert from 'node:assert/strict';
 import { importScript, root } from '../support/helpers';
@@ -32,7 +32,7 @@ const FORMATS: Format[] = [
   { name: 'xelatex', engine: 'xetex', options: '-etex xelatex.ini', mode: true },
 ];
 
-describe('B1: the formats, the patterns\' cost and the closure test on the engine', function () {
+describe('the formats, the patterns\' cost and the closure test on the engine', function () {
   this.timeout(900000);
   let be: BundleEngine;
   let hosts: Host[] = [];

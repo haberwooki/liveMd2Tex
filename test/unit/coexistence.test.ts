@@ -1,4 +1,4 @@
-// M2-B: the LaTeX Workshop coexistence rules (docs/DESIGN.md#confinement-and-trust) and the Workspace Trust
+// The LaTeX Workshop coexistence rules (docs/DESIGN.md#confinement-and-trust) and the Workspace Trust
 // declaration, checked without VS Code: the offer with a fake extension host, and the manifest and sources
 // against LaTeX Workshop 10.19.0's own keybindings and PDF editor (test/unit/fixtures, data only).
 
@@ -57,7 +57,7 @@ function fakeHost(options: { installed?: boolean; workspace?: boolean; autoBuild
   return { host, calls, autoBuild: () => autoBuild };
 }
 
-describe('M2-B: LaTeX Workshop coexistence', () => {
+describe('LaTeX Workshop coexistence', () => {
   it('offers once per workspace to turn its auto-build off, and writes the setting only after a yes', async () => {
     const yes = fakeHost({ answer: OFFER_YES });
     assert.equal(await offerAutoBuildOff(yes.host), 'turned-off');
@@ -143,7 +143,7 @@ describe('M2-B: LaTeX Workshop coexistence', () => {
   });
 });
 
-describe('M2-B: Workspace Trust', () => {
+describe('Workspace Trust', () => {
   it('declares limited support, and restricts every setting that names a file path', () => {
     const trust = manifest.capabilities.untrustedWorkspaces;
     assert.equal(trust.supported, 'limited');

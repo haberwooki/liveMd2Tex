@@ -1,6 +1,20 @@
 // The parts of a compile worker's set-up that unit tests check without an engine (src/engine-host/engine/worker.ts):
 // the memory header rule and the font list the worker writes from the mounted images.
 
+/**
+ * The message a worker sends the host when its preparation (the engine instance, the mount, the header copy) is done,
+ * in the measuring build only: the host's standby state is "ready" from then on. Not a compile result: every
+ * listener for a worker's result ignores it.
+ */
+export const WORKER_PREPARED = 'prepared';
+
+/**
+ * The message a preamble check's worker sends when it has stopped at the host's request (checkStop.ts): it carries
+ * `at` (epoch ms, when the worker saw the stop) and `cpuMs` (the worker thread's CPU in the cancelled run, 0 without
+ * the speed probe). Not a compile result either: the worker then waits, idle, until the host ends it.
+ */
+export const CHECK_STOPPED = 'check-stopped';
+
 /** The memory restored after each tool: its first 64 MiB, as BusyTeX's busytex_pipeline.js does (MIT). */
 export const HEADER_BYTES = 2 ** 26;
 

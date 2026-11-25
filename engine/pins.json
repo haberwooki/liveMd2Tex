@@ -528,7 +528,7 @@
       "tag": "test-inputs-20261015-1",
       "published": "2026-11-03",
       "package": "tensor 2.2",
-      "licence": "LPPL 1.3c or later (M6 .dtx/.ins test; 2023/07/18 v2.2)",
+      "licence": "LPPL 1.3c or later (the package-help .dtx/.ins test; 2023/07/18 v2.2)",
       "note": "Unpacked from the archives of this repository's release test-inputs-20261015-1 (published 2026-11-03), which holds TeX Live's archives of this package from the pinned snapshot (engine/bundle-pins.json), unchanged. It is an immutable release, so its files cannot change: scripts/engine-assets.mjs downloads each archive anonymously from the address below and checks its size and SHA-512 (the snapshot's tlpdb gives them), unpacks each file and checks its size and SHA-256 (first recorded from CTAN on 2026-10-16).",
       "pinned": "2026-10-16",
       "archives": [

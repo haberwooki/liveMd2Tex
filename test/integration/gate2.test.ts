@@ -1,6 +1,6 @@
-// Build gate 2 in VS Code: "Add a package from a file" with "Only for this project" writes through the
+// In VS Code: "Add a package from a file" with "Only for this project" writes through the
 // extension's own confined write, so a folder reached through a link (a Windows junction here) that leads outside
-// the workspace gets nothing (G2S-02), while a plain project folder gets the package. Files are made in a gate2/
+// the workspace gets nothing, while a plain project folder gets the package. Files are made in a gate2/
 // folder of the test workspace and beside the workspace, inside the throwaway profile, and removed afterwards.
 
 import * as assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ const lstatExists = (p: string) => {
   }
 };
 
-describe('gate 2 in VS Code: writes into the project stay in it', function () {
+describe('writes into the project stay in it', function () {
   this.timeout(60000);
   let api: TestApi;
   let folder = '';
@@ -54,7 +54,7 @@ describe('gate 2 in VS Code: writes into the project stay in it', function () {
     }
   });
 
-  it('G2S-02: a project folder reached through a junction gets nothing; a plain one gets the package', async () => {
+  it('a project folder reached through a junction gets nothing; a plain one gets the package', async () => {
     symlinkSync(outside, path.join(folder, 'linkdir'), process.platform === 'win32' ? 'junction' : 'dir');
     const refused = await api.addPackageFiles([source], path.join(folder, 'linkdir'));
     assert.deepEqual(refused.packages, []);

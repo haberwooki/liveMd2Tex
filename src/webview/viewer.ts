@@ -1,4 +1,4 @@
-// The PDF viewer page (runs inside the webview; S3 spike, docs/DESIGN.md#live-behaviour).
+// The PDF viewer page (runs inside the webview; docs/DESIGN.md#live-behaviour).
 //
 // - pdf.js's PDFViewer, double-buffered: a new PDF renders in a hidden slot at the old reading position, then
 //   the slots swap and the old document is destroyed.
@@ -29,7 +29,7 @@ import { pageColorsFor, type PageColors } from '../shared/pageColors';
 
 /**
  * A page view, with pdf.js's own types (PDFViewer.getPageView is typed "any"): a method pdf.js drops then fails the
- * type check instead of the viewer (build gate 1, G1B-S-06).
+ * type check instead of the viewer.
  */
 type PageView = PdfJsViewer.PDFPageView;
 
@@ -189,7 +189,8 @@ async function main(): Promise<void> {
   // One worker for every document: pdf.js destroys only workers it created itself.
   const pdfWorker = pdfjsLib.PDFWorker.create({ port: worker });
 
-  // ---- Accessibility (M2-B, docs/DESIGN.md#accessibility): page colours under High Contrast, page labels, the toolbar --------
+  // ---- Accessibility (docs/DESIGN.md#accessibility): page colours under High Contrast, page labels, the toolbar
+  // --------
 
   // The toggle survives the page being reloaded (the panel hidden and shown) through the webview's state.
   let themeColours = (vscodeApi.getState?.() as { themeColours?: boolean } | undefined)?.themeColours === true;
@@ -249,7 +250,7 @@ async function main(): Promise<void> {
   const buildViewer = (slot: Slot) => {
     const eventBus = new viewerLib.EventBus();
     // Links inside the document move the view (pdf.js); links to web or e-mail addresses are taken out of the
-    // browser's hands below and opened by the extension (build gate 1, G1E-22).
+    // browser's hands below and opened by the extension.
     const linkService = new viewerLib.PDFLinkService({ eventBus, externalLinkTarget: viewerLib.LinkTarget.NONE, externalLinkRel: 'noopener noreferrer nofollow' });
     const colors = currentPageColors();
     const viewer = new viewerLib.PDFViewer({
@@ -283,7 +284,7 @@ async function main(): Promise<void> {
   updateToolbar();
 
   // ---------------------------------------------------------------------------------------------------------
-  // SyncTeX (M2-A): a double-click or a Ctrl/Cmd-click on a page asks for its source; the extension shows a
+  // SyncTeX: a double-click or a Ctrl/Cmd-click on a page asks for its source; the extension shows a
   // source line's boxes here with a brief highlight. Points are in PDF points from the page's top-left corner
   // (SyncTeX's frame), converted with pdf.js's viewport, which knows the page's MediaBox and rotation.
 
@@ -379,7 +380,7 @@ async function main(): Promise<void> {
   /**
    * A link to a web or e-mail address (pdf.js puts it in an <a> of the annotation layer): the page stops the click
    * before the browser or VS Code's own webview code sees it, and asks the extension to open the address, which
-   * goes through VS Code's prompt (build gate 1, G1E-22). Ctrl/Cmd-click on a link is still inverse search.
+   * goes through VS Code's prompt. Ctrl/Cmd-click on a link is still inverse search.
    */
   const linkOf = (event: MouseEvent) => (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('.annotationLayer a') ?? null;
   const onLinkClick = (slot: Slot, event: MouseEvent) => {
@@ -545,7 +546,7 @@ async function main(): Promise<void> {
     return point;
   };
 
-  // ---- Commands: the toolbar's buttons, and VS Code's commands for the keyboard (M2-B) ----------------------
+  // ---- Commands: the toolbar's buttons, and VS Code's commands for the keyboard ----------------------
 
   /** The last PDF's bytes, to draw it again in other page colours. */
   let lastData: Uint8Array | null = null;
@@ -683,7 +684,7 @@ async function main(): Promise<void> {
       'Opening the PDF',
     );
     // A load that failed after this point left its document in the hidden slot: destroy it before the slot is
-    // reused, so a run of failed loads does not keep their documents (build gate 1, G1E-09).
+    // reused, so a run of failed loads does not keep their documents.
     if (target !== active && target.doc) {
       const stale = target.doc;
       target.doc = null;

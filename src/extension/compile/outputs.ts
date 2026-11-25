@@ -12,7 +12,7 @@ import type { Target } from './targets';
 
 /**
  * A save writes the PDF next to the source only from saved text (docs/DESIGN.md#live-behaviour): when an input of this
- * compile is open with unsaved changes (typing replaced the save's compile), the PDF is not written (G1E-21).
+ * compile is open with unsaved changes (typing replaced the save's compile), the PDF is not written.
  */
 export function unsavedInputs(files: { path: string }[], overrides: Map<string, Uint8Array>): string | undefined {
   const dirty = files.map((f) => f.path).filter((p) => overrides.has(p));
@@ -28,7 +28,7 @@ export async function whyNotWritePdf(target: Target): Promise<string | undefined
     return undefined;
   }
   // A save compile replaced by typing compiles unsaved Markdown; its PDF must not land next to the source
-  // (G1E-21 for Markdown; build gate 1 re-gate, G1BE-04). The job's own files are the generated LaTeX, so the
+  // The job's own files are the generated LaTeX, so the
   // Markdown document is checked here.
   if (vscode.workspace.textDocuments.some((d) => d.isDirty && d.uri.toString() === target.uri.toString())) {
     return `${posix.basename(target.uri.path)} has unsaved changes`;
@@ -48,7 +48,7 @@ export async function writePdf(folder: vscode.Uri, mainRel: string, pdf: Uint8Ar
   const target = vscode.Uri.joinPath(folder, ...pdfRel.split('/'));
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      // A temporary file and a rename, never through a link out of the project (build gate 2, G2S-02).
+      // A temporary file and a rename, never through a link out of the project.
       await writeConfined(folder, target, pdf);
       return target.fsPath;
     } catch (err) {

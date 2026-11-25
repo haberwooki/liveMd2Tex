@@ -16,7 +16,7 @@ describe('viewer page and CSP', () => {
   });
 
   it('drops only wasm-unsafe-eval in the negative-control policy', () => {
-    // Written out in full, not derived from the planned policy (build gate 1, G1E-17).
+    // Written out in full, not derived from the planned policy.
     assert.equal(
       buildCsp(SOURCE, 'no-wasm-eval'),
       `default-src 'none'; script-src ${SOURCE}; worker-src blob:; ` +

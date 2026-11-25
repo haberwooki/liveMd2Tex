@@ -1,4 +1,4 @@
-// The xz decoder of the bundle builder (scripts/lib/xz.mjs; B1, docs/DESIGN.md#engine-and-data). The test makes its own
+// The xz decoder of the bundle builder (scripts/lib/xz.mjs; docs/DESIGN.md#engine-and-data). The test makes its own
 // .xz files (test/support/xzEncode.ts): every LZMA packet kind and every LZMA2 chunk kind, both check types, more
 // than one stream, and damaged files that must fail.
 
@@ -36,7 +36,7 @@ function sample(size: number, seed = 7): Uint8Array {
   return Uint8Array.from(out.slice(0, size));
 }
 
-describe('xz decoder (scripts/lib/xz.mjs; B1)', () => {
+describe('xz decoder (scripts/lib/xz.mjs)', () => {
   let xz: Xz;
   before(async () => {
     xz = await importScript<Xz>('scripts/lib/xz.mjs');

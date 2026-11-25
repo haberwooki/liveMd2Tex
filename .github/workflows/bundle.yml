@@ -1,13 +1,13 @@
-# B1, the bundle builder (docs/DESIGN.md#engine-and-data), on GitHub only. It builds core-data and extra-data from the
+# The bundle builder (docs/DESIGN.md#engine-and-data), on GitHub only. It builds core-data and extra-data from the
 # pinned TeX Live snapshot (engine/bundle-pins.json) and the selection (engine/bundle-sets.json). The extension's own
 # engine builds the formats and runs the closure test. The public corpus is then compared with a TeX Live installed
 # as the reference. Run by hand (Actions, bundle, Run workflow); first run on 2026-10-31.
 #
-# The jobs. Each has its own time limit and keeps its own report, also when it fails (build gate B1, GB1E-03):
+# The jobs. Each has its own time limit and keeps its own report, also when it fails:
 # - pin (job: pin): fetches the snapshot's tlpdb and TeX Live's signed checksum of it. gpg verifies the signature
-#   with TeX Live's key, whose fingerprint engine/bundle-pins.json pins (GB1E-02). The builder then checks that the
+#   with TeX Live's key, whose fingerprint engine/bundle-pins.json pins. The builder then checks that the
 #   signed SHA-512 is the tlpdb's, runs the selection, and lists every package whose licence is not plainly free
-#   or unknown (GB1E-01). Read the lists, then commit the printed "tlpdb" entry into engine/bundle-pins.json.
+#   or unknown. Read the lists, then commit the printed "tlpdb" entry into engine/bundle-pins.json.
 # - fetch: every archive into the cache, each checked against the tlpdb's SHA-512. The cache is saved even when
 #   the fetch fails, so a second attempt downloads only what is missing. curl downloads, not the builder:
 #   texlive.info runs a bot check (Anubis) that gives a browser, and Node's fetch, a challenge page, while curl gets
@@ -21,7 +21,7 @@
 # - reference: TeX Live's installer, verified with the same key, installs the collections the bundle draws from and
 #   the build's packages into the runner's temp folder, without root; then the corpus is compiled again and the
 #   page counts compared. install-tl and tlmgr are TeX Live's own Perl programs, run in this job only, outside the
-#   builder, after the packages are sealed (GB1E-07, GB1E-08). It downloads only the corpus and the selection.
+#   builder, after the packages are sealed. It downloads only the corpus and the selection.
 # - release (input release, on main only, after the closure, corpus and reference jobs passed): each data package of
 #   the build into a draft release of its own, with the sources of what it ships, checked (the job's own comment,
 #   below). The owner publishes the drafts once checked.
@@ -331,7 +331,7 @@ jobs:
         env:
           LIVEMD2TEX_BUNDLE_OUT: ${{ runner.temp }}/bundle-out
         run: |
-          npx mocha --config .mocharc.engine.cjs --grep "B1: the public corpus on the built bundle" out/test/engine/bundleCorpus.test.js
+          npx mocha --config .mocharc.engine.cjs --grep "the public corpus on the built bundle" out/test/engine/bundleCorpus.test.js
       - name: The corpus and its page counts
         if: always()
         uses: actions/upload-artifact@v4

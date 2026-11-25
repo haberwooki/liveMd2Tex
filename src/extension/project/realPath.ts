@@ -1,8 +1,8 @@
-// Confinement through links (docs/DESIGN.md#confinement-and-trust; build gate 1, G1S-02): a path inside the project folder can
+// Confinement through links (docs/DESIGN.md#confinement-and-trust): a path inside the project folder can
 // still lead outside it through a symbolic link or a Windows junction on the way, and an \input of it would put
 // the target's text into the PDF. For files on this computer the real path (all links resolved) must lie in the
 // project folder's real path. Remote file systems are checked segment by segment in the controller instead.
-// Writes follow the same rule (writeTargetProblem; build gate 2, G2S-02).
+// Writes follow the same rule (writeTargetProblem).
 
 import { lstat, realpath } from 'node:fs/promises';
 import * as path from 'node:path';
@@ -56,7 +56,7 @@ export async function writeTargetProblem(folder: string, target: string): Promis
   try {
     return (await realPathWithin(folder, dir)) ? undefined : 'a folder on its way is a link that leads outside the project folder';
   } catch {
-    // A link whose target is gone (build gate 2, G2R-04).
+    // A link whose target is gone.
     return 'a folder on its way is a broken link';
   }
 }

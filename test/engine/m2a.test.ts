@@ -1,6 +1,6 @@
-// M2-A at engine level (docs/DESIGN.md#testing, #live-behaviour, #confinement-and-trust): the confinement fixture, the
-// files a compile reads (what the extension watches), the quick pass and the full pass that follows it, the
-// standby worker, and the cold start.
+// The live preview at engine level (docs/DESIGN.md#testing, #live-behaviour, #confinement-and-trust): the confinement
+// fixture, the files a compile reads (what the extension watches), the quick pass and the full pass that follows it,
+// the standby worker, and the cold start.
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ function service(): EngineService {
   return s;
 }
 
-describe('M2-A (engine level): confinement, watched files, quick passes, cold start', function () {
+describe('live preview (engine level): confinement, watched files, quick passes, cold start', function () {
   this.timeout(600000);
   let engine: EngineService;
   let tmp = '';
@@ -96,7 +96,7 @@ describe('M2-A (engine level): confinement, watched files, quick passes, cold st
     assert.ok(diagnostics.some((d) => d.source === DISPLAY_NAME && d.line === 5 && /outside the project folder/.test(d.message)));
     assert.ok(!diagnostics.some((d) => /Undefined control sequence/.test(d.message)), 'the shared macro was not read');
     assert.deepEqual(result.stubs?.blocked, []);
-    record('M2A-confinement', { refused: prepared.confinement.map((d) => d.message), files: prepared.job.files.map((f) => f.path) });
+    record('live-confinement', { refused: prepared.confinement.map((d) => d.message), files: prepared.job.files.map((f) => f.path) });
   });
 
   it('a compile reports the project files it read (TeX -recorder and the .bib files): what the extension watches', async () => {
@@ -112,7 +112,7 @@ describe('M2-A (engine level): confinement, watched files, quick passes, cold st
       assert.ok(files.includes(t1.main) && files.some((f) => /\.bib$/.test(f)) && files.some((f) => /\.(pdf|png)$/.test(f)));
       // Files in the folder that the document does not use are not watched.
       assert.ok(files.length < t.job.files.length, 'every collected file was reported as read');
-      record('M2A-readSet-T1', { read: files.length, collected: t.job.files.length });
+      record('live-readSet-T1', { read: files.length, collected: t.job.files.length });
     }
   });
 
@@ -144,7 +144,7 @@ describe('M2-A (engine level): confinement, watched files, quick passes, cold st
     const r3 = (await engine.compile(after.job)).result;
     assert.equal(r3.bibtexRan, true, 'the full pass after the quick one did not run bibtex8');
     assert.equal(nextState(r3, after).bibtexPending, false);
-    record('M2A-quickPass-P1', { quickMs: r1.timings.totalMs, quickTexMs: r1.steps.reduce((n, s) => n + s.ms, 0), warm: r1.timings.warm });
+    record('live-quickPass-P1', { quickMs: r1.timings.totalMs, quickTexMs: r1.steps.reduce((n, s) => n + s.ms, 0), warm: r1.timings.warm });
   });
 
   it('the engine host starts on the first compile and stops after the idle period', async () => {
@@ -191,7 +191,7 @@ describe('M2-A (engine level): confinement, watched files, quick passes, cold st
         `      cold start: engine host and engine ${engineStartMs} ms (module ${init?.compileMs} ms, image ${init?.readImageMs} ms); ` +
           `first PDF ${toPdf} ms after the request (format load and one pass ${result.timings.totalMs} ms)`,
       );
-      record('M2A-coldStart', { engineStartMs, toPdfMs: toPdf, compileMs: result.timings.totalMs, init });
+      record('live-coldStart', { engineStartMs, toPdfMs: toPdf, compileMs: result.timings.totalMs, init });
       assert.ok(toPdf < 5000, `cold start took ${toPdf} ms`);
     } finally {
       await cold.stop();

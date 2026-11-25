@@ -3,7 +3,7 @@
 // the browser bundle and under plain Node in the tests.
 //
 //   convertMarkdown(source, options)  the full conversion
-//   markdownToLatex(source)           the same with default options, { latex, lineMap } (M0's interface)
+//   markdownToLatex(source)           the same with default options, { latex, lineMap } (the first interface, kept)
 //   latexToMarkdownLine / markdownToLatexLine   the line map in both directions
 //
 // The engine: pdfLaTeX with the default template, unless the document has characters
@@ -449,7 +449,7 @@ function presetResult(
   };
 }
 
-/** M0's interface, kept for its callers: the full document and its line map. */
+/** The first interface, kept for its callers: the full document and its line map. */
 export function markdownToLatex(markdown: string): { latex: string; lineMap: number[] } {
   const result = convertMarkdown(markdown);
   // The document ends with "\n"; the map has one entry per line before it.

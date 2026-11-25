@@ -1,7 +1,7 @@
 // Typesets a Markdown file the way the extension's compile route does (src/extension/compile/runner.ts):
 // the converter, with the image rule of ConversionService (a .pdf beside a .png is preferred); the pipeline's
 // prepareMarkdownCompile; the engine service on the staged engine and core data (scripts/stage-engine.mjs --data),
-// with the engine-host stubs. Shared by the M1 tests.
+// with the engine-host stubs. Shared by the Markdown tests.
 
 import { readdir, readFile } from 'node:fs/promises';
 import * as path from 'node:path';

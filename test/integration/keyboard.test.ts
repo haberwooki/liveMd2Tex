@@ -1,4 +1,4 @@
-// M2-B in VS Code: a scripted keyboard path through every viewer command (docs/DESIGN.md#accessibility, #testing), with no
+// In VS Code: a scripted keyboard path through every viewer command (docs/DESIGN.md#accessibility, #testing), with no
 // mouse event: each command is run as its keybinding or the Command Palette runs it, and the viewer's state is
 // read back. Then the High Contrast page colours under VS Code's own High Contrast theme, read from the first
 // page's canvas as drawn (the exit criterion's "screenshot"), and jump to source. The colour mapping itself is a
@@ -23,7 +23,7 @@ const brightness = (hex: string) => Math.min(...[1, 3, 5].map((i) => parseInt(he
 
 const run = async (name: ViewerCommand) => (await vscode.commands.executeCommand(`${COMMAND_PREFIX}.viewer.${name}`)) as ViewerState;
 
-describe('M2-B: the viewer by keyboard', function () {
+describe('the viewer by keyboard', function () {
   this.timeout(180000);
   let api: TestApi;
   let projects: CorpusProject[] = [];

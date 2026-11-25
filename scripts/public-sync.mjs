@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Development tool (G0 onward; docs/DESIGN.md#store-and-packaging): brings the public repository up to a commit of
+// Development tool (docs/DESIGN.md#store-and-packaging): brings the public repository up to a commit of
 // this repository with ONE new commit, made from the scanned tree of that commit, never from this repository's
 // history. It never fetches, never adds a remote and never pushes: the owner pushes after the review.
 //
@@ -7,7 +7,7 @@
 //                                [--allow FILE] [--replace-unpushed] [--no-private-check]
 //
 // --message, --message-file  the public commit message, written by the person who runs the sync. It is required:
-//                     the message is never made from this repository's history (gate G0-sync, GS-02). It is
+//                     the message is never made from this repository's history (the sync's message rule). It is
 //                     scanned for markers, branch names of this repository, anything that looks like a commit
 //                     hash, and the words "private", "overlay", "laptop" and "worklog"; any of them stops the sync.
 // --ref               the commit of this repository to publish (default: main).
@@ -29,7 +29,7 @@
 //    - a word, branch name or hash in the message (above);
 //    - a run of 8 words that a changed file shares with the private texts (the private fixtures, the reference
 //      pairs and the private test folder) and that neither the allow-list nor the public history already holds
-//      (GS-01; a run the public history holds passed the review of an earlier sync or gate). The private texts
+//      (a run the public history holds passed the review of an earlier sync or gate). The private texts
 //      must all be readable: a missing .private-fixtures.json, folder or pair stops it too.
 // 3. Makes the commit on top of origin/main: author and committer PUBLIC_AUTHOR, times in UTC, exactly the commit's
 //    files and modes (the tree is built from the blobs, without the clone's filters, and must equal the source

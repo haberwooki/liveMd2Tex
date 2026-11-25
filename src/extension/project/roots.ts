@@ -1,4 +1,4 @@
-// Multiple root documents in one folder (docs/DESIGN.md#multiple-documents, M2-B): each .tex file with \documentclass is its
+// Multiple root documents in one folder (docs/DESIGN.md#multiple-documents): each .tex file with \documentclass is its
 // own document; "% !TEX root" names the root of a file that has none; a file without either belongs to a
 // document in its folder or the folder above that includes it. Which documents a change compiles: the root
 // of the edited file, and every document whose last compile read it, but for a file several documents read

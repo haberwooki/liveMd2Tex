@@ -1,11 +1,11 @@
-// B1's acceptance check on the built bundle (docs/DESIGN.md#engine-and-data, #testing): the public corpus, compiled through the
-// extension's route with core-data's image (and extra-data's mounted), and its page counts. The bundle workflow
-// runs it after scripts/build-bundle.mjs, with LIVEMD2TEX_BUNDLE_OUT naming the build's folder; it writes the
-// materialized corpus, each document's log (<main>.bundle.log) and the page counts there, and
-// scripts/bundle-reference.mjs compiles the same folders with
-// a full TeX Live and compares. Then the core's packed Type 1 fonts (t1c): each unpacks to its original, the
-// engine reads each one as the original (pdfTeX's MD5 of the file), and the corpus gives the same PDFs with the
-// fonts packed and unpacked. Skipped without LIVEMD2TEX_BUNDLE_OUT (it never runs on a development machine).
+// The acceptance check of the bundle builder on the built bundle (docs/DESIGN.md#engine-and-data, #testing): the public
+// corpus, compiled through the extension's route with core-data's image (and extra-data's mounted), and its page
+// counts. The bundle workflow runs it after scripts/build-bundle.mjs, with LIVEMD2TEX_BUNDLE_OUT naming the build's
+// folder; it writes the materialized corpus, each document's log (<main>.bundle.log) and the page counts there, and
+// scripts/bundle-reference.mjs compiles the same folders with a full TeX Live and compares. Then the core's packed Type
+// 1 fonts (t1c): each unpacks to its original, the engine reads each one as the original (pdfTeX's MD5 of the file),
+// and the corpus gives the same PDFs with the fonts packed and unpacked. Skipped without LIVEMD2TEX_BUNDLE_OUT (it
+// never runs on a development machine).
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -23,7 +23,7 @@ import { importScript, root } from '../support/helpers';
 import { nodeFs } from '../support/nodeFs';
 import { docstripWith } from '../support/prepareV0Workspace';
 
-describe('B1: the public corpus on the built bundle', function () {
+describe('the public corpus on the built bundle', function () {
   this.timeout(1800000);
   const out = process.env.LIVEMD2TEX_BUNDLE_OUT ?? '';
   const engineDir = path.join(root, 'dist', 'engine');

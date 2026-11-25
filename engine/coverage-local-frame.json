@@ -1,5 +1,5 @@
 {
-  "about": "M5's frame without arXiv: TeX Live's own example and template documents, as docs/coverage-method.md writes them down. The frame comes from the pinned snapshot's tlpdb (engine/bundle-pins.json); 'expected' holds its counts and the SHA-256 of its members at that snapshot, and a run whose frame differs stops. The compile rules and the size cap are the ones in engine/coverage-frame.json. A change here is a change to the method; make it in both, before a run.",
+  "about": "The coverage frame without arXiv: TeX Live's own example and template documents, as docs/coverage-method.md writes them down. The frame comes from the pinned snapshot's tlpdb (engine/bundle-pins.json); 'expected' holds its counts and the SHA-256 of its members at that snapshot, and a run whose frame differs stops. The compile rules and the size cap are the ones in engine/coverage-frame.json. A change here is a change to the method; make it in both, before a run.",
   "seed": "20261026",
   "names": "example|sample|template|demo|skeleton|minimal",
   "examples": {

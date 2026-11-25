@@ -60,7 +60,7 @@ export class DataResolver implements vscode.Disposable {
       if ('problem' in found) {
         this.tell(found.problem);
       } else if (overlap.length > 0) {
-        // It would be searched before the core and change the core's files for every document (G2E-R3).
+        // It would be searched before the core and change the core's files for every document.
         this.tell(`The Extra Packages add-on holds ${overlap.length} file(s) the core already has (${overlap.slice(0, 3).join(', ')}); it is not used. Update both to the same release.`);
       } else {
         installed.push(found);

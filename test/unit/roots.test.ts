@@ -1,4 +1,4 @@
-// M2-B: multiple root documents in one folder (src/extension/project/roots.ts), on the multi-root fixture
+// Multiple root documents in one folder (src/extension/project/roots.ts), on the multi-root fixture
 // test/corpus/multiroot: two roots share refs.bib and sections/shared.tex ("% !TEX root = ../paper.tex");
 // appendix.tex and sections/detail.tex are found through the root that includes them.
 
@@ -22,7 +22,7 @@ function nodeRootFs(base: string): RootFs {
 
 const text = (rel: string) => readFileSync(path.join(fixture, ...rel.split('/')), 'utf8');
 
-describe('M2-B: multiple roots in one folder', () => {
+describe('multiple roots in one folder', () => {
   const fs = nodeRootFs(fixture);
 
   it('each file with \\documentclass is its own document', async () => {

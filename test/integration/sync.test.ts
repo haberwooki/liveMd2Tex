@@ -1,4 +1,4 @@
-// M2-A in VS Code: SyncTeX both ways through the real preview panel and webview, on the V0 workspace (P1, a
+// In VS Code: SyncTeX both ways through the real preview panel and webview, on the compile-route workspace (P1, a
 // .tex paper, and P10, a Markdown paper). Forward search from the cursor scrolls the viewer and draws the
 // highlight; "Go to the source of the PDF preview's centre" asks the viewer for the centre point and opens the
 // source line. The Node-level accuracy checks (ten random clicks each way) are test/engine/synctex.test.ts.
@@ -16,7 +16,7 @@ import { CORPUS_LIST } from '../support/prepareV0Workspace';
 import { missingInput } from '../support/missingData';
 import { activateExtension, engineStubArgs } from './support';
 
-describe('M2-A: SyncTeX both ways in VS Code', function () {
+describe('SyncTeX both ways in VS Code', function () {
   this.timeout(180000);
   let api: TestApi;
   let projects: CorpusProject[] = [];

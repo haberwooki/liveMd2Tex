@@ -4,7 +4,7 @@
 // workspace.fs only. A preset named by the folder config (and its preamble and appendix files) is read the
 // same way, and only from inside the project folder, links included (confinePaths.ts). Results are cached per
 // document version, and one service serves the compile and the generated-LaTeX view; the image twins found last
-// time are used again, so a version is usually converted once (build gate 1, G1E-15).
+// time are used again, so a version is usually converted once.
 
 import * as vscode from 'vscode';
 import { CONFIG_FILE, exportFileName, metaDefaults, parseFolderConfig, type FolderConfig } from '../../converter/config';
@@ -51,8 +51,8 @@ async function exists(uri: vscode.Uri): Promise<boolean> {
 
 /**
  * The nearest .latexpreview.json from the document's folder up to its workspace folder (or just its folder). A
- * config that is a link leading out of the project folder, or larger than the cap, is not read (build gate 1,
- * G1B-S-03): a problem says so, and the search goes on upward.
+ * config that is a link leading out of the project folder, or larger than the cap, is not read: a problem says so, and
+ * the search goes on upward.
  */
 export async function findFolderConfig(document: vscode.Uri): Promise<{ uri?: vscode.Uri; config: FolderConfig; problems: string[] }> {
   const root = vscode.workspace.getWorkspaceFolder(document)?.uri;
@@ -131,7 +131,7 @@ export function refusal(what: string, why: 'link' | 'large'): string {
 
 /**
  * Reads a file that a folder config or a preset names (`name`, relative to the folder `base`), only when it is
- * inside the project folder, links included (build gate 1, G1S-03 and G1E-04). A refused path is added to
+ * inside the project folder, links included. A refused path is added to
  * `refused` (shown in the Problems panel); a missing file returns undefined.
  */
 async function readConfined(project: vscode.Uri, base: vscode.Uri, name: string, what: string, refused: string[]): Promise<{ text: string; rel: string } | undefined> {
@@ -227,8 +227,8 @@ export class ConversionService {
     const refused: string[] = [];
     const preset = configUri && config.markdown.preset ? await loadPreset(configUri, config, uri, problems, refused) : undefined;
     const options = { sourceName: fileName(uri), defaults: metaDefaults(config), preset: preset?.mode, appendix: preset?.appendix };
-    // The converter is synchronous and runs on this thread, so it runs as few times as it can (build gate 1,
-    // G1E-15): with the image twins found last time, and again only when the twins on disk differ.
+    // The converter is synchronous and runs on this thread, so it runs as few times as it can: with the image twins
+    // found last time, and again only when the twins on disk differ.
     const key = uri.toString();
     const known = this.twins.get(key) ?? new Map<string, string>();
     const started = performance.now();

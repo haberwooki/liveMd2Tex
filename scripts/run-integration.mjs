@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Runs the integration tests: builds dist/, stages the engine and the core data into dist/ when the engine
 // downloads are present (scripts/stage-engine.mjs), compiles the tests (and any private tests:
-// scripts/private-tests.mjs), lays out the V0 test documents as the
+// scripts/private-tests.mjs), lays out the compile-route test documents as the
 // test window's workspace inside the throwaway profile folder (test/support/prepareV0Workspace.ts), runs
 // @vscode/test-cli against the installed VS Code in that profile (on CI, the version the workflow names:
 // scripts/lib/test-vscode.mjs), deletes the profile (and with it the copies of any private test files), and on the
 // laptop confirms that no VS Code build was downloaded. A second VS Code window opens while the tests run.
-// --with-latex-workshop also runs the coexistence tests beside LaTeX Workshop (M2-B). A third window runs the
+// --with-latex-workshop also runs the coexistence tests beside LaTeX Workshop. A third window runs the
 // Restricted Mode test (Workspace Trust on; see runRestricted below).
 
 import { spawnSync } from 'node:child_process';
@@ -67,9 +67,9 @@ const prepare = await import(pathToFileURL(path.join(root, 'out', 'test', 'suppo
 const projects = await prepare.prepareV0Workspace(workspace);
 if (projects) {
   env.LIVEMD2TEX_TEST_WORKSPACE = workspace;
-  console.log(`V0 workspace: ${projects.map((p) => p.id).join(', ')}`);
+  console.log(`compile-route workspace: ${projects.map((p) => p.id).join(', ')}`);
 } else {
-  console.log('V0 workspace: not prepared (no staged engine); the V0 tests will skip');
+  console.log('compile-route workspace: not prepared (no staged engine); the compile-route tests will skip');
   // Without a staged engine the test window gets no workspace, so every suite that compiles skips at its first
   // check. On CI that is allowed only while the data packages are not pinned (the rule of test/support/missingData.ts
   // and scripts/lib/data-pins.mjs): before the pins the run says so once; after them it fails.
@@ -82,14 +82,14 @@ if (projects) {
     console.log(process.env.GITHUB_ACTIONS === 'true' ? `::notice::${UNPINNED_NOTICE}` : UNPINNED_NOTICE);
   }
 }
-// The Extra Packages add-on, which the M6 and V0 tests install into the throwaway profile as a user would: the
-// extra-data package LIVEMD2TEX_EXTRA_DATA names, built by the data builder for this engine, or else the one
-// engine/pins.json pins as livemd2tex-extra-data, checked against its pinned size and SHA-256 once
-// scripts/engine-assets.mjs has downloaded it (scripts/lib/data-pins.mjs, extraDataPackage). A .vsix is taken as it
-// is; for an unpacked package folder (the builder's <out>/extra-data/), the builder's .vsix beside it. A path that
-// names no package, or a pinned file of another size or SHA-256, stops the run on any machine. Without an add-on the
-// tests that need it skip on a laptop, and on CI only before both data packages are pinned; after the pins the run
-// stops, as it does without the engine.
+// The Extra Packages add-on, which the package-help and compile-route tests install into the throwaway profile as a
+// user would: the extra-data package LIVEMD2TEX_EXTRA_DATA names, built by the data builder for this engine, or else
+// the one engine/pins.json pins as livemd2tex-extra-data, checked against its pinned size and SHA-256 once
+// scripts/engine-assets.mjs has downloaded it (scripts/lib/data-pins.mjs, extraDataPackage). A .vsix is taken as it is;
+// for an unpacked package folder (the builder's <out>/extra-data/), the builder's .vsix beside it. A path that names no
+// package, or a pinned file of another size or SHA-256, stops the run on any machine. Without an add-on the tests that
+// need it skip on a laptop, and on CI only before both data packages are pinned; after the pins the run stops, as it
+// does without the engine.
 let extraVsix = null;
 try {
   const pins = JSON.parse(readFileSync(path.join(root, 'engine', 'pins.json'), 'utf8'));
@@ -117,7 +117,7 @@ if (extraVsix) {
 } else {
   console.log('Extra Packages add-on: none given (LIVEMD2TEX_EXTRA_DATA) and none pinned and downloaded; the tests that need it will skip');
 }
-// M2-B: LaTeX Workshop beside ours (docs/DESIGN.md#confinement-and-trust). --with-latex-workshop installs its VSIX, a pinned
+// LaTeX Workshop beside ours (docs/DESIGN.md#confinement-and-trust). --with-latex-workshop installs its VSIX, a pinned
 // development-only download kept outside the repository, into a second throwaway profile with VS Code's own
 // command line, and adds the "coexistence" tests (.vscode-test.mjs). It is never installed anywhere else.
 const LATEX_WORKSHOP = {
@@ -151,7 +151,7 @@ if (process.argv.includes('--with-latex-workshop')) {
 const testCli = path.join(root, 'node_modules', '@vscode', 'test-cli', 'out', 'bin.mjs');
 const result = run([testCli, ...args], env);
 
-// Workspace Trust (docs/DESIGN.md#confinement-and-trust; build gate 1, G1S-15). test-cli always starts VS Code with
+// Workspace Trust (docs/DESIGN.md#confinement-and-trust). test-cli always starts VS Code with
 // --disable-workspace-trust, so the Restricted Mode test runs in a window this script starts itself, with the
 // same throwaway-profile rules: Workspace Trust on and never prompting, a fresh workspace nobody trusted, and
 // test-cli's own runner (runner.cjs) loading the stubs and out/test/restricted/*.test.js. A run with --grep is a
@@ -231,7 +231,7 @@ const restricted = args.includes('--grep') || args.includes('-g') || !restricted
 console.log(`Restricted Mode run: ${restricted.skipped ? 'left out' : `exit ${restricted.status} after ${restricted.seconds.toFixed(1)} s`}`);
 rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 
-// On the laptop no VS Code build may be downloaded; on CI the workflow asked for one (G1E-20).
+// On the laptop no VS Code build may be downloaded; on CI the workflow asked for one.
 const cacheDir = path.join(root, '.vscode-test');
 const downloaded = existsSync(cacheDir) && readdirSync(cacheDir).some((d) => /^vscode-/.test(d));
 const forbidden = downloaded && !choice.download;

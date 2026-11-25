@@ -1,8 +1,8 @@
-// Which VS Code the integration tests run in (build gate 1, G1E-20; docs/DESIGN.md#rules, #store-and-packaging).
+// Which VS Code the integration tests run in (docs/DESIGN.md#rules, #store-and-packaging).
 //
 // On the laptop: the VS Code that is already installed (scripts/lib/vscode-executable.mjs), and never a download.
 // On CI: a VS Code that @vscode/test-cli downloads into .vscode-test/, in the version the workflow names (the
-// floor test runs 1.105.0 and older versions; the other jobs run "stable"). Both conditions must hold for a
+// floor test runs 1.123.0 and the version before it; the other jobs run "stable"). Both conditions must hold for a
 // download: GitHub's CI=true, and LIVEMD2TEX_ALLOW_VSCODE_DOWNLOAD=1, which only the workflows set. So a stray CI
 // variable on the laptop does not turn downloads on.
 

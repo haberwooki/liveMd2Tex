@@ -71,7 +71,7 @@ describe('a missing engine or TeX data: skip, or fail once both data packages ar
     assert.match(run, /if \(process\.env\.CI === 'true'\) \{\n\s+if \(dataPinned\([^\n]+\)\) \{\n(?:[^\n]+\n){1,3}\s+process\.exit\(1\);\n\s+\}\n\s+console\.log\([^\n]*UNPINNED_NOTICE/);
   });
 
-  it('the integration run and the V0 and M6 tests apply the rule to the add-on too (scripts/lib/data-pins.mjs decides; dataRelease.test.ts tests it)', () => {
+  it('the integration run and the compile-route and package-help tests apply the rule to the add-on too (scripts/lib/data-pins.mjs decides; dataRelease.test.ts tests it)', () => {
     const run = readFileSync(path.join(root, 'scripts', 'run-integration.mjs'), 'utf8');
     // The add-on comes from extraDataPackage, whose refusals stop the run; without one, CI after the pins stops too.
     assert.match(run, /const given = extraDataPackage\(pins, path\.join\(root, '\.\.', 'engine_assets'\)\);/);

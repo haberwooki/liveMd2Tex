@@ -1,16 +1,16 @@
 // ESLint rules (docs/DESIGN.md#testing, #rules):
 //   - child_process only in src/extension/engineHostFork.ts (the one fork file); never in src/engine-host/;
 //   - no http, https, net, tls, dgram, http2, ws, undici or dns anywhere in src/, and no inspector or cluster
-//     (a listening port, a started process; build gate 1, G1S-07);
-//   - no eval, Function constructor or Worker from source text in src/ (G1S-07);
+//     (a listening port, a started process);
+//   - no eval, Function constructor or Worker from source text in src/;
 //   - no VS Code API that starts a program for the extension: workspace.findFiles and findTextInFiles (ripgrep),
-//     tasks, ShellExecution, ProcessExecution, window.createTerminal (G1S-10);
+//     tasks, ShellExecution, ProcessExecution, window.createTerminal;
 //   - the VS Code Git extension ("vscode.git") banned: it runs git.exe;
 //   - node:wasi only under src/spikes/s1c/ (the future S1c spike);
 //   - no fetch, WebSocket, XMLHttpRequest, EventSource, RTCPeerConnection, WebTransport or sendBeacon in src/;
 //   - no require(), dynamic import() (outside the webview), process.binding or getBuiltinModule in src/, so
 //     no module can slip past the import rules;
-//   - no RegExp built at run time in the code that reads presets and folder configs (G1B-S-01).
+//   - no RegExp built at run time in the code that reads presets and folder configs.
 // test/ and scripts/ are development code, never shipped; they get the general rules only.
 
 import js from '@eslint/js';
@@ -78,20 +78,20 @@ const BASE_SYNTAX = [
     "MemberExpression[object.name='process'][property.name=/^(binding|_linkedBinding|dlopen|execve)$/]",
     'process.binding, dlopen and execve are routes around the process and module rules.',
   ),
-  syntax("CallExpression[callee.name='eval']", 'eval runs text as code (build gate 1, G1S-07).'),
-  syntax("NewExpression[callee.name='Function'], CallExpression[callee.name='Function']", 'The Function constructor runs text as code (G1S-07).'),
-  syntax("NewExpression[callee.name='Worker'] > ObjectExpression > Property[key.name='eval']", 'A Worker made from source text runs text as code (G1S-07).'),
+  syntax("CallExpression[callee.name='eval']", 'eval runs text as code.'),
+  syntax("NewExpression[callee.name='Function'], CallExpression[callee.name='Function']", 'The Function constructor runs text as code.'),
+  syntax("NewExpression[callee.name='Worker'] > ObjectExpression > Property[key.name='eval']", 'A Worker made from source text runs text as code.'),
   syntax(
     "MemberExpression[property.name=/^(findFiles|findTextInFiles|createTerminal)$/]",
-    'This VS Code API starts a program (ripgrep, a terminal) for the extension (G1S-10).',
+    'This VS Code API starts a program (ripgrep, a terminal) for the extension.',
   ),
   syntax(
     "MemberExpression[object.name='vscode'][property.name=/^(tasks|ShellExecution|ProcessExecution)$/]",
-    'This VS Code API starts a program (a task) for the extension (G1S-10).',
+    'This VS Code API starts a program (a task) for the extension.',
   ),
   syntax(
     "ImportSpecifier[imported.name=/^(tasks|ShellExecution|ProcessExecution)$/]",
-    'This VS Code API starts a program (a task) for the extension (G1S-10).',
+    'This VS Code API starts a program (a task) for the extension.',
   ),
   syntax("Literal[value=/^vscode\\.git(-base)?$/]", 'The VS Code Git extension runs git.exe; use isomorphic-git (docs/DESIGN.md#architecture).'),
   syntax("TemplateElement[value.raw=/vscode\\.git/]", 'The VS Code Git extension runs git.exe; use isomorphic-git (docs/DESIGN.md#architecture).'),
@@ -148,7 +148,7 @@ export default defineConfig([
   },
   {
     // Presets and folder configs come from a repository, so no regular expression is built in the code that reads
-    // them (build gate 1, G1B-S-01): their patterns go through src/converter/preset/safePattern.ts, their entry
+    // them: their patterns go through src/converter/preset/safePattern.ts, their entry
     // globs through glob.ts. Regular-expression literals written here are fixed text and stay allowed.
     files: [
       'src/converter/preset/**/*.ts',
@@ -163,7 +163,7 @@ export default defineConfig([
         NO_DYNAMIC_IMPORT,
         syntax(
           "NewExpression[callee.name='RegExp'], CallExpression[callee.name='RegExp']",
-          'Preset and folder-config text is untrusted: match it with safePattern.ts or glob.ts, never a RegExp built at run time (G1B-S-01).',
+          'Preset and folder-config text is untrusted: match it with safePattern.ts or glob.ts, never a RegExp built at run time.',
         ),
       ],
     },

@@ -32,7 +32,8 @@ export interface EmscriptenFS {
   readdir(path: string): string[];
   stat(path: string): { mode: number };
   isDir(mode: number): boolean;
-  writeFile(path: string, data: Uint8Array | string): void;
+  /** canOwn: the file keeps `data` itself instead of a copy (MEMFS's write; the preamble format's shared bytes). */
+  writeFile(path: string, data: Uint8Array | string, opts?: { canOwn?: boolean }): void;
   readFile(path: string, opts?: { encoding: 'binary' | 'utf8' }): Uint8Array | string;
   chdir(path: string): void;
   unlink(path: string): void;

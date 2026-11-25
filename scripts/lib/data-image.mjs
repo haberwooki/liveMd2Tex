@@ -1,4 +1,4 @@
-// The image of a data set (build gate 2, G2E-02; B1; docs/DESIGN.md#store-and-packaging, #engine-and-data): a few
+// The image of a data set (docs/DESIGN.md#store-and-packaging, #engine-and-data): a few
 // large files, not a tree of thousands. The layout is Emscripten's file_packager LZ4 package: one byte blob
 // (`.data`), and an index (`.index.json`, file_packager's metadata as JSON) with the file list and the chunk table.
 // The engine host

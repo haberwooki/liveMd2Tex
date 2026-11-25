@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// B1, the bundle builder (docs/DESIGN.md#engine-and-data): builds core-data and extra-data from one pinned TeX Live
+// The bundle builder (docs/DESIGN.md#engine-and-data): builds core-data and extra-data from one pinned TeX Live
 // snapshot (engine/bundle-pins.json) and the selection in engine/bundle-sets.json. It runs on CI; it never runs on a
 // development machine except on the tiny fixtures of its tests. It starts no program but the
-// extension's own engine host, and refuses python and perl from its first line on (build gate B1, GB1E-08).
+// extension's own engine host, and refuses python and perl from its first line on.
 //
 //   node scripts/build-bundle.mjs --stage pin --signed-sha512 FILE --signed-by FINGERPRINT
 //   node scripts/build-bundle.mjs --stage fetch
@@ -29,8 +29,8 @@
 // The stages:
 //  pin      The tlpdb from the snapshot, checked against TeX Live's signed SHA-512. The workflow verifies the
 //           signature with gpg first; --signed-by gives the key gpg reported, and it must be the TeX Live key whose
-//           fingerprint engine/bundle-pins.json pins (GB1E-02). Then the selection is run against the tlpdb, every
-//           package that is not plainly free is listed (GB1E-01), and the "tlpdb" entry to pin is printed: its
+//           fingerprint engine/bundle-pins.json pins. Then the selection is run against the tlpdb, every
+//           package that is not plainly free is listed, and the "tlpdb" entry to pin is printed: its
 //           SHA-256, the signed SHA-512 and a note that the signature was checked.
 //  fetch    The tlpdb checked against the pin (which must say the signature was checked); the two sets chosen;
 //           every archive fetched into the cache and checked against the tlpdb's SHA-512, with the doc and source
@@ -49,7 +49,7 @@
 //           targets a list file names, one per line: a target's path, or package:<name> for all of a package's
 //           targets (a subset run, to check a fix); a line that names no target stops the stage.
 // Each stage writes report-<stage>.json and .txt into --out after every step, and once more on an error, so a
-// failed run keeps what it found (GB1E-03).
+// failed run keeps what it found.
 
 import childProcess from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -75,13 +75,13 @@ const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
 let unguarded = null;
 
 /**
- * Refuses python and perl in this process from here on (the plan's rule for the whole builder; GB1E-08): as the
+ * Refuses python and perl in this process from here on (the plan's rule for the whole builder): as the
  * program, as the first word of a command line, and as a fork's execPath. A guard inside the process, not a sandbox.
  */
 export function guardPrograms() {
   const refuse = (file) => {
     if (/(^|[\\/])(python[0-9.]*|perl)(\.exe)?$/i.test(String(file))) {
-      throw new Error(`B1: the builder may not start ${file}`);
+      throw new Error(`the bundle builder may not start ${file}`);
     }
   };
   if (unguarded) {
@@ -186,7 +186,7 @@ function writeImage(dir, name, files, options, packed = {}) {
 const human = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${(n / 1e3).toFixed(1)} kB` : `${n} B`);
 
 /**
- * Packages whose licence class is not "free", for the pin's list and the report (GB1E-01), and the "collection"
+ * Packages whose licence class is not "free", for the pin's list and the report, and the "collection"
  * packages whose licences were read in their files (engine/bundle-sets.json, licenceReviews).
  */
 function licenceList(db, names, reviews = {}) {
@@ -519,8 +519,8 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
         }
         shippedOf.get(owner).set(rel, b);
       }
-      // Each Type 1 font's terms, from its own header (the t1c gate, T1S-01): the core packs a font only by these, and
-      // a font's own terms add their texts to its package's.
+      // Each Type 1 font's terms, from its own header (the per-font licence check): the core packs a font only by
+      // these, and a font's own terms add their texts to its package's.
       const fonts = [...filesOf[key]]
         .filter(([rel]) => /\.pfb$/i.test(rel))
         .map(([rel, bytes]) => ({ path: rel, package: ownerOf.get(rel), group: licenceGroup(licenceOf(db.get(ownerOf.get(rel)), sets.licenceReviews)), bytes }));
@@ -580,7 +580,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
     say(`font lists: core ${lists.report.core.faces} faces in ${lists.report.core.files} files, extra ${lists.report.extra.faces} in ${lists.report.extra.files}; ${lists.report.collisions} collisions, each decided by one of ${lists.report.rules} rules`);
     for (const d of lists.report.dropped) say(`font list: ${d.file} left out (${d.why}), as fontconfig leaves it out`);
     // The core's Type 1 fonts packed with t1c (font packing: decided by the maintainer, 2026-10-22), decided per font
-    // by its own header (the licence step's classifyFonts; the t1c gate, T1S-01): a font is packed only when its
+    // by its own header (the licence step's classifyFonts; the per-font licence check): a font is packed only when its
     // terms are the LPPL, the GUST Font License, the GPL or DejaVu's, and none of the packages core-data's
     // "t1cSkip" names is packed.
     const t1cSkip = sets['core-data'].t1cSkip ?? {};
@@ -628,7 +628,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
     };
     // The GPL's notice of changes for every packed font under the GPL, by the font's own terms (GPL fonts kept packed,
     // with a notice per file: decided by the maintainer, 2026-10-26). A packed GPL font it does not list stops the build.
-    // Each line also names the snapshot archive that holds the original, the GPL "source" of the packed form (L-09).
+    // Each line also names the snapshot archive that holds the original, the GPL "source" of the packed form.
     const snapshotBase = mirrorsOf(pins)[0];
     const gplPacked = packedFonts
       .filter((f) => f.font?.class === 'gpl')
@@ -658,7 +658,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
     }
     // A package under the GPL, LGPL or AGPL, or with a packed font under the GPL, also gets its archives in the pinned
     // snapshot, with their SHA-512: the source of the version shipped, which CTAN stops keeping at its next update
-    // (the licence gate, M6 and L-09).
+    // (the licence gate).
     const gplOwners = new Set(gplPacked.map((f) => f.package));
     const licences = (names) =>
       Object.fromEntries(
@@ -702,7 +702,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
       }
     }
     writeFileSync(path.join(out, 'closure-targets.json'), `${JSON.stringify({ targets, untestable }, null, 1)}\n`);
-    // Every package of each set, for the reference install: tlmgr installs the same packages (GB1E-07).
+    // Every package of each set, for the reference install: tlmgr installs the same packages.
     writeFileSync(path.join(out, 'selection.json'), `${JSON.stringify({ snapshot: pins.snapshot, core: [...chosen.core].sort(), extra: [...chosen.extra].sort() }, null, 1)}\n`);
     report.closureTargets = { packages: targets.length, files: targets.reduce((n, t) => n + t.targets.length, 0), untestable: untestable.length };
     const total = (m) => [...m.values()].reduce((n, b) => n + b.length, 0);
@@ -740,7 +740,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
   }
 
   async function closure() {
-    // The core by default: a first run judges the core before it spends minutes on the add-on (GB1E-03).
+    // The core by default: a first run judges the core before it spends minutes on the add-on.
     const scope = arg('--closure', 'core');
     const [shard, shards] = (arg('--shard', '0/1')).split('/').map(Number);
     const { chooseTargets, closureTest, judgeClosure, pool, startEngines, unusedPatternNotes } = await import('./lib/bundle-engine.mjs');

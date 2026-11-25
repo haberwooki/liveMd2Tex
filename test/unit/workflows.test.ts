@@ -1,6 +1,6 @@
 // The GitHub Actions workflows (.github/workflows), which run on GitHub: each one parses,
 // and the matrix is the one docs/DESIGN.md#store-and-packaging sets for the private phase (Linux x64 and arm64 and Windows x64 on
-// every push; Windows arm64 and Apple Silicon on release candidates), with the floor test on VS Code 1.105 and
+// every push; Windows arm64 and Apple Silicon on release candidates), with the floor test on VS Code 1.123 and
 // the marker scan over the whole history.
 
 import * as assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ type Workflow = { on: Record<string, unknown>; jobs: Record<string, Record<strin
 const folder = path.join(root, '.github', 'workflows');
 const load = (name: string) => parse(readFileSync(path.join(folder, name), 'utf8')) as Workflow;
 
-describe('GitHub Actions workflows (G0 preparation)', () => {
+describe('GitHub Actions workflows', () => {
   it('every workflow parses and asks only for read access to the repository, but the release job', () => {
     const files = readdirSync(folder).filter((f) => f.endsWith('.yml'));
     assert.deepEqual(files.sort(), ['bundle.yml', 'ci.yml', 'coverage.yml', 'engine.yml', 'floor.yml', 'references.yml', 'release-package.yml', 'release-sources.yml', 'test-inputs.yml', 'test-runner.yml']);
@@ -34,7 +34,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.ok(everyPush.includes(`github.event_name == 'schedule' && '["ubuntu-latest"]'`), everyPush);
     assert.ok(everyPush.includes(`'["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest"]'`), everyPush);
     assert.deepEqual(runners('release-candidates'), ['windows-11-arm', 'macos-latest']);
-    // A branch push is not run twice: pushes run on main (and tags), branches through their pull request (G2S-06).
+    // A branch push is not run twice: pushes run on main (and tags), branches through their pull request.
     assert.deepEqual(ci.on.push.branches, ['main']);
     assert.deepEqual(ci.on.pull_request.branches, ['main']);
     assert.match(String(ci.jobs['release-candidates'].if), /-rc/);
@@ -42,7 +42,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.match(markers, /marker-scan\.mjs --tree/);
     assert.match(markers, /marker-scan\.mjs --history/);
     assert.match(markers, /"fetch-depth":0/);
-    // The markers come from a secret; a fork's pull request skips the scan with a notice (G2S-01).
+    // The markers come from a secret; a fork's pull request skips the scan with a notice.
     assert.ok(markers.includes('secrets.LIVEMD2TEX_PRIVATE_MARKERS'));
     assert.match(markers, /::notice::/);
     for (const job of ['every-push', 'release-candidates', 'node-24']) {
@@ -61,34 +61,34 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.ok(text.includes('!out/vsix/*-testcopy.vsix'));
     assert.ok(text.includes('libnss3 libgbm1'));
     assert.ok(text.includes('npm pkg set "engines.vscode=^$VSCODE_VERSION"'));
-    // No workflow input inside a run line (G2R-05), and the marker secret only on the scan step (G2E-R2).
+    // No workflow input inside a run line, and the marker secret only on the scan step.
     assert.doesNotMatch(text, /run: [^\n]*\$\{\{ inputs\./);
     const job = (load('test-runner.yml').jobs.check as { env: Record<string, string>; steps: { name?: string; env?: Record<string, string> }[] });
     assert.equal(job.env.LIVEMD2TEX_PRIVATE_MARKERS, undefined);
     assert.deepEqual(job.steps.filter((s) => s.env?.LIVEMD2TEX_PRIVATE_MARKERS).map((s) => s.name), ['VSIX scans (plain package and test copy)']);
   });
 
-  it('the floor test starts at VS Code 1.105 and goes back', () => {
+  it('the floor test starts at VS Code 1.123 and lists the version below it', () => {
     const floor = load('floor.yml') as Workflow & { on: { workflow_dispatch: { inputs: { versions: { default: string } } } } };
     const versions = JSON.parse(floor.on.workflow_dispatch.inputs.versions.default) as string[];
-    assert.equal(versions[0], '1.105.0');
+    assert.equal(versions[0], '1.123.0');
     assert.ok(versions.length > 1);
-    // Each run accepts the version it tests, so an older VS Code fails on an API, not on the engines field (G2E-09).
+    // Each run accepts the version it tests, so an older VS Code fails on an API, not on the engines field.
     assert.equal((floor.jobs.floor.with as { floor: boolean }).floor, true);
   });
-  it('B1: the bundle builds by hand only, in jobs that each keep their report; TeX Live is installed only as the reference', () => {
+  it('the bundle builds by hand only, in jobs that each keep their report; TeX Live is installed only as the reference', () => {
     type Step = { name?: string; run?: string; uses?: string; if?: string; with?: Record<string, unknown> };
     const text = readFileSync(path.join(folder, 'bundle.yml'), 'utf8');
     const bundle = load('bundle.yml');
     const jobs = bundle.jobs as Record<string, { needs?: string; if?: string; 'timeout-minutes'?: number; steps: Step[]; strategy?: { matrix: { shard: string } } }>;
     assert.deepEqual(Object.keys(bundle.on), ['workflow_dispatch']);
-    // No workflow input inside a run script (G2R-05): inputs reach scripts through env.
+    // No workflow input inside a run script: inputs reach scripts through env.
     for (const [name, job] of Object.entries(jobs)) {
       for (const s of job.steps) {
         assert.doesNotMatch(s.run ?? '', /\$\{\{\s*inputs\./, `${name}: ${s.name ?? s.run}`);
       }
     }
-    // Split, each with its own time limit (GB1E-03); the header gives the minutes (GB1E-07).
+    // Split, each with its own time limit; the header gives the minutes.
     assert.deepEqual(Object.keys(jobs), ['pin', 'fetch', 'build', 'closure', 'corpus', 'reference', 'release']);
     for (const [name, job] of Object.entries(jobs)) {
       assert.ok((job['timeout-minutes'] ?? 0) > 0 && (job['timeout-minutes'] ?? 0) <= 150, name);
@@ -98,14 +98,14 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     const at = (job: string, re: RegExp) => jobs[job].steps.findIndex((s) => re.test(`${s.name ?? ''} ${s.run ?? ''} ${s.uses ?? ''}`));
     const run = (job: string) => jobs[job].steps.map((s) => s.run ?? '').join('\n');
     // The pin: gpg verifies TeX Live's signature with the key whose fingerprint the repository pins, and the builder
-    // checks the signer against that pin (GB1E-02).
+    // checks the signer against that pin.
     const pins = JSON.parse(readFileSync(path.join(root, 'engine', 'bundle-pins.json'), 'utf8'));
     assert.equal(pins.signingKey.fingerprint, 'C78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC');
     assert.ok(at('pin', /gpg --batch --status-file .* --verify .*texlive\.tlpdb\.sha512\.asc/) >= 0);
     assert.ok(at('pin', /--stage pin --local "\$RUNNER_TEMP\/pin\/tlnet" --signed-sha512 .* --signed-by "\$SIGNED_BY"/) > at('pin', /--verify/));
     assert.match(run('pin'), /require\('\.\/engine\/bundle-pins\.json'\)\.signingKey\.fingerprint/);
     assert.doesNotMatch(text, /C78B82D8/, 'the fingerprint lives in engine/bundle-pins.json only');
-    // The archives' cache is restored before the fetch and saved after it even when it fails (GB1E-03).
+    // The archives' cache is restored before the fetch and saved after it even when it fails.
     const restore = at('fetch', /actions\/cache\/restore@/);
     const save = at('fetch', /actions\/cache\/save@/);
     assert.ok(restore >= 0 && restore < at('fetch', /--stage fetch/) && save > at('fetch', /--stage fetch/));
@@ -119,7 +119,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
         assert.match(line, /--local /, `${name}: ${line}`);
       }
     }
-    // Every job keeps its report, also on a failure; the packages are kept 3 days, the rest 7 (GB1E-07).
+    // Every job keeps its report, also on a failure; the packages are kept 3 days, the rest 7.
     for (const [name, job] of Object.entries(jobs)) {
       const uploads = job.steps.filter((s) => s.uses?.startsWith('actions/upload-artifact@'));
       assert.ok(uploads.some((s) => s.if === 'always()'), `${name} keeps its report`);
@@ -136,13 +136,13 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     }
     // The packages' SHA-256 goes into the job summary in the build job, before any other job runs.
     assert.match(run('build'), /sha256sum \.\/\*\.vsix[\s\S]*GITHUB_STEP_SUMMARY/);
-    // The closure test: core first, sharded over a matrix, on the packages as they ship (GB1E-03).
+    // The closure test: core first, sharded over a matrix, on the packages as they ship.
     assert.equal((bundle.on.workflow_dispatch as { inputs: { closure: { default: string } } }).inputs.closure.default, 'core');
     assert.match(String(jobs.closure.strategy?.matrix.shard), /\[0, 1, 2, 3\]/);
     assert.match(run('closure'), /--stage closure --closure "\$SCOPE" --shard "\$SHARD\/\$SHARDS"/);
     assert.match(run('closure'), /unzip -q .*livemd2tex-\$set-\*\.vsix 'extension\/data\/\*'/);
     // Perl only in the reference job, without root, after its installer was verified; the reference downloads the
-    // corpus and the selection, not the packages (GB1E-07, GB1E-08).
+    // corpus and the selection, not the packages.
     for (const [name, job] of Object.entries(jobs)) {
       const perl = job.steps.filter((s) => /\bperl\b/.test(s.run ?? ''));
       assert.equal(perl.length, name === 'reference' ? 1 : 0, name);
@@ -254,7 +254,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.equal(rs.find((st) => st.with?.name === 'bundle-release')?.if, 'always()');
   });
 
-  it('B1: the reference installs the collections the bundle draws from and the build\'s packages, all under one folder', async () => {
+  it('the reference installs the collections the bundle draws from and the build\'s packages, all under one folder', async () => {
     const ref = await importScript<{
       referenceProfile(sets: unknown, dir: string): string;
       referencePackages(selection: { core?: string[]; extra?: string[] }): string[];
@@ -271,7 +271,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.match(profile, /^tlpdbopt_install_docfiles 0$/m);
     assert.deepEqual(ref.referencePackages({ core: ['latex', 'amsmath'], extra: ['revtex', 'latex', '$(rm -rf /)'] }), ['amsmath', 'latex', 'revtex']);
   });
-  it('M5: the coverage measurement runs by hand, asks arXiv nothing, and never keeps a document in an artifact', () => {
+  it('the coverage measurement runs by hand, asks arXiv nothing, and never keeps a document in an artifact', () => {
     type Step = { name?: string; run?: string; uses?: string; if?: string; id?: string; with?: Record<string, unknown> };
     type Job = { needs?: string | string[]; if?: string | boolean; 'timeout-minutes'?: number; steps: Step[]; concurrency?: { group: string; 'cancel-in-progress': boolean } };
     const text = readFileSync(path.join(folder, 'coverage.yml'), 'utf8');
@@ -412,7 +412,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     assert.match(run('report'), /--stage report .*--shards "\$SHARDS"/);
   });
 
-  it('the release job attaches the sources to a draft release before it is published, each checked (the licence gates, M4, M6, F2-S2, L2-06)', () => {
+  it('the release job attaches the sources to a draft release before it is published, each checked', () => {
     type Step = { name?: string; run?: string; uses?: string; with?: Record<string, unknown>; env?: Record<string, string> };
     const w = load('release-sources.yml') as Workflow & { concurrency: { group: string; 'cancel-in-progress': boolean } };
     // By hand, on a draft: no trigger fires after the release is public.
@@ -437,7 +437,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     const list = at(/release-sources\.mjs list --out "\$RUNNER_TEMP\/sources" --tag "\$TAG"/);
     const curl = at(/curl --fail [^\n]*-K "\$RUNNER_TEMP\/sources\/sources\.curl"/);
     const trees = at(/git -C [^\n]* ls-tree -r --full-tree "\$commit" > "\$RUNNER_TEMP\/sources\/trees\/\$name\.ls-tree"/);
-    // Only the trees come down, not every file a second time (L3-03).
+    // Only the trees come down, not every file a second time.
     assert.match(steps[trees].run ?? '', /fetch -q --depth 1 --filter=blob:none "\$repository" "\$commit"/);
     const check = at(/release-sources\.mjs check --out "\$RUNNER_TEMP\/sources"/);
     const upload = at(/gh release upload "\$TAG"/);
@@ -470,7 +470,7 @@ describe('GitHub Actions workflows (G0 preparation)', () => {
     const create = at(/gh release create "\$TAG"/);
     assert.ok(free >= 0 && free < assets && assets < scan && scan < create, [free, assets, scan, create].join(' '));
     assert.match(steps[create].run ?? '', /--verify-tag --draft --prerelease /);
-    // The private markers reach the scan step alone (G2E-R2), and the checkout takes the tag, never a branch of its name.
+    // The private markers reach the scan step alone, and the checkout takes the tag, never a branch of its name.
     assert.equal(job.env.LIVEMD2TEX_PRIVATE_MARKERS, undefined);
     assert.deepEqual(steps.filter((s) => s.env?.LIVEMD2TEX_PRIVATE_MARKERS).map((s) => s.run), ['node scripts/vsix-scan.mjs --preview']);
     assert.equal(steps[at(/actions\/checkout@/)].with?.ref, 'refs/tags/${{ inputs.tag }}');

@@ -1,7 +1,8 @@
-// M5's compiles on the extension's own route (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing): each
-// document of a shard (scripts/coverage.mjs --stage prepare wrote shard.json) through the preamble scan, the
-// pipeline and the engine service, with core-data alone and, when the core lacks a file, with extra-data
-// installed. Run on CI with the stubs loaded, so no compile may start a program or open a connection:
+// The coverage measurement's compiles on the extension's own route (docs/coverage-method.md;
+// docs/DESIGN.md#engine-and-data, #testing): each document of a shard (scripts/coverage.mjs --stage prepare wrote
+// shard.json) through the preamble scan, the pipeline and the engine service, with core-data alone and, when the core
+// lacks a file, with extra-data installed. Run on CI with the stubs loaded, so no compile may start a program or open a
+// connection:
 //
 //   node --require ./test/stubs/register-unit.cjs out/test/engine/coverageRun.js --work W --data D --packages P
 //        [--minutes 150]

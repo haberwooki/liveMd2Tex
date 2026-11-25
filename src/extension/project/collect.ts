@@ -2,10 +2,10 @@
 // tree, with unsaved editor text written over the saved copies, and no build leftovers. File access goes
 // through ProjectFs (workspace.fs in VS Code, Node's fs in tests), with paths relative to the project folder.
 // The adapters refuse a path that leaves the folder, also through a link (a symbolic link or a Windows
-// junction; build gate 1, G1S-02), and FileCache keeps what was read until a file watcher says it changed, so a
-// compile reads only changed files (G1E-03). The cache never answers for a file open in an editor (the save that
-// just wrote it may be newer than the watcher's news; re-gate G1BE-01), and on a full pass it checks each kept
-// file's size and time, because watchers miss changes on some drives (G1BE-02).
+// junction), and FileCache keeps what was read until a file watcher says it changed, so a
+// compile reads only changed files. The cache never answers for a file open in an editor (the save that
+// just wrote it may be newer than the watcher's news), and on a full pass it checks each kept
+// file's size and time, because watchers miss changes on some drives.
 
 import type { ProjectFile } from '../../shared/engineJobs';
 import { insideProject } from './confine';

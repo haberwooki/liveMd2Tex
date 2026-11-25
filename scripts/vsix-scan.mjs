@@ -4,10 +4,10 @@
 //   - every .js, .mjs and .cjs file, not only dist/: no watched module (child_process, ws, net, tls, http,
 //     https, dgram, http2, undici, dns, inspector, cluster), no watched name (fetch, WebSocket, XMLHttpRequest,
 //     EventSource, RTCPeerConnection, WebTransport, sendBeacon) and no code built from text (eval, Function,
-//     a Worker with eval, process.binding; build gate 1, G1S-07), except child_process in extension/dist/fork.js
+//     a Worker with eval, process.binding), except child_process in extension/dist/fork.js
 //     (the one fork file, by rule) and the hits on security/vsix-scan-allowlist.json (file, line, text, reason);
-//     and no speed probe (the text LIVEMD2TEX_SPEED_; docs/DEVELOPING.md, "Measuring speed");
-//   - every package: the licence texts (missingNotices; G1S-04), each at its pinned bytes (wrongNotices), and with
+//     and no speed probe (the text LIVEMD2TEX_SPEED_; test/speed/README.md);
+//   - every package: the licence texts (missingNotices), each at its pinned bytes (wrongNotices), and with
 //     the engine the notice of every part linked into it (engine/engine-notices.json); with the starting documents
 //     (templates/) or the example presets (examples/presets/), their CC0 notices and the CC0 legal text, and an SPDX
 //     CC0-1.0 line in each of their files that has a comment form (cc0Headers; docs/DESIGN.md#store-and-packaging);
@@ -88,7 +88,7 @@ export function engineNoticeFiles(file = path.join(root, 'engine', 'engine-notic
 }
 
 /**
- * Each licence text and notice in a package must be the pinned one, not only present (the licence gate, L2-05):
+ * Each licence text and notice in a package must be the pinned one, not only present (the licence gate):
  * the engine's notices at their SHA-256 in engine/engine-notices.json, the texts from LICENSES/ at theirs in
  * engine/bundle-licences.json, and LICENSE (as LICENSE.txt and dist/licenses/GPL-3.0.txt) at the GPL-3.0's. A file
  * that is missing is for missingNotices to report.
@@ -307,7 +307,7 @@ export function dataOnlyTexts(entries) {
 }
 
 /**
- * The licence texts every package must carry (build gate 1, G1S-04): the notices and the licence folder; with the
+ * The licence texts every package must carry: the notices and the licence folder; with the
  * engine, the notice of every part linked into it (engineNoticeFiles); in a test copy, its core data's licence
  * folder.
  */
@@ -324,7 +324,7 @@ export function missingNotices(entries) {
       'extension/dist/licenses/LPPL-1.3c.txt',
     );
   }
-  // The engine: the notices of every part linked into it (engine/engine-notices.json; the licence gate, L-01 and M2).
+  // The engine: the notices of every part linked into it (engine/engine-notices.json; the licence gate).
   if (entries.has(WASM)) {
     required.push(...engineNoticeFiles());
   }
@@ -423,7 +423,7 @@ export function scanEntries(entries, allowlist, markers, pinned = new Map(), { d
       pinnedFiles.push({ name, bytes: data.length, pinned: pin });
     }
     const text = pin ? '' : data.toString('latin1');
-    // Text files are also searched for each marker in base64, hex and percent encoding (build gate 2, G2S-01);
+    // Text files are also searched for each marker in base64, hex and percent encoding;
     // binary files are not, because six random base64 characters turn up in megabytes of binary by chance.
     const encoded = TEXT_FILE.test(name) ? scanEncoded(text, name, markerValues, []) : [];
     for (const f of [...scanPath(name, markers), ...scanText(text, name, markers, []), ...encoded]) {
@@ -434,7 +434,7 @@ export function scanEntries(entries, allowlist, markers, pinned = new Map(), { d
     }
     const source = data.toString('utf8');
     jsFiles.push(name);
-    // The speed probe is measuring code and never ships (docs/DEVELOPING.md, "Measuring speed"): its variables'
+    // The speed probe is measuring code and never ships (test/speed/README.md): its variables'
     // prefix in a packaged script means a --speed-probe build got into the package.
     if (source.includes('LIVEMD2TEX_SPEED_')) {
       failures.push(`${name}: holds the speed probe (LIVEMD2TEX_SPEED_); package a build made without --speed-probe`);
@@ -475,7 +475,8 @@ export function scanEntries(entries, allowlist, markers, pinned = new Map(), { d
     failures.push(`${FORK_FILE} is missing from the VSIX`);
   }
   allowlist.forEach((e, i) => {
-    // An entry for a file that is not in this package (for example the engine glue before V0) is not checked.
+    // An entry for a file that is not in this package (for example the engine glue, before the engine is built in) is
+    // not checked.
     if (!used.has(i) && e.match !== 'child_process' && entries.has(e.file)) {
       failures.push(`stale allow-list entry ${e.file}:${e.line} (${e.match}): no such hit any more; review the file again`);
     }
@@ -602,7 +603,7 @@ async function main(argv) {
     rmSync(path.join(root, 'dist', 'engine'), { recursive: true, force: true });
     rmSync(path.join(root, 'dist', 'data'), { recursive: true, force: true });
     if (pkg.extensionDependencies?.length && (testCopy || preview)) {
-      throw new Error('the test copy and the preview package are built without extensionDependencies: they hold the core data themselves (docs/DESIGN.md#testing, V0)');
+      throw new Error('the test copy and the preview package are built without extensionDependencies: they hold the core data themselves (docs/DESIGN.md#testing)');
     }
     if (withEngine) {
       const at = argv.indexOf('--data-package');

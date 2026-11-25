@@ -1,4 +1,4 @@
-// The public sync (scripts/public-sync.mjs; G0 onward, gate G0-sync): what it decides for each state of the public
+// The public sync (scripts/public-sync.mjs): what it decides for each state of the public
 // clone; the checks that stop it before anything is written (a message from the development history or naming it,
 // private files by name, private prose that is not on the reviewed allow-list, private texts that cannot be read);
 // and the path check every public-history script uses (scripts/lib/paths.mjs). The script itself runs git, so its
@@ -34,7 +34,7 @@ const PARAGRAPH =
   'We measured the formation energies of four hundred ternary alloys with the cluster expansion and found that the ' +
   'ordered phases near the equiatomic composition are stabilised by the short range order of the second shell.';
 
-describe('public sync script (G0)', () => {
+describe('public sync script', () => {
   let sync: PublicSync;
   let h: History;
   let paths: Paths;
@@ -73,7 +73,7 @@ describe('public sync script (G0)', () => {
     assert.equal(sync.planSync({ ...waiting, laptopTree: 'T1' }, true).action, 'reset');
   });
 
-  it('refuses to run without a message written for it (GS-02)', () => {
+  it('refuses to run without a message written for it', () => {
     assert.equal(
       quiet(() => sync.main(['--public', path.join(root, '..', 'elsewhere')])),
       2,
@@ -81,7 +81,7 @@ describe('public sync script (G0)', () => {
     assert.match(errors[0], /Give the public commit message/);
   });
 
-  it('refuses --no-private-check where the private markers file is (GS-01)', function () {
+  it('refuses --no-private-check where the private markers file is', function () {
     const here = [path.join(root, '.private-markers.json'), path.join(root, '..', '.private-markers.json')];
     if (!here.some((f) => existsSync(f))) {
       this.skip();
@@ -95,7 +95,7 @@ describe('public sync script (G0)', () => {
     assert.match(errors.at(-1) ?? '', /outside this one/);
   });
 
-  it('stops a message with a branch name, a commit hash, or a word about the private material (GS-02)', () => {
+  it('stops a message with a branch name, a commit hash, or a word about the private material', () => {
     const branches = ['main', 'm6', 'public-b', 'fix/g1-a', 'g0-sync'];
     assert.deepEqual(h.messageProblems('liveMd2Tex: the bundle builder, and fixes for Linux and Windows CI', branches), []);
     assert.deepEqual(h.messageProblems('liveMd2Tex: main is up to date', branches), []);
@@ -106,7 +106,7 @@ describe('public sync script (G0)', () => {
     assert.deepEqual(h.messageProblems('m6x and xm6 are not the branch', ['m6']), []);
   });
 
-  it('stops a changed file that shares private prose; the allow-list lets generic lines through (GS-01)', () => {
+  it('stops a changed file that shares private prose; the allow-list lets generic lines through', () => {
     const privateRuns = h.runs(`\\documentclass[11pt]{article}\n\\usepackage[T1]{fontenc}\n\\usepackage[utf8]{inputenc}\n\\usepackage{graphicx}\n${PARAGRAPH}`);
     const generic = { file: 'examples/letter.tex', content: Buffer.from('\\documentclass[11pt]{article}\n\\usepackage[T1]{fontenc}\n\\usepackage[utf8]{inputenc}\n\\usepackage{graphicx}\n') };
     const copied = { file: 'docs/notes.md', content: Buffer.from(`Some notes.\n\n${PARAGRAPH}\n`) };
@@ -121,7 +121,7 @@ describe('public sync script (G0)', () => {
     assert.equal(h.blockingRuns([generic], privateRuns, new Set()).length, 1);
   });
 
-  it('cannot compare without the private texts: no config, no folder, no overlay is a problem, not a skip (GS-01)', () => {
+  it('cannot compare without the private texts: no config, no folder, no overlay is a problem, not a skip', () => {
     const tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-sync-test-'));
     try {
       const repo = path.join(tmp, 'repo');
@@ -143,7 +143,7 @@ describe('public sync script (G0)', () => {
     }
   });
 
-  it('knows the private files by name (G0S-03)', () => {
+  it('knows the private files by name', () => {
     for (const p of ['.private-fixtures.json', '.private-markers.json', 'docs/.private-notes.md']) {
       assert.equal(h.isPrivatePath(p), true, p);
     }
@@ -151,7 +151,7 @@ describe('public sync script (G0)', () => {
     assert.equal(h.isPrivatePath('scripts/private-tests.mjs'), false);
   });
 
-  it('treats another drive as outside, and a device spelling never as outside (G0S-04)', () => {
+  it('treats another drive as outside, and a device spelling never as outside', () => {
     assert.equal(paths.isOutside(root, path.join(root, 'test')), false);
     assert.equal(paths.isOutside(root, path.join(root, '..', 'elsewhere')), true);
     assert.equal(paths.isOutside(root, path.join(root, '..x')), false);

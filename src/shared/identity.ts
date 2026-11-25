@@ -3,7 +3,10 @@
 export const PUBLISHER = 'haberwooki';
 export const EXTENSION_NAME = 'livemd2tex';
 export const EXTENSION_ID = `${PUBLISHER}.${EXTENSION_NAME}`;
-/** The two data extensions of docs/DESIGN.md#store-and-packaging (B1 builds them; nothing installs them yet). */
+/**
+ * The two data extensions of docs/DESIGN.md#store-and-packaging (the bundle builder builds them; nothing installs
+ * them yet).
+ */
 export const CORE_DATA_NAME = `${EXTENSION_NAME}-core-data`;
 export const EXTRA_DATA_NAME = `${EXTENSION_NAME}-extra-data`;
 /** Prefix of every command, setting and view ID, distinct from LaTeX Workshop's (docs/DESIGN.md#confinement-and-trust). */

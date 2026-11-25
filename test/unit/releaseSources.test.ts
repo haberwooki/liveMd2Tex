@@ -1,9 +1,8 @@
-// What a release carries (scripts/release-sources.mjs, .github/workflows/release-sources.yml; the licence gates, M1,
-// M4, M6, F2-S1, L2-01, L2-03 and L2-06): README.md and THIRD_PARTY_NOTICES.md give this version's tag as its source,
-// a package with the engine brings the engine's source archives, a data package the snapshot archives its
-// licences.json lists, and every file is checked before it is attached: its hash, a commit archive's files against
-// the commit's tree, a data archive against the pinned package database; and the packaged engine against its build
-// record, which also says where our build scripts' source is.
+// What a release carries (scripts/release-sources.mjs, .github/workflows/release-sources.yml): README.md and
+// THIRD_PARTY_NOTICES.md give this version's tag as its source, a package with the engine brings the engine's source
+// archives, a data package the snapshot archives its licences.json lists, and every file is checked before it is
+// attached: its hash, a commit archive's files against the commit's tree, a data archive against the pinned package
+// database; and the packaged engine against its build record, which also says where our build scripts' source is.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -71,7 +70,7 @@ describe('the sources a release carries (scripts/release-sources.mjs)', () => {
     tar = await importScript('scripts/lib/tar.mjs');
   });
 
-  it("README.md and THIRD_PARTY_NOTICES.md name this version's tag as its source, not a page that does not exist yet (M1)", () => {
+  it("README.md and THIRD_PARTY_NOTICES.md name this version's tag as its source, not a page that does not exist yet", () => {
     assert.equal(lib.sourceStatement(`v${version}`), `for this version, the tag \`v${version}\` of https://github.com/haberwooki/liveMd2Tex`);
     for (const file of ['README.md', 'THIRD_PARTY_NOTICES.md']) {
       const text = readFileSync(path.join(root, file), 'utf8');

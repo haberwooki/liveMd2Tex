@@ -1,7 +1,7 @@
-// M5's canaries and its XeLaTeX corpus document on the engine (docs/coverage-method.md; docs/DESIGN.md#testing):
-// the two known-good documents every coverage shard compiles before and after its documents, and
-// test/corpus/xelatex, which the corpus check needs to compile on the extension. Run here, a fontspec or font problem
-// shows before a CI run, not as a failed check on CI.
+// The coverage measurement's canaries and its XeLaTeX corpus document on the engine (docs/coverage-method.md;
+// docs/DESIGN.md#testing): the two known-good documents every coverage shard compiles before and after its documents,
+// and test/corpus/xelatex, which the corpus check needs to compile on the extension. Run here, a fontspec or font
+// problem shows before a CI run, not as a failed check on CI.
 
 import * as assert from 'node:assert/strict';
 import * as path from 'node:path';
@@ -10,7 +10,7 @@ import { compileAndRecord, engineAssetPaths, job, readFolder } from './support';
 
 const text = (s: string) => new TextEncoder().encode(s);
 
-describe('M5: the coverage canaries and the XeLaTeX corpus document on the engine', function () {
+describe('the coverage canaries and the XeLaTeX corpus document on the engine', function () {
   this.timeout(600000);
   let canaries: Record<'pdflatex' | 'xelatex', string>;
 

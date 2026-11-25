@@ -1,4 +1,4 @@
-// Build gate 1, G1E-14, through the engine: the converter inputs that used to give broken LaTeX (an HTML block that
+// Through the engine: the converter inputs that used to give broken LaTeX (an HTML block that
 // crosses a container, control characters, lists deeper than LaTeX allows, URLs with ~ & % # in a heading, a
 // footnote, a caption and a table) now typeset with no TeX error. The converter-level checks are in
 // test/converter/g1Inputs.test.ts.
@@ -49,7 +49,7 @@ const MARKDOWN = [
   '',
 ].join('\n');
 
-describe('build gate 1 (G1E-14): the inputs that broke the LaTeX typeset cleanly (Node)', function () {
+describe('the inputs that broke the LaTeX typeset cleanly (Node)', function () {
   this.timeout(600000);
   let service: EngineService;
 

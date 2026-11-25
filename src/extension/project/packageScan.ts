@@ -56,7 +56,7 @@ function lineAt(text: string, index: number): number {
 /**
  * The requests in one project .tex file. In the root document, package commands count only in the preamble;
  * \input, \include and \bibliographystyle (which usually stands beside \bibliography, near the end) count
- * anywhere (build gate 2, G2E-04).
+ * anywhere.
  */
 export function packageRequests(text: string, file: string, isRoot: boolean): PackageRequest[] {
   const clean = stripComments(text);
@@ -195,7 +195,7 @@ export function scanPackages(requests: PackageRequest[], input: ScanInput): Scan
     if (item.candidates.some((c) => inProject(c) !== undefined)) {
       continue;
     }
-    // 2. The core bundle: its own dependencies are B1's closure test's job, so they are not walked here.
+    // 2. The core bundle: its own dependencies are the bundle builder's closure test's job, so they are not walked here.
     if (item.candidates.some((c) => c in (input.core as PackageIndex).files)) {
       continue;
     }

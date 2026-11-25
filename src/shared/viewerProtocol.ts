@@ -1,9 +1,9 @@
-// Messages between the extension host and the PDF viewer webview (docs/DESIGN.md#live-behaviour; SyncTeX both ways, M2-A).
+// Messages between the extension host and the PDF viewer webview (docs/DESIGN.md#live-behaviour; SyncTeX both ways).
 
 import type { Rect } from '../synctex/parser';
 import type { PageColors } from './pageColors';
 
-/** The viewer's commands (toolbar buttons, and VS Code commands for the keyboard; M2-B). */
+/** The viewer's commands (toolbar buttons, and VS Code commands for the keyboard). */
 export type ViewerCommand = 'nextPage' | 'previousPage' | 'zoomIn' | 'zoomOut' | 'fitWidth' | 'toggleThemeColours' | 'focus';
 
 /** URLs inside the extension (webview resource URIs) and switches, passed to the webview page. */
@@ -46,7 +46,7 @@ export interface WorkerProbeRecord {
 export type ToViewer =
   | { type: 'workerSource'; data: Uint8Array }
   /** A new PDF. `tag` names it: the viewer reports it with each click, so the click is answered from that PDF's
-   *  SyncTeX data (build gate 1, G1E-07). */
+   *  SyncTeX data. */
   | { type: 'load'; seq: number; data: Uint8Array; tag?: number }
   | { type: 'scrollTo'; seq: number; pageNumber: number; top: number }
   /** The viewer's state; with `pixels`, also colours read from the first page's canvas (for the tests). */
@@ -154,7 +154,7 @@ export type FromViewer =
   | ViewerRevealed
   | ViewerCentre
   | ViewerClickedLink
-  /** A click on a link to a web or e-mail address in the PDF: the extension opens it through VS Code (G1E-22). */
+  /** A click on a link to a web or e-mail address in the PDF: the extension opens it through VS Code. */
   | { type: 'openLink'; url: string }
   /** Inverse search: a double-click, or a Ctrl/Cmd-click, on a page. */
   | ({ type: 'inverse' } & PagePoint)

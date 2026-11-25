@@ -1,4 +1,4 @@
-// The Node-level SyncTeX harness of M2-A (docs/DESIGN.md#testing): words are picked from a PDF's text as pdf.js reads
+// The Node-level SyncTeX harness (docs/DESIGN.md#testing): words are picked from a PDF's text as pdf.js reads
 // it, mapped through SyncTeX (the extension's SyncTeX worker, composed with the converter's line map for
 // Markdown) and checked against the source text.
 //
@@ -13,7 +13,7 @@
 // The report also counts the same clicks with SyncTeX alone. Picks come from a seeded generator, so a run can
 // be repeated.
 //
-// The 10/10 above holds for unambiguous words. Build gate 1 (G1S-06) asked for harder targets too, so the
+// The 10/10 above holds for unambiguous words. Harder targets were needed too, so the
 // harness also clicks random characters of the text (runRandomPoints): common words, maths, numbers, table cells,
 // captions, footnotes and title blocks, as often as they appear. Those clicks are reported beside SyncTeX alone,
 // with a floor of 90% of the points that can be judged, not a perfect score.
@@ -290,7 +290,7 @@ const tally = (): PointTally => ({ judged: 0, refined: 0, syncTexOnly: 0 });
 const GENERATED = /\.(toc|lof|lot|bbl|ind|gls|nav)$/i;
 
 /**
- * Clicks at random characters of the PDF's text (build gate 1, G1S-06): any run, any character, so common words,
+ * Clicks at random characters of the PDF's text: any run, any character, so common words,
  * maths, numbers, table cells, captions, footnotes and title blocks are clicked as often as they appear. The
  * truth comes from the unambiguous words (`anchors`), whose source lines are known:
  *
@@ -489,7 +489,7 @@ export function assertHarness(name: string, r: HarnessReport, minimum = 10): voi
   assert.ok(r.inverse.tried >= minimum, `${name}: only ${r.inverse.tried} unambiguous words to click`);
   assert.equal(r.inverse.withinOne, r.inverse.tried, `${name}: inverse misses: ${r.inverse.misses.join('; ')}`);
   assert.equal(r.forward.landed, r.forward.tried, `${name}: forward misses: ${r.forward.misses.join('; ')}`);
-  // Random points (G1S-06): a floor, not a perfect score. Measured on 2026-10-16: every judged point of P1, P9, P10
+  // Random points: a floor, not a perfect score. Measured on 2026-10-16: every judged point of P1, P9, P10
   // and T1, and 54 of 58 for T6.
   const p = r.randomPoints;
   const judged = p.onWordLines.judged + p.betweenLines.judged;

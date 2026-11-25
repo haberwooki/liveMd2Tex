@@ -9,9 +9,9 @@
 //   - records.ts, status.ts, trust.ts, settings.ts: the records, the status bar, Restricted Mode, the settings;
 //   - ../packages/commands.ts: Install Extra Packages, Add a package from a file, Report a missing package.
 //
-// Build gate 1: a preview the user closed stays closed while its document stays open, until a command opens it
-// (G1E-10); the compile records keep the last 200, and a target with no preview and no editor tab is forgotten
-// everywhere (G1E-12).
+// A preview the user closed stays closed while its document stays open, until a command opens it;
+// the compile records keep the last 200, and a target with no preview and no editor tab is forgotten
+// everywhere.
 
 import * as vscode from 'vscode';
 import { COMMAND_PREFIX, DISPLAY_NAME } from '../../shared/identity';
@@ -37,7 +37,7 @@ export { MAX_RECORDS, type CompileRecord } from './records';
 export { setRestrictedAnswerForTests } from './trust';
 
 export class TexCompiler implements vscode.Disposable {
-  /** SyncTeX both ways for the preview panels (M2-A, agent B). */
+  /** SyncTeX both ways for the preview panels. */
   readonly sync: SyncService;
   /** The data sets packages come from (docs/DESIGN.md#store-and-packaging, #engine-and-data). */
   readonly data: DataResolver;
@@ -60,7 +60,7 @@ export class TexCompiler implements vscode.Disposable {
     context: vscode.ExtensionContext,
     private readonly engine: EngineService,
     private readonly log: vscode.LogOutputChannel,
-    /** Shared with the Markdown features (build gate 1, G1E-15): one conversion per document version. */
+    /** Shared with the Markdown features: one conversion per document version. */
     private readonly conversions: ConversionService = new ConversionService(),
   ) {
     this.data = new DataResolver(context.extensionPath, context.globalStorageUri, log);
@@ -91,7 +91,7 @@ export class TexCompiler implements vscode.Disposable {
       log,
       labelOf: (key) => this.targets.get(key)?.label ?? key,
       onUserClosed: (key) => this.maybeForget(key),
-      // A document left out when a shared file changed catches up when its preview shows again (G3E-03).
+      // A document left out when a shared file changed catches up when its preview shows again.
       onOutdatedShown: (key, kind) => {
         if (this.trust.trusted()) {
           this.scheduler.fileChanged(key, kind);
@@ -161,7 +161,7 @@ export class TexCompiler implements vscode.Disposable {
     this.status.updateVisibility(vscode.window.activeTextEditor, this.records.length > 0);
   }
 
-  /** The last compile records (the last 200; G1E-12). */
+  /** The last compile records (the last 200). */
   get records(): CompileRecord[] {
     return this.recordBook.list;
   }
@@ -187,8 +187,8 @@ export class TexCompiler implements vscode.Disposable {
 
   /**
    * A target with no preview panel and no editor tab is forgotten: the scheduler, the SyncTeX worker, the
-   * compile state and the read set let go of it, and a folder no target uses loses its watcher and read cache
-   * (G1E-12). Opening the document again starts afresh, and its preview opens again on compile.
+   * compile state and the read set let go of it, and a folder no target uses loses its watcher and read cache.
+   * Opening the document again starts afresh, and its preview opens again on compile.
    */
   private maybeForget(key: string): void {
     const target = this.targets.get(key);
@@ -251,7 +251,7 @@ export class TexCompiler implements vscode.Disposable {
     const target = this.targets.markdownTarget(doc.uri);
     const key = target.key;
     // As for .tex (compileActive): the command starts over, with a fresh read and a new try at the engine
-    // (build gate 1 re-gate, G1BE-06), and a fresh conversion.
+    // and a fresh conversion.
     this.targets.cacheFor(target)?.clear();
     this.engine.retry();
     this.conversions.forget(doc.uri);

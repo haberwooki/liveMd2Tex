@@ -1,11 +1,11 @@
 # Attaches to a release, before it is published, the sources of what its packages ship (docs/DEVELOPING.md,
-# "Licences, notices and releases"; the licence gates, M1, M4, M6, F2-S1, F2-S2, L2-01, L2-03 and L2-06), so the
-# offer of the source does not depend on another project's server. Prepared on the development machine; not yet run.
+# "Licences, notices and releases"), so the
+# offer of the source does not depend on another project's server. First run on 2026-11-15, for v0.1.0.
 #
 # Run it by hand (Actions, release-sources, Run workflow) with the tag of a DRAFT release: the tag v<version> is
 # pushed first, on the commit the packages are built from, and the draft release holds the packages (.vsix). Only
-# when this run has passed is the release published, and only then do the packages go to the stores. On the first
-# real run, confirm that gh finds the draft release by its tag (GitHub's tag look-up does not return drafts). The job:
+# when this run has passed is the release published, and only then do the packages go to the stores. gh finds the
+# draft release by its tag (checked on the first run; GitHub's tag look-up does not return drafts). The job:
 # - checks out the tag and downloads the draft's .vsix files;
 # - lists the sources each one needs (scripts/release-sources.mjs): for a package with the engine, the engine's
 #   source archives (engine/engine-notices.json: TeX Live's and Emscripten's commit archives, each from the engine

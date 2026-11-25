@@ -1,4 +1,4 @@
-// M5's coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing): the pure parts, with
+// The coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing): the pure parts, with
 // no file, network or process access, so the unit tests check each rule. scripts/coverage.mjs does the work.
 //
 //   - the OAI-PMH pages of arXiv's `arXiv` metadata format, read into records;

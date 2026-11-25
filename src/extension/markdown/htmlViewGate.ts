@@ -1,4 +1,4 @@
-// Who gets the HTML view plugin (docs/DESIGN.md#confinement-and-trust; review item V4-R2-09): nobody by default. It acts for a
+// Who gets the HTML view plugin (docs/DESIGN.md#confinement-and-trust): nobody by default. It acts for a
 // document when the user setting livemd2tex.markdown.htmlViewPlugin is on for its folder, or when the
 // nearest .latexpreview.json says "htmlView": true. markdown-it calls the gate synchronously, so folder configs
 // are read ahead into a cache, kept fresh by a file watcher; a change refreshes open Markdown previews. In
@@ -113,7 +113,7 @@ export class HtmlViewGate implements vscode.Disposable {
     }
     this.pending.add(key);
     try {
-      // Read like every folder config: not through a link that leads out of the project folder (G1B-S-03).
+      // Read like every folder config: not through a link that leads out of the project folder.
       const project = vscode.workspace.getWorkspaceFolder(dir)?.uri ?? dir;
       const rel = folderRel(project, dir);
       const read = rel === undefined ? undefined : await readInsideProject(project, rel ? `${rel}/${CONFIG_FILE}` : CONFIG_FILE);

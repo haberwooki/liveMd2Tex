@@ -1,4 +1,4 @@
-// M0 fork smoke test, unit level (docs/DESIGN.md#architecture): the fork file starts the engine host; they exchange
+// Fork smoke test, unit level (docs/DESIGN.md#architecture): the fork file starts the engine host; they exchange
 // messages; the stubs in both processes record no connection and no spawn. Plain Node first, then VS Code's
 // own program in Node mode (ELECTRON_RUN_AS_NODE=1) when an installed VS Code is found. The integration test
 // repeats this from inside VS Code's extension host.

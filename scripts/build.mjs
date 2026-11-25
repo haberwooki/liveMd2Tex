@@ -4,17 +4,19 @@
 //   dist/extension.js     Node bundle for the extension host (CommonJS; "vscode" external)
 //   dist/fork.js          the one fork file, kept as its own bundle so the VSIX scan can pin child_process to it
 //   dist/engine-host.js   Node bundle for the engine-host child process
-//   dist/engine-worker.js Node bundle for the engine host's compile worker (one worker_thread per compile)
+//   dist/engine-worker.js Node bundle for the engine host's compile worker (one worker_thread per compile: today's
+//                         spare, or the second spare that started the next quick pass early)
 //   dist/synctex-worker.js Node bundle for the SyncTeX worker (a worker_thread of the extension host)
 //   dist/viewer/          the webview page script, its CSS and the pdf.js runtime files, copied verbatim
-//   dist/web/extension.js browser bundle (built on the laptop, run only on CI from G0)
+//   dist/web/extension.js browser bundle (built on the laptop, run only on CI)
 //   dist/licenses/        the licence text of every npm package bundled into a shipped file (found through
 //                         esbuild's metafile), with an index, and the licence texts of LICENSES/ (GPL-3, LGPL-3,
-//                         Apache-2.0, LPPL, CC0 and the rest; build gate 1, G1S-04)
+//                         Apache-2.0, LPPL, CC0 and the rest)
 //
 // Usage: node scripts/build.mjs [--production | --speed-probe]
-//   --speed-probe builds the worker with the speed probe (docs/DEVELOPING.md, "Measuring speed"), for the speed
-//   benchmark only; every other build bundles its inert stand-in, speedProbeOff.ts, so no probe code ships.
+//   --speed-probe builds the worker and the engine host with the speed probe (docs/DEVELOPING.md, "Measuring
+//   speed"), for the speed benchmark only; every other build bundles its inert stand-in, speedProbeOff.ts, so no probe
+//   code ships.
 
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -30,7 +32,7 @@ if (production && speedProbe) {
   process.exit(2);
 }
 
-// The worker imports ./speedProbe. Outside a --speed-probe build, any import of a path that ends in speedProbe
+// The worker and the engine host's core import ./speedProbe. Outside a --speed-probe build, any import of a path that ends in speedProbe
 // (in any letter case, with or without .js, .mjs, .cjs or .ts), in any bundle, resolves to the inert stand-in; the
 // VSIX scan fails a packaged script that still holds the probe.
 const speedProbeStandIn = {
@@ -65,7 +67,7 @@ const common = {
   plugins: [speedProbeStandIn],
 };
 
-const nodeTarget = 'node22'; // VS Code 1.105 runs Node 22 (EVIDENCE [389]); later versions run Node 24.
+const nodeTarget = 'node22'; // VS Code 1.123, the oldest we support, runs Node 24. Output for node22 also runs there, and the unit tests run on Node 22.
 
 // One build at a time: esbuild-wasm 0.28.2 on Windows rejects the working directory of every build that
 // starts while another is running ("is not an absolute path"); run one after another, all succeed.
@@ -81,10 +83,10 @@ const builds = [
     plugins: [forkModuleExternal, speedProbeStandIn],
     // isomorphic-git's ES-module entry, so esbuild drops the commands the Git reader does not import. Its
     // CommonJS entry (picked by the "node" condition) keeps every command, including fetch, clone, push and
-    // the HTTP remote helpers, and the VSIX scan would then find network names in the bundle (C0a).
+    // the HTTP remote helpers, and the VSIX scan would then find network names in the bundle.
     alias: {
       'isomorphic-git': path.join(root, 'node_modules', 'isomorphic-git', 'index.js'),
-      // Node always has Function.prototype.bind; function-bind's fallback builds code from text (G1S-07).
+      // Node always has Function.prototype.bind; function-bind's fallback builds code from text.
       'function-bind': path.join(root, 'scripts', 'shims', 'function-bind.cjs'),
     },
   },
@@ -177,7 +179,7 @@ CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFT
 IN THE SOFTWARE.
 `;
 
-// Licence texts (build gate 1, G1S-04): every bundled package's own licence file, and the long texts.
+// Licence texts: every bundled package's own licence file, and the long texts.
 const licences = path.join(dist, 'licenses');
 mkdirSync(licences, { recursive: true });
 const index = ['Licences of the parts of liveMd2Tex that are not its own (see THIRD_PARTY_NOTICES.md).', ''];
@@ -201,7 +203,7 @@ for (const [name, dir] of [...bundledPackages].sort((a, b) => a[0].localeCompare
   index.push(`${name} ${pkg.version}: ${typeof pkg.license === 'string' ? pkg.license : JSON.stringify(pkg.license)} -> ${out}`);
 }
 // pako is "MIT AND Zlib": its LICENSE holds the MIT part, and the zlib notice of Jean-loup Gailly and Mark Adler is
-// in its zlib sources' headers; it is added from there (the licence gate, L-05).
+// in its zlib sources' headers; it is added from there (the licence gate).
 const pakoDir = bundledPackages.get('pako');
 if (pakoDir) {
   const header = readFileSync(path.join(pakoDir, 'lib', 'zlib', 'deflate.js'), 'utf8').match(/^\/\/ \(C\) 1995[\s\S]*?(?=\n\n|\n[^/])/m)?.[0];

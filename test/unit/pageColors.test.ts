@@ -1,9 +1,9 @@
-// M2-B: the High Contrast colour mapping of the PDF viewer (src/shared/pageColors.ts, docs/DESIGN.md#accessibility).
+// The High Contrast colour mapping of the PDF viewer (src/shared/pageColors.ts, docs/DESIGN.md#accessibility).
 
 import * as assert from 'node:assert/strict';
 import { cssColorToHex, pageColorsFor } from '../../src/shared/pageColors';
 
-describe('M2-B: High Contrast page colours', () => {
+describe('High Contrast page colours', () => {
   it('reads the colour forms VS Code writes into theme variables', () => {
     assert.equal(cssColorToHex('#000000'), '#000000');
     assert.equal(cssColorToHex(' #FFF '), '#ffffff');

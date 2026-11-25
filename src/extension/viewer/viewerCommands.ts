@@ -1,4 +1,4 @@
-// The viewer's commands (docs/DESIGN.md#accessibility, M2-B): every toolbar button is also a VS Code command, so the
+// The viewer's commands (docs/DESIGN.md#accessibility): every toolbar button is also a VS Code command, so the
 // keyboard reaches all of them (keybindings while the preview has focus, and the Command Palette): next and
 // previous page, zoom in and out, fit the width, the High Contrast page colours, and focus the preview. Jump to
 // source is the sync service's command (Shift+Alt+J in the preview). F6 moves between VS Code's parts as usual.

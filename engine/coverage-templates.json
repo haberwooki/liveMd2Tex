@@ -1,5 +1,5 @@
 {
-  "about": "M5: public thesis and Beamer templates from CTAN, measured like the arXiv papers (docs/coverage-method.md). Each package's zip is pinned by its SHA-256 and its main files; a run of the coverage workflow with job 'pin' downloads them and prints the entries to commit here. An entry without a sha256 is not measured.",
+  "about": "Public thesis and Beamer templates from CTAN, measured like the arXiv papers (docs/coverage-method.md). Each package's zip is pinned by its SHA-256 and its main files; a run of the coverage workflow with job 'pin' downloads them and prints the entries to commit here. An entry without a sha256 is not measured.",
   "mirrors": ["https://mirrors.ibiblio.org/pub/mirrors/CTAN", "https://mirrors.ctan.org"],
   "templates": [
     { "id": "classicthesis", "kind": "thesis", "ctan": "/macros/latex/contrib/classicthesis", "sha256": null, "mains": [] },

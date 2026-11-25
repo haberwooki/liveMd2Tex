@@ -1,4 +1,4 @@
-// A tiny ustar writer for the bundle builder's tests (B1): plain files and folders, as TeX Live's archives hold them.
+// A tiny ustar writer for the bundle builder's tests: plain files and folders, as TeX Live's archives hold them.
 
 const header = (name: string, size: number, type: string): Buffer => {
   const h = Buffer.alloc(512);

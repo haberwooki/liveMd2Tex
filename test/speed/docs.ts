@@ -1,4 +1,4 @@
-// The speed benchmark set (docs/DEVELOPING.md, "Measuring speed"): six documents that every speed change
+// The speed benchmark set (test/speed/README.md): six documents that every speed change
 // reports against. Four come from the public corpus (test/corpus, test/converter/corpus and the pinned CTAN files
 // in ../engine_assets); two are written here and dedicated to the public domain (CC0 1.0): a XeLaTeX document
 // that names its fonts, and a long article. Each is laid out as a project folder under a temporary folder.

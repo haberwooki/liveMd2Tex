@@ -71,7 +71,7 @@ export class PackageCommands {
 
   /**
    * Runs a package's .ins file (docstrip) on the bundled engine, as a tool job of the scheduler, so a live compile
-   * and the build never cancel each other (build gate 2, G2E-01). A build that a cancel still stops is tried once
+   * and the build never cancel each other. A build that a cancel still stops is tried once
    * more; any other failure is an error, never "no files".
    */
   private async buildIns(files: ProjectFile[], ins: string): Promise<ProjectFile[]> {
@@ -112,7 +112,7 @@ export class PackageCommands {
       return { packages: [], built: [] };
     }
     if (projectFolder) {
-      // Never through a link out of the project (build gate 2, G2S-02).
+      // Never through a link out of the project.
       const boundary = writeBoundary(vscode.Uri.joinPath(projectFolder, 'x'));
       try {
         for (const f of projectCopies(prepared)) {

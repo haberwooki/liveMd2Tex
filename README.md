@@ -7,8 +7,7 @@ for our own code; the TeX engine's parts keep their own terms (see Licence below
 
 Status: a preview. It is not in any store yet; you install it from a file on GitHub (see Preview, below).
 `.tex` files compile as you type and on save, Markdown files are converted and typeset when asked, and a click
-in the PDF goes to the source line. This page is for users, and is the store page; building and testing the
-extension is in `docs/DEVELOPING.md`.
+in the PDF goes to the source line.
 
 ## What it does
 
@@ -27,17 +26,19 @@ extension is in `docs/DEVELOPING.md`.
 - **No download after installation.** Everything it needs comes with the package when you install it. The
   optional Extra Packages add-on is a second extension, which you install yourself.
 - **No network.** It opens no network connection: no update check of its own, no package or font download.
-- **No outside program.** It starts no program on your computer. Its only child process is its own engine
-  host, which VS Code's own program runs in Node mode. The TeX engines are WebAssembly inside that process, and
+- **No outside program.** It starts no program on your computer. Its only helper process runs the extension's
+  own TeX engine, and VS Code's own program runs it. The TeX engines are WebAssembly code inside that process, and
   TeX's shell escape (`\write18`) is off.
 - **No telemetry.** It sends nothing, ever, and contains no telemetry library.
 - **No administrator rights.** It installs into your VS Code profile like any other extension. It writes your
   PDFs next to their sources, the files you ask for, and its own folder in VS Code's storage.
 
-A few things only you can start, and VS Code (not the extension) then does them: opening a web or e-mail link
-you click in the PDF, the CTAN page of a missing package, and "Report a missing package" (each after VS Code's
-own link prompt); showing a web image in VS Code's own Markdown preview, when you open that preview; and
-"Install Extra Packages", which opens VS Code's Extensions view on the add-on.
+A few things only you can start. VS Code, not the extension, then does them:
+
+- opening a web or e-mail link you click in the PDF, after VS Code's link prompt;
+- opening the CTAN page of a missing package, or "Report a missing package", after the same prompt;
+- showing a web image in VS Code's own Markdown preview, when you open that preview;
+- "Install Extra Packages", which opens VS Code's Extensions view on the add-on.
 
 These rules are checked, not only promised: lint rules, test stubs that block and record every program start
 and every connection, and a scan of every file in the package (`docs/DEVELOPING.md` lists them).
@@ -51,8 +52,7 @@ with a missing package, and use the extension beside LaTeX Workshop.
 "New document from template" (Command Palette, or File > New File) makes a new folder with a starting
 document: a LaTeX article, report or slides; a Physical Review, IEEE or Elsevier paper; or a Markdown article,
 notes, report, journal paper, or two-column paper with the example preset. The new folder never replaces one
-that exists. The starting documents and the example preset are dedicated to the public domain (CC0 1.0), so you
-can use them for anything.
+that exists. They are public domain (CC0 1.0), so you can use them for anything.
 
 ## Preview
 
@@ -88,28 +88,15 @@ The "Install Extra Packages" button and the Extensions search will not find the 
 it is in no store yet. Use the steps above instead.
 
 **What does not work yet.** It is not in the VS Code Marketplace or Open VSX, so VS Code does not update it:
-install the next preview by hand. How many documents compile is not measured yet (see below), remote windows are
-untested, and the list under "What does not work" applies.
+install the next preview by hand. Of TeX Live's own package examples, 2 % compile with the built-in data and at
+least 36 % with the add-on; that measures which packages the data holds, not papers (see "How many documents
+compile"). Remote windows are untested, VS Code 1.123 or later is needed (see "VS Code version"), and the list
+under "What does not work" applies.
 
-**Report a problem** at https://github.com/haberwooki/liveMd2Tex/issues. Say what you did, what you expected and
+**Report a problem or a missing package** at https://github.com/haberwooki/liveMd2Tex/issues ("Report a missing
+package" in the Command Palette opens it). Say what you did, what you expected and
 what happened, and the VS Code version. The liveMd2Tex output channel (View > Output) has a log you can paste;
 remove anything private first.
-
-## What you install
-
-The plan for the first store release is three store items. The two data packages are built and released on GitHub
-(`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`, each a `.vsix` with its sources). The preview is a single
-`.vsix` that holds the extension and the core data together (see Preview, above).
-
-| Item | What it holds | Size |
-|---|---|---|
-| liveMd2Tex (`haberwooki.livemd2tex`) | The extension: the compile loop, the TeX engines, the viewer, the Markdown converter, the notices | not yet built |
-| liveMd2Tex core data (`haberwooki.livemd2tex-core-data`) | The packages and fonts most documents use, the prebuilt formats | 131.7 MB |
-| Extra Packages (`haberwooki.livemd2tex-extra-data`) | Optional: many more packages and fonts, publishers' classes among them | 239.9 MB |
-
-The TeX engines are part of the extension itself. The two data items hold TeX's files only, and no code.
-Installing liveMd2Tex from the store will install the core data with it. The preview `.vsix` already holds the
-core data, so it needs nothing first.
 
 ## Markdown
 
@@ -140,6 +127,8 @@ What the converter does not support gives one plain warning each (see What does 
 
 - The PDF updates after a short pause in typing (1 second; the setting `livemd2tex.pauseMilliseconds`). The
   status bar switches between **Live** and **On save**.
+- Two experimental settings can make the preview come sooner: the early start of the next pass, which is on for
+  pdfLaTeX documents, and the saved preamble, which is off (see Settings).
 - A double-click or a Ctrl+click (Cmd+click on macOS) in the PDF opens the source line, with the word selected;
   for Markdown, the Markdown line. Shift+Alt+J in the editor shows the cursor's line in the PDF.
 - Several documents in one folder each get their own preview, and the preview follows the editor you work in.
@@ -148,6 +137,55 @@ What the converter does not support gives one plain warning each (see What does 
   (window zoom, and Ctrl+0 for the Side Bar) only while the preview has focus. F6 moves between VS Code's parts.
 - The toolbar and pages have labels for screen readers, and a live region says when the preview is updated and
   how many errors a compile had. Under a High Contrast theme, a toggle draws the pages in the theme's colours.
+
+## Settings
+
+All settings start with `livemd2tex.`.
+
+- `compileOn` (`pause`): when to compile, after each pause in typing or only on save. The status bar switch
+  changes it.
+- `pauseMilliseconds` (1000): how long a pause in typing is, in milliseconds (200 to 10000).
+- `engine` (`pdflatex`): the engine for documents that do not choose one, `pdflatex` or `xelatex`.
+- `writePdfOnSave` (on): write the PDF next to the source file after each compile.
+- `openPreviewOnCompile` (on): open the PDF preview beside the editor when a document compiles.
+- `engineIdleMinutes` (10): stop the engine after this many minutes without a compile; 0 means never.
+- `markdown.htmlViewPlugin` (off): show this extension's Markdown dialect in VS Code's own Markdown preview.
+- `syncFollowCursor` (off): move the PDF to the cursor's line as the cursor moves.
+- `previewFollowsEditor` (on): the preview follows the active editor, and a document without a preview gets one.
+
+Two settings are experimental:
+
+- `nextPassEarly` (`pdflatex`, `all` or `off`; the default is `pdflatex`). After each preview, a copy of the
+  engine prepares the next preview: it runs everything before `\begin{document}` in advance. When you next stop
+  typing, only the rest is typeset, so the preview comes sooner. The cost: while you edit in live mode, that
+  copy holds memory and a copy of the project's files until the engine's idle stop, and it uses CPU time to run the
+  preamble after each preview. The date
+  and time printed in the preview can be up to 5 minutes old. `pdflatex` turns it on for pdfLaTeX documents,
+  Markdown included. `all` adds XeLaTeX documents. `off` turns it off. It never runs in Restricted Mode or in "On
+  save" mode. Versions before 0.2.0 had it off by default.
+- `preambleFormat` (off by default). Saves the start of a pdfLaTeX document, everything before `\begin{document}`, in memory
+  only, so later previews skip it. Before it uses a saved start, the extension checks in the background that a
+  preview made with it is identical to one made without it. One effect the check cannot always see: if the
+  document's preamble records the time of day, or seeds random numbers from it, the preview shows the time the
+  saved start was made, earlier the same day. docs/DESIGN.md, "The preamble format", lists the other limits. It
+  does nothing for a document that `nextPassEarly` already covers.
+
+## What you install
+
+The first store release will have three items. The two data packages are built and released on GitHub
+(`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`, each a `.vsix` with its sources). The preview is a single
+`.vsix` that holds the extension and the core data together (see Preview).
+
+| Item | What it holds | Size |
+|---|---|---|
+| liveMd2Tex (`haberwooki.livemd2tex`) | The extension: the compile loop, the TeX engines, the viewer, the Markdown converter, the notices | in the preview `.vsix`, with the core data |
+| liveMd2Tex core data (`haberwooki.livemd2tex-core-data`) | The packages and fonts most documents use, the prebuilt formats | 131.7 MB |
+| Extra Packages (`haberwooki.livemd2tex-extra-data`) | Optional: many more packages and fonts, publishers' classes among them | 239.9 MB |
+
+The TeX engines are part of the extension itself. The two data items hold TeX's files only, and no code. Today
+the extension reads the core data from inside its own package, and the preview `.vsix` holds it, so it needs
+nothing else. For the store release, the core data is planned as a separate item that VS Code installs with the
+extension; that link is not built yet.
 
 ## Beside LaTeX Workshop
 
@@ -167,8 +205,7 @@ Before each compile the extension reads the preamble. Each file that no installe
 the Problems panel and in one notification, with what to do:
 
 - **Install Extra Packages**, when the add-on has it. The button opens VS Code's Extensions view on the add-on,
-  and you install it there. In the preview the add-on is in no store, so the button finds nothing: install its
-  `.vsix` file from GitHub (see Preview, above).
+  and you install it there. In the preview the button finds nothing; install the add-on's `.vsix` (see Preview).
 - **Add a package from a file**: a `.sty` or `.cls` file, a `.dtx` file with its `.ins` file (built with the
   extension's own TeX), or a ZIP file from CTAN. The package is kept for all your documents, or put in the
   document's folder.
@@ -179,12 +216,44 @@ Biber) get their own message, with what to use instead.
 
 ## How many documents compile
 
-Not yet measured. Before the first release, the share of TeX Live's own example and template documents that
-compile is measured, with and without the add-on. It is given here for each part on its own (package examples,
-journal, conference and thesis templates, and Beamer packages), each with its 95 % interval, with its worst and
-best case (every document that could not be measured counted as failing, and as compiling), and with how many of
-its documents were left out and why. These documents are written to compile and to show their own package, so the
-shares measure package coverage, not papers. The method is written down in `docs/coverage-method.md`.
+First measurement, 2026-11-24, on the 0.1.0 code with the 2026-10-15 data. The table gives the share
+of TeX Live's own example and template documents that compile, one document per package (2026-10-15 snapshot,
+seed 20261026), with the built-in data alone and with the Extra Packages add-on added.
+
+| Part | Documents measured | Built-in data alone | With the add-on (at least) | Left out: fail on TeX Live too / broken as submitted |
+|---|---|---|---|---|
+| Package examples | 334 | 2 % (95 % interval 1-4 %) | 36 % (31-41 %) | 36 / 30 |
+| Journal, conference and thesis templates | 106 | 1 % (0-5 %) | 51 % (42-60 %) | 24 / 18 |
+| Beamer packages | 27 | 4 % (1-18 %) | 44 % (28-63 %) | 1 / 4 |
+
+No document was left unmeasured, so each share's worst and best case equal the share.
+
+Each document shows off one package, and the built-in data holds few of them. So these shares measure how many of
+TeX Live's packages the data sets cover. They do not say how often a real paper compiles. The add-on shares are
+"at least": in 82 more documents the PDF matched TeX Live's, but the check failed them for a file that TeX never
+loaded. That is being fixed, and the measurement will be run again. LuaTeX-only, pTeX/CJK and PSTricks documents
+cannot be fixed by adding data. The method is in `docs/coverage-method.md`.
+
+## Speed compared with other TeX tools
+
+On five test documents, on one laptop (AMD Ryzen 7 5825U, 15.7 GB, Windows 11), compared with TeX Live 2026 with
+latexmk 4.89, Tectonic 0.17.0 and TeXlyre's BusyTeX build 46ebb62 (run by our own driver), 12 repetitions each.
+Our side was the code released as 0.2.0, measured with `preambleFormat` off and `nextPassEarly` off. Later changes
+to the code were comments, the new default for `nextPassEarly` (0.2.0 turns it on for pdfLaTeX) and the Licences
+command. v0.1.0 itself was not measured. Each time is a compile to a finished PDF, with nothing displayed, from a measuring build.
+Ours leaves out the package scan and writing the PDF. Ours and latexmk reuse the previous run's files; Tectonic and
+BusyTeX recompile from the sources.
+
+- Rebuild after a one-line edit: faster than every other tool on all five documents (1.09 to 5.25 times).
+- First compile with our engine already running: faster than TeX Live and BusyTeX on all five documents (1.13 to
+  4.96 times), and faster than Tectonic on four (1.23 to 1.88 times).
+- Tectonic is faster on the Beamer talk's first compile (5091 ms versus 6096 ms). With our engine starting, the
+  closer match to TeX Live and Tectonic, which start a process for every compile, it is also faster on the article
+  (556 ms versus 627 ms) and slightly faster on the BibTeX document (1526 ms versus 1544 ms). On the long article
+  the two are about the same (1501 ms versus 1523 ms).
+- Tectonic does not compile two of the five documents as written: the Beamer talk is in Latin-1, and Tectonic finds
+  the XeTeX document's fonts only among those installed in Windows. It was timed on edited copies of both. TeX Live
+  and BusyTeX needed a hand-chosen XeTeX setting for the XeTeX document. The tables, the method, the one-time costs and every per-document number are in `docs/COMPARISON.md`.
 
 ## What does not work
 
@@ -222,28 +291,31 @@ shares measure package coverage, not papers. The method is written down in `docs
   | `\huge` (20.74 pt) | no | no | no | no | no | no | no | no |
   | `\Huge` (24.88 pt) | no | no | no | no | no | no | no | no |
 
-  So `\section` headings, which are bold `\Large`, are left out.
+  So `\section` headings, which are bold `\Large`, do not appear.
 - In Markdown: CSL styles and citeproc (natbib or biblatex is used instead), grid, simple and multiline tables,
   example lists, letter and Roman list markers, and Markdown to Beamer slides. Each gives one plain warning.
 
 ## Remote windows
 
 By default the extension and its engine run on your own computer, and the project's files are read over the
-remote link. To run the engine on the remote machine instead, set `remote.extensionKind` for the three items to
-`["workspace"]`. In a browser Codespace, VS Code runs it on the remote side. Remote windows (Remote-SSH, WSL,
-Dev Containers, Codespaces) have not been tested yet, and the download per container and the memory per window
+remote link. To run the engine on the remote machine instead, set `remote.extensionKind` for the extension and, if
+you have it, the Extra Packages add-on to `["workspace"]`. In a browser Codespace, VS Code runs it on the remote side. Remote windows (Remote-SSH, WSL,
+Dev Containers, Codespaces) have not been tested yet (as of 2026-11-24 no automated test can open a remote window
+on a development laptop; `docs/DEVELOPING.md` has a manual check of about 10 minutes), and the download per container and the memory per window
 are not yet measured.
 
 ## VS Code version
 
-VS Code 1.105 or later, for now. The oldest version that works will be measured before the first release. If it
-ends above 1.105, this section will name the editors built on older VS Code versions that cannot install it.
+VS Code 1.123 or later. This is the measured floor. On 2026-11-24 the `floor` workflow on GitHub (run 45472755729,
+Ubuntu) ran the integration tests on downloaded VS Code builds. 1.123.0 passed every test. 1.122.0 passed the unit tests
+and 52 integration tests (48, and 4 in Restricted Mode), with 10 pending, and failed 21 tests, all of which open the PDF
+viewer (`getOrInsertComputed is not a function`, or "The viewer did not report ready in time"). The viewer uses
+features of the browser engine that first arrive in VS Code 1.123 (Chromium 148). An earlier run on a Windows 11
+laptop saw the same failure on 1.105.0, 1.107.0 and 1.108.0.
 
-## Maintenance and issues
-
-Preview, as time allows: issues are answered as time allows, and the TeX package set is rebuilt once a year
-with TeX Live. Report problems and missing packages at https://github.com/haberwooki/liveMd2Tex/issues
-("Report a missing package" in the Command Palette opens it).
+The 0.1.0 preview said it needed VS Code 1.105. That was wrong: its PDF viewer did not work before 1.123. Editors built
+on an older VS Code than 1.123 cannot install this version. Whether a given fork has a new enough base is not
+checked here, so look at the VS Code version in its About box.
 
 ## Licence
 
@@ -252,11 +324,10 @@ liveMd2Tex is free software. Our own code is GPL-3.0-or-later (`LICENSE`), and `
 allows GPL-2.0 or GPL-3.0 and no later version. Each part of the engine keeps its own terms. No program code under
 the AGPL ships, but some TeX packages in the Extra Packages add-on stay under the AGPL. Copyright (C) 2026 the
 liveMd2Tex authors; `AUTHORS.md` in the repository says who they are. The parts by others and their licences are
-in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`.
+in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The command "liveMd2Tex: Show licences" shows them in VS Code.
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.1.0`
-of https://github.com/haberwooki/liveMd2Tex. The tag is `v` and the version, its tree holds the whole source, and
-each release's page links it.
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.2.0`
+of https://github.com/haberwooki/liveMd2Tex. Each release's page links its tag.
 
 The engine is built by this repository from TeX Live's source at commit `6a300188` with Emscripten 6.0.13.
 `engine/build/` holds the build, and `THIRD_PARTY_NOTICES.md` ("The engine's source") gives each source archive's

@@ -1,4 +1,4 @@
-// M1 exit criteria at Node level (docs/DESIGN.md#testing), on public documents: Markdown typeset through the
+// The Markdown exit criteria at Node level (docs/DESIGN.md#testing), on public documents: Markdown typeset through the
 // extension's own route (test/engine/markdownRoute.ts) with zero "Missing character" lines: the Markdown corpus
 // P9, P10, P16 and P17, and the CC0 stand-ins of test/converter/m1 (the XeTeX notes template with its font
 // fallback, accented names in Latin Modern, the example preset's letter mode, the biblatex mapping, one warning
@@ -37,7 +37,7 @@ function summary(name: string, t: TypesetMarkdown) {
     texErrors: t.diagnostics.filter((d) => d.severity === 'error').length,
     converterWarnings: t.conversion.diagnostics.filter((d) => d.kind === 'unsupported').reduce((n, d) => n + d.lines.length, 0),
   };
-  record(`M1-${name}`, entry);
+  record(`markdown-${name}`, entry);
   console.log(`      ${name}: ${entry.engine}${entry.fontSet ? ` (${entry.fontSet})` : ''}, ${entry.passes} pass(es), ${entry.ms} ms; Missing character lines ${entry.missingCharacterLines}; TeX errors ${entry.texErrors}`);
 }
 
@@ -52,7 +52,7 @@ function assertClean(name: string, t: TypesetMarkdown) {
   assert.deepEqual(t.result.stubs?.blocked, [], `${name}: the compile worker tried to spawn or connect`);
 }
 
-describe('M1: Markdown typeset through the engine, public documents (Node)', function () {
+describe('Markdown typeset through the engine, public documents (Node)', function () {
   this.timeout(1800000);
   let service: EngineService;
   let tmp = '';
@@ -111,7 +111,7 @@ describe('M1: Markdown typeset through the engine, public documents (Node)', fun
     const job = { ...t.prepared.job, id: t.prepared.job.id + 100000, files: t.prepared.job.files.map((f) => (f.path === t.prepared.job.main ? { ...f, data: new TextEncoder().encode([...lines.slice(0, from), ...lines.slice(to + 1)].join('\n')) } : f)) };
     const { result } = await service.compile(job);
     const missing = result.log.split('\n').filter((l) => /Missing character: There is no/.test(l));
-    record('M1-notes-unicode-without-fallback', { missingCharacterLines: missing.length });
+    record('markdown-notes-unicode-without-fallback', { missingCharacterLines: missing.length });
     assert.ok(missing.length > 0, 'no Missing character lines without the fallback: the check would prove nothing');
   });
 

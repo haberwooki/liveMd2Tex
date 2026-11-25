@@ -1,11 +1,11 @@
-// SyncTeX both ways for the preview panels (docs/DESIGN.md#sync, M2-A):
+// SyncTeX both ways for the preview panels (docs/DESIGN.md#sync):
 //   - inverse search: a double-click or a Ctrl/Cmd-click in the PDF opens the source line, through the
 //     converter's line map for Markdown, refined by the word and the typeset line under the click;
 //   - forward search: "Show line in PDF" scrolls the preview to the cursor's line with a brief highlight, on the
 //     page that holds the cursor's word; optionally on every cursor move (a setting, off by default);
 //   - for the keyboard: "Go to the source of the PDF view's centre", and an aria-live note on every jump.
 // The .synctex file of each compile is read in the SyncTeX worker (a worker thread), never on this thread.
-// SyncTeX data goes with the PDF it describes (build gate 1, G1E-07): it is loaded only when a compile gave a PDF,
+// SyncTeX data goes with the PDF it describes: it is loaded only when a compile gave a PDF,
 // each PDF and its data share a tag, and the viewer reports the tag of the PDF a click was on. The data of a PDF the
 // viewer may still show is kept until the viewer confirms the next one.
 // A click on the contents list or the bibliography goes to the heading or the .bib entry (generated.ts), through the
@@ -294,7 +294,7 @@ export class SyncService implements vscode.Disposable {
     this.followTimer = setTimeout(() => void this.forward(e.textEditor, true).catch(() => undefined), 300);
   }
 
-  /** Lets go of a preview that is gone: its SyncTeX data here and in the worker (build gate 1, G1E-12). */
+  /** Lets go of a preview that is gone: its SyncTeX data here and in the worker. */
   forget(key: string): void {
     for (const target of this.targets.get(key)?.values() ?? []) {
       if (target.workerKey) {

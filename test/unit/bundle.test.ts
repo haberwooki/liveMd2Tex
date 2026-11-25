@@ -1,9 +1,9 @@
-// B1's bundle builder without the engine (scripts/build-bundle.mjs --local --skip-engine; docs/DESIGN.md#engine-and-data), on
-// a tiny made-up TeX Live snapshot the test writes itself: a tlpdb and package archives as .tar.xz. It checks the
-// pin, the selection with the licence rules, the archive checks, the generated files, the two images and their
-// manifests, and that a damaged archive, a wrong pin or a name the tlpdb does not have stops the build. Build gate
-// B1's fixes: the pin only on TeX Live's signed checksum and key, the lists of licences, the report kept on an
-// error, the closure test's targets, and the guard against python and perl.
+// The bundle builder without the engine (scripts/build-bundle.mjs --local --skip-engine;
+// docs/DESIGN.md#engine-and-data), on a tiny made-up TeX Live snapshot the test writes itself: a tlpdb and package
+// archives as .tar.xz. It checks the pin, the selection with the licence rules, the archive checks, the generated
+// files, the two images and their manifests, and that a damaged archive, a wrong pin or a name the tlpdb does not have
+// stops the build. The builder's checks: the pin only on TeX Live's signed checksum and key, the lists of
+// licences, the report kept on an error, the closure test's targets, and the guard against python and perl.
 
 import * as assert from 'node:assert/strict';
 import * as childProcess from 'node:child_process';
@@ -151,7 +151,7 @@ const PACKAGES: Record<string, { record: string[]; files?: Record<string, string
     files: { 'tex/latex/noncommercial/noncommercial.sty': '% not free\n' },
   },
   // An Apache-2.0 package with a NOTICE file in its doc archive, which no set selects unless a test does (the
-  // licence gate, L-04: Apache-2.0 section 4(d) asks that a NOTICE go with the work).
+  // licence gate: Apache-2.0 section 4(d) asks that a NOTICE go with the work).
   apachepkg: {
     record: ['category Package', 'relocated 1', 'runfiles size=1', ' RELOC/tex/latex/apachepkg/apachepkg.sty', 'catalogue-license apache2'],
     files: { 'tex/latex/apachepkg/apachepkg.sty': '\\ProvidesPackage{apachepkg}\n' },
@@ -159,7 +159,7 @@ const PACKAGES: Record<string, { record: string[]; files?: Record<string, string
   },
 };
 
-describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', function () {
+describe('bundle builder, without the engine (scripts/build-bundle.mjs)', function () {
   this.timeout(60000);
   let build: Build;
   let xz: Xz;
@@ -285,7 +285,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     // the date of the build (GPL change notices: decided by the maintainer, 2026-10-26).
     const changes = readFileSync(path.join(out, 'core-data', 'LICENSES', 'CHANGES-GPL'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
     const date = (report as unknown as { started: string }).started.slice(0, 10);
-    // Each line names the snapshot archive that holds the unmodified original (L-09).
+    // Each line names the snapshot archive that holds the unmodified original.
     const original = 'https://texlive.info/tlnet-archive/2026/10/15/tlnet/archive/cm-super.tar.xz';
     assert.deepEqual(changes, [`${font}\tcm-super\t${sha('sha256', PFB)}\t${original}\tstored with its eexec and charstring encryption removed for compression; restored byte for byte before use\t${date}`]);
     assert.deepEqual((report as unknown as { packed: unknown }).packed, { method: 't1c', files: 1, kept: ['amsfonts'], byClass: { lppl: [], vera: [], gpl: ['cm-super'] }, unpacked: {}, gplChanges: 1 });
@@ -303,7 +303,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     assert.equal(get('/texlive/texmf-dist/fonts/xetex-fonts.tsv'), '');
     const licences = JSON.parse(readFileSync(path.join(out, 'core-data', 'data', 'licences.json'), 'utf8'));
     assert.deepEqual(licences.amsfonts, { licence: ['ofl'], ctan: '/fonts/amsfonts', revision: 0 });
-    // A package under the GPL also gets its archives in the pinned snapshot, with the tlpdb's SHA-512 (M6): the source
+    // A package under the GPL also gets its archives in the pinned snapshot, with the tlpdb's SHA-512: the source
     // of the version shipped.
     const cmSuper = readFileSync(path.join(snapshot, 'archive', 'cm-super.tar.xz'));
     assert.deepEqual(licences['cm-super'].archives, [{ kind: 'run', url: original, sha512: sha('sha512', cmSuper) }]);
@@ -322,7 +322,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
       ['texlive/texmf-dist/fonts/type1/public/cm-super/sfrm1000.pfb', 'texlive/texmf-dist/texmf-var/web2c/pdftex/pdflatex.fmt', 'texlive/texmf-dist/fonts/afm/public/lm/lmr10.afm', 'texlive/icudt78l.dat', 'texlive/texmf-dist/doc/latex/x/x.pdf', 'texlive/texmf-dist/source/latex/x/x.dtx'].map(fileKind),
       ['fonts: Type 1', 'formats', 'fonts: AFM (metrics XeTeX reads for Type 1 fonts named by file)', 'engine support (ICU data, /bin, /etc)', 'documentation (doc/)', 'sources (.dtx, .ins, source/)'],
     );
-    // The selection, for the reference install (GB1E-07).
+    // The selection, for the reference install.
     const selection = JSON.parse(readFileSync(path.join(out, 'selection.json'), 'utf8'));
     assert.deepEqual(selection.extra, ['extrapkg']);
     assert.ok(selection.core.includes('amsfonts') && selection.core.includes('xcolor'));
@@ -385,7 +385,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     assert.match(index, /\noldstyle\tother-free\tpackages\/oldstyle\/doc\/latex\/oldstyle\/README\n/);
     assert.match(index, /\nheaderterms\tother-free\tterms in data:tex\/latex\/headerterms\/headerterms\.sty\n/);
     assert.deepEqual((found.report as unknown as { licences: Record<string, { termsFound: { package: string }[] }> }).licences['extra-data'].termsFound.map((f) => f.package), ['headerterms', 'oldstyle'], 'listed for a person to check');
-    // An Apache-2.0 package's NOTICE ships with it, from its doc archive (L-04), beside the Apache-2.0 text.
+    // An Apache-2.0 package's NOTICE ships with it, from its doc archive, beside the Apache-2.0 text.
     const apache = await build1('apache', ['apachepkg']);
     assert.deepEqual(apache.report.problems, []);
     const apacheIndex = readFileSync(path.join(apache.outDir, 'extra-data', 'LICENSES', 'INDEX'), 'utf8');
@@ -416,7 +416,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
       return build.main(['--local', snapshot, '--pins', pinsFile, '--sets', file, '--out', path.join(tmp, `out-${name}`), '--engine-assets', path.join(tmp, 'none'), '--stage', 'build', '--skip-engine', '--no-package'], { log: () => undefined });
     };
     // Without t1cSkip, amsfonts' font (its header states nothing; its package is under the OFL) is still stored as it
-    // is, with the reason: the build decides per font (the t1c gate, T1S-01).
+    // is, with the reason: the build decides per font (the per-font licence check).
     const ofl = await withSkip('no-skip', {});
     assert.deepEqual(ofl.report.problems, []);
     const packed = (ofl.report as unknown as { packed: { files: number; unpacked: Record<string, { reason: string; files: number }[]> } }).packed;
@@ -442,7 +442,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     const wrong = await run([], snapshot, path.join(tmp, 'pins-wrong.json'));
     assert.equal(wrong.status, 1);
     assert.match(wrong.report.problems[0], /not the pinned/);
-    // A pin that does not say its signature was checked is no pin (GB1E-02).
+    // A pin that does not say its signature was checked is no pin.
     writeFileSync(path.join(tmp, 'pins-unchecked.json'), pinsOf(sha('sha256', readFileSync(path.join(snapshot, 'tlpkg', 'texlive.tlpdb.xz'))), false));
     assert.equal((await run([], snapshot, path.join(tmp, 'pins-unchecked.json'))).status, 2);
     // A name the tlpdb does not have.
@@ -455,13 +455,13 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     assert.ok(missing.report.problems.some((p) => p.includes('no-such-package')));
   });
 
-  it('lists the packages with no Catalogue licence (TeX Live\'s own files) in the report (GB1E-01)', async () => {
+  it('lists the packages with no Catalogue licence (TeX Live\'s own files) in the report', async () => {
     const { report } = await run([]);
     assert.ok(report.unclassified?.core.includes('hyphen-base'), JSON.stringify(report.unclassified));
     assert.ok(report.unclassified?.core.includes('texlive-scripts'));
   });
 
-  it('pins only a tlpdb that TeX Live\'s signed SHA-512 vouches for (GB1E-02)', async () => {
+  it('pins only a tlpdb that TeX Live\'s signed SHA-512 vouches for', async () => {
     const xzFile = readFileSync(path.join(snapshot, 'tlpkg', 'texlive.tlpdb.xz'));
     assert.match(build.checkSignedHash('', xzFile, '').reason ?? '', /no SHA-512/);
     const tlpdbText = (await importScript<{ unxz(b: Uint8Array): Buffer }>('scripts/lib/xz.mjs')).unxz(xzFile).toString('utf8');
@@ -775,7 +775,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     assert.equal(fetched, 0);
   });
 
-  it('keeps its report when a step fails with an error (GB1E-03)', async () => {
+  it('keeps its report when a step fails with an error', async () => {
     const sets = JSON.parse(readFileSync(setsFile, 'utf8'));
     sets['core-data'] = { packages: ['amsfonts'], licence: 'free' };
     const other = path.join(tmp, 'sets-noheader.json');
@@ -791,7 +791,7 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     assert.match(readFileSync(path.join(outDir, 'report-build.txt'), 'utf8'), /stopped by an error/);
   });
 
-  it('lists the closure test\'s targets: every class, every .sty of a package\'s own folder, without case (GB1E-04)', async () => {
+  it('lists the closure test\'s targets: every class, every .sty of a package\'s own folder, without case', async () => {
     await run([]);
     const { targets, untestable } = JSON.parse(readFileSync(path.join(tmp, 'out', 'closure-targets.json'), 'utf8'));
     assert.deepEqual(
@@ -891,11 +891,11 @@ describe('B1 bundle builder, without the engine (scripts/build-bundle.mjs)', fun
     ]);
   });
 
-  it('refuses python and perl from its start (GB1E-08)', async () => {
+  it('refuses python and perl from its start', async () => {
     // main() installs the guard first; the unit tests' own stub, which blocks every program with another message,
     // sits beneath it, so nothing is started either way and the message shows which refused.
     build.guardPrograms();
-    const refused = /^Error: B1: the builder may not start \S*(perl|python)/;
+    const refused = /^Error: the bundle builder may not start \S*(perl|python)/;
     for (const program of ['perl', 'python3', '/usr/bin/perl', 'C:\\Strawberry\\perl\\bin\\perl.exe']) {
       assert.throws(() => childProcess.spawnSync(program, ['-v']), refused, program);
     }

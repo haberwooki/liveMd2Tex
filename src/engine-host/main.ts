@@ -1,5 +1,5 @@
 // The engine host: one long-lived process per VS Code window, forked by the extension from
-// src/extension/engineHostFork.ts (docs/DESIGN.md#architecture). It holds the TeX engine (S1): the compiled WebAssembly
+// src/extension/engineHostFork.ts (docs/DESIGN.md#architecture). It holds the TeX engine: the compiled WebAssembly
 // module and the image, loaded once on 'init', and runs each compile in a worker_thread. This process starts
 // nothing and opens no connection: child_process, network modules, fetch and WebSocket are banned here by
 // ESLint, and in tests the stubs are loaded into it (and inherited by its workers) with --require.
@@ -49,8 +49,13 @@ async function handle(msg: ToEngine): Promise<void> {
     case 'dropProject':
       send({ type: 'dropProject', id: msg.id, dropped: core?.dropProject(msg.key) ?? false });
       return;
+    case 'preamble':
+      send({ type: 'preamble', id: msg.id, status: core ? await core.preambleStatus(msg.wait) : null });
+      return;
     case 'init': {
       const engine = await loadEngine(msg.assets);
+      // A new load replaces the old one: its workers, the standby, an early run and a preamble check end with it.
+      core?.dispose();
       core = new EngineCore(engine, workerFile);
       send({ type: 'init', id: msg.id, info: engine.info });
       return;
@@ -68,6 +73,7 @@ async function handle(msg: ToEngine): Promise<void> {
       return;
     case 'memory': {
       const usage = process.memoryUsage();
+      const cpu = process.cpuUsage();
       send({
         type: 'memory',
         id: msg.id,
@@ -77,6 +83,11 @@ async function handle(msg: ToEngine): Promise<void> {
           heapUsed: usage.heapUsed,
           external: usage.external,
           arrayBuffers: usage.arrayBuffers,
+          ...(core?.probeReport() ?? {}),
+          // All threads of this process: the workers' CPU too (the live-session test's CPU per minute).
+          cpuMs: Math.round((cpu.user + cpu.system) / 1000),
+          pid: process.pid,
+          early: core?.earlyStatus() ?? null,
         },
       });
       return;

@@ -24,7 +24,7 @@ import type { PassKind } from './scheduler';
  * workspace.fs below one folder. Only plain relative paths inside it are accepted (project/confine.ts). The walk
  * does not enter links, and a file is read only when no link on its way leads outside the folder: for files on
  * this computer its real path must lie in the folder's real path (this covers Windows junctions); on a remote
- * file system no folder or file on the way may be a symbolic link (build gate 1, G1S-02).
+ * file system no folder or file on the way may be a symbolic link.
  */
 function folderFs(folder: vscode.Uri): ProjectFs {
   const at = (rel: string) => {
@@ -37,7 +37,7 @@ function folderFs(folder: vscode.Uri): ProjectFs {
     if (folder.scheme === 'file') {
       return realPathWithin(folder.fsPath, uri.fsPath);
     }
-    // The one remote link walk, shared with the folder config readers (project/linkWalk.ts; G1BE-05). A missing
+    // The one remote link walk, shared with the folder config readers (project/linkWalk.ts). A missing
     // segment ends it as "no link"; the read then fails as a missing file.
     return noLinkOnTheWay(folder, rel);
   };
@@ -109,7 +109,7 @@ export interface TargetsOptions {
   log: vscode.LogOutputChannel;
   /** A file changed under a watched folder. */
   onDiskChange: (uri: vscode.Uri) => void;
-  /** Of the targets that read one shared file, the ones to compile (M2-B: the previewed ones; previews.ts). */
+  /** Of the targets that read one shared file, the ones to compile (the previewed ones; previews.ts). */
   onlyPreviewed: (targets: TargetPass[], ownRoot: string | undefined) => TargetPass[];
 }
 
@@ -117,13 +117,13 @@ export class Targets {
   private readonly targets = new Map<string, Target>();
   /** Root document of each open .tex file (cleared when the file is saved or closed). */
   readonly rootOf = new Map<string, string>();
-  /** Roots found while following the editor, for documents that have no target yet (build gate 3, G3E-04). */
+  /** Roots found while following the editor, for documents that have no target yet. */
   private readonly rootHints = new Map<string, string>();
   /** The project files each target's last compile read, for the file watchers. */
   readonly readSets = new Map<string, Set<string>>();
   /** What each target's last compile used, file by file (a fingerprint), to tell a late disk event from news. */
   readonly usedFiles = new Map<string, Map<string, string>>();
-  /** When each document was last saved, and when each target's last compile started reading (G1BE-01). */
+  /** When each document was last saved, and when each target's last compile started reading. */
   readonly savedAt = new Map<string, number>();
   readonly readStartedAt = new Map<string, number>();
   /** Markdown files whose LaTeX preview was opened by the command in this session. */
@@ -131,7 +131,7 @@ export class Targets {
   /** Whether a Markdown file's folder config asks for typesetting (cached; cleared when a config is saved). */
   readonly folderConfigAsks = new Map<string, boolean>();
   private readonly watchers = new Map<string, vscode.Disposable>();
-  /** Read caches by project folder (G1E-03); a file watcher invalidates them. */
+  /** Read caches by project folder; a file watcher invalidates them. */
   private readonly caches = new Map<string, FileCache>();
   /** Tests only: holds back each file watcher event this long, as a slow or remote file system would. */
   diskEventDelayMs = 0;
@@ -149,7 +149,7 @@ export class Targets {
   /**
    * The project folder for a document, and how deep to read it. A loose file (in no workspace folder, on any file
    * system) has only the files beside it walked, plus the files it names; its folder could be a home folder or a
-   * drive's top (build gate 1, G1E-11).
+   * drive's top.
    */
   private projectFor(uri: vscode.Uri): { folder: vscode.Uri; rel: string; limits: CollectLimits; loose: boolean } {
     const ws = vscode.workspace.getWorkspaceFolder(uri);
@@ -168,8 +168,8 @@ export class Targets {
 
   /**
    * The project's files through its read cache (a loose file's folder has none). A file open in an editor is
-   * always read from disk: after a save, the disk is newer than any watcher event that has arrived (re-gate
-   * G1BE-01). A full pass checks each kept file's size and time (G1BE-02).
+   * always read from disk: after a save, the disk is newer than any watcher event that has arrived.
+   * A full pass checks each kept file's size and time.
    */
   projectFs(target: Target, kind: PassKind): ProjectFs {
     const cache = this.cacheFor(target);
@@ -275,7 +275,7 @@ export class Targets {
         out.push({ key, kind: FULL_PASS_FILE.test(rel) ? 'full' : 'quick' });
       }
     }
-    // A file several roots read compiles only the root being previewed (M2-B, previewedTargets).
+    // A file several roots read compiles only the root being previewed (previewedTargets).
     return this.options.onlyPreviewed(out, ownRoot);
   }
 
@@ -357,7 +357,7 @@ export class Targets {
 
   /**
    * The root key of a .tex document from what is already known (its target's root, or an earlier lookup), so
-   * switching editors does not read the folder each time; else from resolveRoot. Makes no target (G3E-04).
+   * switching editors does not read the folder each time; else from resolveRoot. Makes no target.
    */
   async rootKeyFor(doc: vscode.TextDocument): Promise<string> {
     const uri = doc.uri.toString();

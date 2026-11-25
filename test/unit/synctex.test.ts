@@ -1,4 +1,4 @@
-// M2-A unit tests: the SyncTeX reader (src/synctex/parser.ts) on synthetic files in the two engines' forms, and
+// Unit tests: the SyncTeX reader (src/synctex/parser.ts) on synthetic files in the two engines' forms, and
 // the composition with the converter's line map (src/synctex/compose.ts). The engine-level checks are
 // test/engine/synctex.test.ts.
 
@@ -52,7 +52,7 @@ function synctex(engine: 'pdftex' | 'xetex'): string {
 /** PDF points from the page's top-left for a TeX position in points (TeX's origin is one inch in). */
 const toBp = (pt: number) => (pt * PT) / BP;
 
-describe('M2-A SyncTeX reader', () => {
+describe('SyncTeX reader', () => {
   for (const engine of ['pdftex', 'xetex'] as const) {
     it(`reads ${engine}'s preamble offsets: the same page positions either way`, () => {
       const index = parseSyncTex(synctex(engine));
@@ -98,7 +98,7 @@ describe('M2-A SyncTeX reader', () => {
   });
 });
 
-describe('M2-A SyncTeX composed with the line map', () => {
+describe('SyncTeX composed with the line map', () => {
   // Generated lines: 1-3 preamble (Markdown line 1, the title key 2), 4 \begin{document}, 5 \maketitle (2),
   // 6 blank, 7-8 a paragraph (Markdown 6-7), 9 "" (8), 10 a heading (9), 11 \end{document}.
   const lineMap = [1, 2, 1, 1, 2, 1, 6, 7, 8, 9, 9];
@@ -132,7 +132,7 @@ describe('M2-A SyncTeX composed with the line map', () => {
     assert.deepEqual(frontMatterRange(markdownLines), { first: 1, last: 5 });
   });
 
-  it('refines by the clicked typeset line: a code line, an affiliation, a symbol (build gate 1, G1S-06)', () => {
+  it('refines by the clicked typeset line: a code line, an affiliation, a symbol', () => {
     // A code block: TeX gives every line of it the closing fence.
     const code = ['Text before.', '```python', 'def conductivity(P, L, A, dT):', '    """k = P L / (A dT), all in SI units."""', '    return P * L / (A * dT)', 'print([conductivity(P, 0.012, dT) for P, dT in runs])', '```'];
     const docLine = '"""k = P L / (A dT), all in SI units."""';

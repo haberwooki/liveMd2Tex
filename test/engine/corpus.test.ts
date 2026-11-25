@@ -1,4 +1,4 @@
-// S1 pass tests on the public corpus P1 to P8 (docs/DESIGN.md#testing). P1, P5 and the project part of P8 are in the
+// Pass tests on the public corpus P1 to P8 (docs/DESIGN.md#testing). P1, P5 and the project part of P8 are in the
 // repository (CC0); the CTAN files come from the test inputs' release (engine/pins.json, scripts/engine-assets.mjs)
 // into ../engine_assets and are read from there (the publisher classes go in through the project-folder route of
 // docs/DESIGN.md#engine-and-data).
@@ -44,7 +44,7 @@ async function responseFigure(): Promise<ProjectFile> {
   return { path: 'fig-response.pdf', data: await doc.save() };
 }
 
-describe('S1 pass tests on the public corpus P1 to P8', function () {
+describe('pass tests on the public corpus P1 to P8', function () {
   this.timeout(900000);
 
   before(function () {
@@ -150,7 +150,7 @@ describe('S1 pass tests on the public corpus P1 to P8', function () {
 
   it('P7: ucbthesis sample (memoir-based, \\include chapters), biblatex through bibtex8', async () => {
     const files = flat(ctan('ctan-ucbthesis'), ['ucbthesis.cls', 'thesis.tex', 'abstract.tex', 'chap1.tex', 'chap2.tex', 'references.bib']);
-    // biblatex's default backend is Biber, which S1 does not run (it comes with the extra data,
+    // biblatex's default backend is Biber, which the engine here does not run (it comes with the extra data,
     // docs/DESIGN.md#engine-and-data); the test asks biblatex for its bibtex8 backend instead. Edited in memory only.
     const thesis = files.find((f) => f.path === 'thesis.tex');
     assert.ok(thesis);

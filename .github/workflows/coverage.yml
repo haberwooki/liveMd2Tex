@@ -1,4 +1,4 @@
-# M5, the coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing), on GitHub only.
+# The coverage measurement (docs/coverage-method.md; docs/DESIGN.md#engine-and-data, #testing), on GitHub only.
 # It measures the frame without arXiv: TeX Live's own example and template documents of the pinned snapshot (400
 # package examples by Catalogue topic, every publisher-collection template and Beamer package, seed 20261026), the
 # public corpus and the probes, each compiled three times: with core-data alone, with core-data and extra-data, and

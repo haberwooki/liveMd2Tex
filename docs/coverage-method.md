@@ -5,7 +5,7 @@ any document is fetched or compiled. The numbers it produces go into the README'
 
 There are two frames:
 
-- **The frame without arXiv** is the one measured now. Its documents are TeX Live's own example and template
+- **The frame without arXiv** is the one to be measured. Its documents are TeX Live's own example and template
   documents and the repository's public corpus. Its parameters are in `engine/coverage-local-frame.json`; the
   rules of "compiles" (300 seconds, one page) and the 1 GiB cap are shared with the arXiv frame and are in
   `engine/coverage-frame.json`.
@@ -66,11 +66,11 @@ Everything comes from the pinned TeX Live snapshot (`engine/bundle-pins.json`): 
 each package's documentation archive (`archive/<name>.doc.tar.xz`), checked against the size and the SHA-512 the
 tlpdb lists for it. A file whose checksum is wrong is never used.
 
-- **How.** With curl and curl's own User-Agent, as the data sets' builder downloads from the snapshot: the host's
-  bot check decides by the User-Agent, and answers other clients, and curl with a project User-Agent, with an HTML
-  page. One request at a time, at least one second apart, following no redirect; a 429 or 503 is waited out (its
-  Retry-After, else 30 seconds) before the next request. A reply that is an error, another status than 200, an
-  HTML page or the wrong size is a failed download.
+- **How.** With curl and curl's own User-Agent, as the data sets' builder downloads from the snapshot. The host's bot
+  check decides by the User-Agent: it answers every other client, including curl with a project User-Agent, with an
+  HTML page. One request at a time, at least one second apart, following no redirect; a 429 or 503 is waited out (its
+  Retry-After, else 30 seconds) before the next request. A reply that is an error, another status than 200, an HTML
+  page or the wrong size is a failed download.
 - **First.** Before any other work, the measurement asks the host for the tlpdb's signed checksum
   (`tlpkg/texlive.tlpdb.sha512`); it stops unless that comes back as the file and names the SHA-512 the pins hold.
   Then it removes any sample an earlier run left in the cache, so a stage that stops early leaves no sample that is
@@ -125,8 +125,8 @@ Each part has its own shares. They are never pooled.
 - **A failed download is not replaced.** A download that fails for any reason (no answer, an HTTP error, an HTML
   page, the wrong size or the wrong SHA-512) is tried again after 30 seconds and after 60 more (three rounds). If
   it still fails, the package stays in the sample, counted in its stratum's quota, and is reported as
-  **not measured**. So the drawn sample differs from that of a run where every download succeeds only by the
-  packages reported as not measured (one of them might have been skipped), never by the day's network otherwise.
+  **not measured**. So a failed download changes the sample only by the packages reported as not measured (one of
+  which might otherwise have been skipped). The day's network cannot change which packages are drawn.
 - **The frame is fixed by the snapshot.** At the pinned snapshot the frame holds these counts, also written in
   `engine/coverage-local-frame.json` ("expected"), with the SHA-256 of its members in draw order. A run whose
   frame differs in either stops before it fetches a document.
@@ -165,13 +165,13 @@ with it. A package that falls under none goes to `other`.
   - The extension has no LuaLaTeX, and runs a LuaLaTeX request on XeTeX (which reads the same fontspec
     preambles). The result is judged against the reference's LuaLaTeX compile, rule 4 included (no more TeX
     errors than the reference). Many such examples are in the engines-pdf stratum.
-  - On the extension's side, the measurement sets the extension's engine setting to XeLaTeX for a document that
-    asks for XeLaTeX or LuaLaTeX, and to the default, pdfLaTeX, otherwise; the extension's own rule then reads
-    the document (a `% !TEX program` line, then fontspec, unicode-math or polyglossia). For a `% !TEX program =
-    lualatex` line, XeTeX is the extension's own rule. For an example that asks for LuaLaTeX only by its
-    documentation tree, it is the measurement's choice, not the extension's rule: the measurement plays a user
-    who asks for LuaLaTeX and so sets XeLaTeX. With the default setting, such an example would run on pdfLaTeX
-    unless its preamble loads one of those three packages.
+  - On the extension's side, the measurement sets the extension's engine setting to XeLaTeX when a document asks for
+    XeLaTeX or LuaLaTeX, and leaves it at pdfLaTeX otherwise. The extension's own rule then decides, as for a user (a
+    `% !TEX program` line, then fontspec, unicode-math or polyglossia).
+    - A `% !TEX program = lualatex` line: the extension's rule picks XeTeX by itself.
+    - A LuaLaTeX request that comes only from the documentation tree: the measurement sets XeLaTeX, playing a user who
+      asks for LuaLaTeX. A user with the default setting would get pdfLaTeX unless the preamble loads fontspec,
+      unicode-math or polyglossia.
 - **The bibliography.** When the folder holds the main file's `.bbl`, no BibTeX runs. Otherwise the reference
   runs `bibtex` (or `biber`, when biblatex asks for it), and the extension runs bibtex8 as it always does.
 
@@ -253,14 +253,13 @@ a document is not compiled twice; its core result stands for both.
   the process stops on is judged against XeLaTeX, not left out after a pdfLaTeX run that was bound to fail. On
   the reference's side the stop is the runner's, not TeX Live's, so the document is **not measured**, inside the
   bound below; it is never left out.
-- **An engine that cannot start is tried once more, then not measured; one that dies on a document is retried.**
-  When the extension's engine service cannot start or load its data, the compile says nothing about the document.
-  The service is replaced and the document compiled once more on the fresh one, so a passing failure still gives a
-  measurement; when that fails too, the document is reported as not measured, with the reason. When the engine
-  host dies during a document's compile, the document is compiled once more on a fresh service. A second death is
-  the document's failure ("the engine stopped on this document"), as it would be for a user. So is a fresh
-  service that cannot start or load right after the death, with its own reason: that is most likely the death's
-  aftermath (memory not yet given back, say), so it is not "not measured". The report counts these apart.
+- **An engine that cannot start** (or cannot load its data) says nothing about the document. The service is replaced
+  and the document compiled once more on the fresh one, so a passing failure still gives a measurement. When that
+  fails too, the document is reported as not measured, with the reason.
+- **An engine that dies on a document** is retried once, on a fresh service. A second death is the document's
+  failure ("the engine stopped on this document"), as it would be for a user. So is a fresh service that cannot start
+  or load right after the death, with its own reason: most likely the death's aftermath (memory not yet given back,
+  say), so it is not "not measured". The report counts these apart.
 - **A rejected compile with the add-on never throws away the core result.** The compile with the add-on runs only
   for a document that already failed with core-data alone for want of a file. When only that compile is rejected,
   the core result stands and counts in the core share; only the add-on side is not measured, with its own count in
@@ -336,20 +335,33 @@ without arXiv runs the same probes beside its documents. Each probe proves one p
 - biber runs without network and fills the bibliography;
 - a file missing on TeX Live too makes the document "broken as submitted".
 
-The report also checks:
-
-- that every corpus document compiles on TeX Live and, with core-data alone, on the extension. The corpus is the
-  extension's own test set, with one document on XeLaTeX (`test/corpus/xelatex`), so a missing data set shows
-  here;
-- that every shard's canaries compiled before and after its documents, on the extension and on TeX Live, so an
-  engine or a TeX Live that stops working in any shard shows (see "Every document is counted");
-- that every corpus document and probe was measured on both sides, that no part has more than 5 % not measured,
-  that no part has more than 20 % failing on TeX Live or 20 % broken as submitted, and that no shard leaves out
-  far more of its documents on TeX Live than the other shards;
-- that the reference ran without network and with Ghostscript.
+The report also runs every check in "Every document is counted" (the canaries and the bounds), and checks that every
+corpus document compiles on TeX Live and, with core-data alone, on the extension (the corpus is the extension's own
+test set, with one document on XeLaTeX (`test/corpus/xelatex`), so a missing data set shows here), that every corpus
+document and probe was measured on both sides, and that the reference ran without network and with Ghostscript.
 
 A check that fails makes the report fail, and its shares do not count until every check passes. The probes and
 the canaries are never part of a share.
+
+## Where it can run (checked 2026-11-24)
+
+It cannot run on a laptop. It ran once on GitHub, on 2026-11-24 (run 45481033369, job `measure-local`, commit
+99dc014, the 0.1.0 code), with the data packages `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 c40d97d7...) and
+`livemd2tex-extra-data-2026.10.15.vsix` (SHA-256 8cdf45c3...) from `bundle` run 45472762023. All 52 checks passed and
+no document was left unmeasured. The reference needs a full TeX Live (scheme-full, about 4 GB
+download, 2 GB cached) from TeX Live's Perl installer, a Linux network namespace (`unshare --net`, with sudo) and
+Ghostscript. The data packages come from an artifact of a `bundle` workflow run, which lasts 3 days. All of this is in
+`.github/workflows/coverage.yml` and runs on GitHub only. The laptop's disk also had only 3.6 GB free that day.
+
+Plan for the maintainer:
+
+1. Run the `bundle` workflow (about 25 minutes on the first run's numbers) and note its run id.
+2. Run `coverage` with job `rehearse` and that id. Expect about 1 hour (reference install 40 to 80 minutes the first
+   time, then a few minutes from the cache, then the rehearsal's compiles).
+3. If every check passes, run `coverage` with job `measure-local`. The workflow's own estimate: about 1 hour to
+   fetch about 590 archives, 10 shards of 60 to 120 minutes each, and 3 minutes for the report. That is about 12 to
+   22 runner hours in all, about 3 hours on the clock. The runners are free on a public repository.
+4. Commit the report's JSON within 7 days, then fill "How many documents compile" in the README.
 
 ## Holding the method still
 
@@ -360,7 +372,7 @@ the canaries are never part of a share.
 
 ## What lands in the README
 
-When M5 passes, "How many documents compile" gives, for core alone and for core with extra, the share **of TeX
+When the measurement passes, "How many documents compile" gives, for core alone and for core with extra, the share **of TeX
 Live's own example and template documents** that compile, never "of papers":
 
 - each part's share on its own, never one pooled share: the package examples, with the 95 % interval and the
@@ -373,97 +385,45 @@ Live's own example and template documents** that compile, never "of papers":
 - for each part, how many documents were left out, and why: failing on TeX Live too, broken as submitted, or not
   measured.
 
-It links this note. Until then it says "Not yet measured".
+It links this note.
 
 ## Changes since the method was first written down
 
-The method was first committed in 845b14b (2026-10-26). These changes were made after that commit and before any
-run on CI:
+The method was first committed in 845b14b (2026-10-26). These changes came after that commit. All but the last were
+made before any run on CI; the last is planned, not yet made:
 
-- **2026-10-26: the documentation tree names the engine.** An example under `doc/lualatex/` or `doc/xelatex/`
-  asks for that engine. It came after an offline trial of the stage on 32 real documents, where an example under
-  `doc/lualatex/` would otherwise have run pdfLaTeX on both sides and been left out. It moves documents from "left
-  out" to "does not compile on the extension", so it can only lower the shares.
-- **2026-10-26: the corpus must also compile on the extension**, with core-data alone, so a broken engine or data
-  set fails a check instead of showing as failing documents.
-- **2026-10-26: the "measured" check covers the corpus and the probes**, where the first text said every document.
-  In its place, each part is bounded: more than 5 % not measured fails a check.
-- **2026-10-26: `% !TEX program = latex` runs the DVI route on the reference.** The first text already said "the
-  reference runs that engine"; the code had ignored `latex`, which could only raise the shares.
-- **2026-10-26: an archive that cannot be fetched is kept as "not measured"**, after three rounds, instead of being
-  replaced by the next package, so the sample does not depend on the network.
-- **2026-10-26: a document in flight counts.** A document during which a side's process stops counts as failing
-  on that side, not as not measured.
-- **2026-10-26: the folder rule.** The code now skips the package, as the first text said, when its document's
-  folder cannot be used; it had tried the package's next example file. "Cannot be one folder" was added to the
-  size rule, and the path in the file order was made explicit (texmf-relative).
-- **2026-10-26: two more biases stated:** an example that needs the DVI route without asking for it, and the
-  Beamer part's helper packages.
-- **2026-10-26: the downloads are curl's, every failed download counts as one.** The snapshot's host answers Node's
-  fetch with an HTML page. A wrong SHA-512 is now a failed download too (kept as not measured), where it had been a
-  skip, so no reply of the host can change which packages are drawn. The pins' second mirror is the same server;
-  the method says so.
-- **2026-10-26: a compile the engine rejects is not measured, and every shard runs a canary.** A shard whose
-  engine stopped working had counted its documents against the extension, with every check passing.
-- **2026-10-26: `doc/luatex/` asks for LuaLaTeX** too (five packages keep their examples there), and the two
-  `doc/platex/` packages are said to be left out when pdfLaTeX fails.
-- **2026-10-26: the frame is held by the SHA-256 of its members** as well as its counts; the report gives each
-  part's accounting and the share stratified by the frame's stratum sizes; the corpus gains a XeLaTeX document.
-- **2026-10-26: what lands in the README** is each part's share on its own, and for each part how many documents
-  were left out and why (failing on TeX Live too, broken as submitted, not measured), where the first text named
-  the package examples' share and "how many documents were left out".
-- **2026-10-26: curl's own User-Agent for the snapshot's host.** The host's bot check decides by the User-Agent and
-  answered the project's with its HTML page. The measurement now checks the host first (the tlpdb's signed
-  checksum) and waits out a 429 or 503. The project's User-Agent stays for the arXiv frame.
-- **2026-10-26: ten failed downloads in a row stop the measurement.** A new rule, not in the first text: ten
-  packages in a row whose downloads fail (after three rounds each) end the run with an error, an incomplete sample
-  and a report that gives no share, instead of a finished run with those packages as "not measured". It can only
-  stop a run, never change a share.
-- **2026-10-26: a LuaLaTeX request runs as the extension runs it**, on XeTeX, judged against TeX Live's LuaLaTeX
-  compile, where the first text counted it as failing without trying it. For a `% !TEX program` line this is the
-  extension's own rule; for a request by the documentation tree it is the measurement's setting (2026-10-27).
-- **2026-10-26: an engine host that dies on a document is retried once**, and a second death is the document's
-  failure; only an engine that cannot start or load stays "not measured". A reference process that stops during a
-  document makes it "not measured" (inside the bound) instead of left out. The skips name the 1 GiB limit on an
-  archive, and "the sample depends on the snapshot and the seed only" is said exactly.
-- **2026-10-26: a rejected compile with the add-on keeps the core result**; only the add-on side is not measured,
-  with its own count in the bound. Before, the whole document became "not measured", which threw away a core
-  failure.
-- **2026-10-26: TeX Live runs the canaries too**, in every shard, and a check bounds what fails on TeX Live at 20 %
-  of a part. Beside each share, the report gives the worst and the best case of what is not measured, and splits
-  "not measured" by cause.
-- **2026-10-26: text and files that move no number:** the note on where the compile rules live, "151 packages of
-  its 358", the storage paragraph (the archives' own cache), and, in `engine/coverage-frame.json`, the arXiv
-  frame's `harvest.enabled: false` with its `waitsFor`. The XeLaTeX corpus document lost its two Greek letters,
-  which Latin Modern does not have, so its log has no "Missing character" warning.
-- **2026-10-27: the in-flight mark holds the extension's engine.** It had held the engine the document asks for,
-  else pdfLaTeX. So for a fontspec document the measuring process stopped on, TeX Live ran pdfLaTeX, failed, and
-  the document was left out with the extension's crash. The mark now holds the extension's own choice, and such a
-  document counts as the extension's failure. It can only lower the shares.
-- **2026-10-27: a fresh engine that cannot start right after a death** makes the document fail, with its own
-  reason, where it had been "not measured". It can only lower the shares.
-- **2026-10-27: what TeX Live leaves out is bounded in full.** Broken as submitted gets its own 20 % bound, and
-  each shard's left-out documents are checked against the other shards'. When a bound fails, the run does not
-  count and the reference is examined first. These can only stop a run, never change a share.
-- **2026-10-27: the README gives each share's worst and best case** beside it.
-- **2026-10-27: text that moves no number.** For an example that asks for LuaLaTeX only by its documentation
-  tree, the XeLaTeX setting is said to be the measurement's choice; the 2026-10-26 entry had called it the
-  extension's own rule for every request. The canaries' note says that none exercises a font fallback, and why
-  none is needed here.
-- **2026-10-27: rule 4, on another engine no more TeX errors than the reference.** Decided before the first run.
-  A LuaLaTeX request runs on XeTeX and the DVI route on pdfLaTeX, and rule 2 ignores errors TeX recovers from, so
-  an example whose package does not work on the other engine could count as compiling with its function missing.
-  Both sides now record TeX's error count, and the report gives how many documents ran on another engine and how
-  many of them compile. It can only lower the shares, and a document without both counts is not measured.
-- **2026-10-27: a failed start or load is tried once more** for the document, on a fresh service, before the
-  document is "not measured". It can turn a "not measured" into a measurement, either way.
-- **2026-10-27: the tlpdb in three rounds, and no stale sample.** The tlpdb is fetched in the same rounds as an
-  archive, and an earlier run's sample is removed before the stage can stop. Neither moves a number.
-- **2026-10-27: rule 4's loose ends.** A document rule 4 cannot judge (an error count missing on one side) now
-  counts in the bound on "not measured", as every other cause does; it had been left out of the count. The
-  reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across
-  lines on one side only. The method says what the shard check can and cannot catch. None of these can raise a
-  share.
+| Date | Change | Effect on the shares |
+|---|---|---|
+| 2026-10-26 | The documentation tree names the engine: an example under `doc/lualatex/` or `doc/xelatex/` asks for that engine. It came after an offline trial on 32 real documents, where such an example would otherwise have run pdfLaTeX on both sides and been left out. | Can only lower the shares |
+| 2026-10-26 | The corpus must also compile on the extension, with core-data alone, so a broken engine or data set fails a check instead of showing as failing documents. | Can only stop a run |
+| 2026-10-26 | The "measured" check covers the corpus and the probes, where the first text said every document. Each part is bounded instead: more than 5 % not measured fails a check. | Can only stop a run |
+| 2026-10-26 | `% !TEX program = latex` runs the DVI route on the reference. The first text already said "the reference runs that engine"; the code had ignored `latex`. | Can only raise the shares |
+| 2026-10-26 | An archive that cannot be fetched is kept as "not measured" after three rounds, instead of being replaced by the next package, so the sample does not depend on the network. | Not stated |
+| 2026-10-26 | A document in flight counts: a document during which a side's process stops counts as failing on that side, not as not measured. | Not stated |
+| 2026-10-26 | The folder rule: the code skips the package, as the first text said, when its document's folder cannot be used (it had tried the package's next example file). "Cannot be one folder" was added to the size rule, and the path in the file order was made explicit (texmf-relative). | Not stated |
+| 2026-10-26 | Two more biases stated: an example that needs the DVI route without asking for it, and the Beamer part's helper packages. | Text only |
+| 2026-10-26 | The downloads are curl's, and every failed download counts as one. The snapshot's host answers Node's fetch with an HTML page. A wrong SHA-512 is now a failed download too (kept as not measured), where it had been a skip. The pins' second mirror is the same server; the method says so. | No reply of the host can change which packages are drawn |
+| 2026-10-26 | A compile the engine rejects is not measured, and every shard runs a canary. A shard whose engine stopped working had counted its documents against the extension, with every check passing. | Not stated |
+| 2026-10-26 | `doc/luatex/` asks for LuaLaTeX too (five packages keep their examples there), and the two `doc/platex/` packages are said to be left out when pdfLaTeX fails. | Not stated |
+| 2026-10-26 | The frame is held by the SHA-256 of its members as well as its counts. The report gives each part's accounting and the share stratified by the frame's stratum sizes. The corpus gains a XeLaTeX document. | Not stated |
+| 2026-10-26 | What lands in the README is each part's share on its own and, for each part, how many documents were left out and why (failing on TeX Live too, broken as submitted, not measured). The first text named the package examples' share and "how many documents were left out". | Reporting only |
+| 2026-10-26 | curl's own User-Agent for the snapshot's host, whose bot check decides by the User-Agent and answered the project's with its HTML page. The measurement now checks the host first (the tlpdb's signed checksum) and waits out a 429 or 503. The project's User-Agent stays for the arXiv frame. | Not stated |
+| 2026-10-26 | Ten failed downloads in a row stop the measurement. A new rule, not in the first text: ten packages in a row whose downloads fail (after three rounds each) end the run with an error, an incomplete sample and a report that gives no share, instead of a finished run with those packages as "not measured". | Can only stop a run, never change a share |
+| 2026-10-26 | A LuaLaTeX request runs as the extension runs it, on XeTeX, judged against TeX Live's LuaLaTeX compile, where the first text counted it as failing without trying it. For a `% !TEX program` line this is the extension's own rule; for a request by the documentation tree it is the measurement's setting (2026-10-27). | Not stated |
+| 2026-10-26 | An engine host that dies on a document is retried once, and a second death is the document's failure; only an engine that cannot start or load stays "not measured". A reference process that stops during a document makes it "not measured" (inside the bound) instead of left out. The skips name the 1 GiB limit on an archive, and "the sample depends on the snapshot and the seed only" is said exactly. | Not stated |
+| 2026-10-26 | A rejected compile with the add-on keeps the core result; only the add-on side is not measured, with its own count in the bound. Before, the whole document became "not measured", which threw away a core failure. | Not stated |
+| 2026-10-26 | TeX Live runs the canaries too, in every shard, and a check bounds what fails on TeX Live at 20 % of a part. Beside each share, the report gives the worst and the best case of what is not measured, and splits "not measured" by cause. | Can only stop a run; the rest is reporting |
+| 2026-10-26 | Text and files that move no number: the note on where the compile rules live, "151 packages of its 358", the storage paragraph (the archives' own cache), and, in `engine/coverage-frame.json`, the arXiv frame's `harvest.enabled: false` with its `waitsFor`. The XeLaTeX corpus document lost its two Greek letters, which Latin Modern does not have, so its log has no "Missing character" warning. | Moves no number |
+| 2026-10-27 | The in-flight mark holds the extension's engine. It had held the engine the document asks for, else pdfLaTeX. So for a fontspec document the measuring process stopped on, TeX Live ran pdfLaTeX, failed, and the document was left out with the extension's crash. Such a document now counts as the extension's failure. | Can only lower the shares |
+| 2026-10-27 | A fresh engine that cannot start right after a death makes the document fail, with its own reason, where it had been "not measured". | Can only lower the shares |
+| 2026-10-27 | What TeX Live leaves out is bounded in full. Broken as submitted gets its own 20 % bound, and each shard's left-out documents are checked against the other shards'. When a bound fails, the run does not count and the reference is examined first. | Can only stop a run, never change a share |
+| 2026-10-27 | The README gives each share's worst and best case beside it. | Reporting only |
+| 2026-10-27 | Text that moves no number. For an example that asks for LuaLaTeX only by its documentation tree, the XeLaTeX setting is said to be the measurement's choice; the 2026-10-26 entry had called it the extension's own rule for every request. The canaries' note says that none exercises a font fallback, and why none is needed here. | Moves no number |
+| 2026-10-27 | Rule 4: on another engine, no more TeX errors than the reference. Decided before the first run. A LuaLaTeX request runs on XeTeX and the DVI route on pdfTeX, and rule 2 ignores errors TeX recovers from, so an example whose package does not work on the other engine could count as compiling with its function missing. Both sides now record TeX's error count, and the report gives how many documents ran on another engine and how many of them compile. A document without both counts is not measured. | Can only lower the shares |
+| 2026-10-27 | A failed start or load is tried once more for the document, on a fresh service, before the document is "not measured". | Can turn a "not measured" into a measurement, either way |
+| 2026-10-27 | The tlpdb is fetched in the same three rounds as an archive, and an earlier run's sample is removed before the stage can stop. | Moves no number |
+| 2026-10-27 | Rule 4's loose ends. A document rule 4 cannot judge (an error count missing on one side) now counts in the bound on "not measured", as every other cause does; it had been left out of the count. The reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across lines on one side only. The method says what the shard check can and cannot catch. | None of these can raise a share |
+| 2026-11-24 | To be made, after the first run: rule 1 failed documents for files the preamble scan lists but TeX never loads. With the add-on installed, the scan follows each add-on package's list of files it may load, so it names files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The check is to count only the files TeX reports as not found, with the scan's list given beside it, and the measurement is to be run again. The rules above are unchanged until then. | Can only raise the shares |
 
 ## The arXiv frame (disabled: it waits for arXiv's permission)
 

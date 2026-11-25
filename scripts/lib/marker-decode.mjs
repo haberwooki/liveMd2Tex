@@ -1,8 +1,8 @@
-// The decoded views of a text that the private-marker scan searches besides the text itself (build gate 2,
-// G2R-01): what a file says once its escapes, base64, base32 (build gate 3, G3S-05), hex, percent encoding,
-// character-code lists, UTF-16 and ROT13 are undone. A marker hidden in any of them is then found by the same case-insensitive search and word
-// rules as in plain text. Decoded runs of base64 and hex count only when they read as text (85 % printable ASCII;
-// the markers are ASCII), so random hashes never turn into findings.
+// The decoded views of a text that the private-marker scan searches besides the text itself: what a file says once its
+// escapes, base64, base32, hex, percent encoding, character-code lists, UTF-16 and ROT13 are undone. A marker hidden in
+// any of them is then found by the same case-insensitive search and word rules as in plain text. Decoded runs of base64
+// and hex count only when they read as text (85 % printable ASCII; the markers are ASCII), so random hashes never turn
+// into findings.
 
 const printable = (s) => {
   if (s.length === 0) {

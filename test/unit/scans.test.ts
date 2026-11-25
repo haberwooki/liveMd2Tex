@@ -148,7 +148,7 @@ describe('JavaScript scanner (scripts/lib/js-scan.mjs)', () => {
     );
   });
 
-  it('finds dns, inspector, cluster and undici, and code built from text (build gate 1, G1S-07)', () => {
+  it('finds dns, inspector, cluster and undici, and code built from text', () => {
     const src = [
       'const a = require("node:dns");',
       'const b = require("inspector");',
@@ -201,7 +201,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
   const fork = 'var cp = require("node:child_process");\n';
   const base = (): Map<string, Buffer> => new Map([['extension/dist/fork.js', Buffer.from(fork)]]);
 
-  it('a data package (M6) needs no fork file and may hold no JavaScript at all', () => {
+  it('a data package needs no fork file and may hold no JavaScript at all', () => {
     const data = new Map([['extension/data/manifest.json', Buffer.from('{}')], ['extension/data/texmf/tex/latex/x/x.sty', Buffer.from('% x')]]);
     assert.deepEqual(vsix.scanEntries(data, [], markers, new Map(), { dataOnly: true }).failures, []);
     data.set('extension/data/helper.js', Buffer.from('var a = 1;\n'));
@@ -326,7 +326,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     }
   });
 
-  it('fails a licence text or notice that is not the pinned one, not only a missing one (the licence gate, L2-05)', () => {
+  it('fails a licence text or notice that is not the pinned one, not only a missing one (the licence gate)', () => {
     const real = (rel: string) => readFileSync(path.join(root, rel));
     const entries = new Map<string, Buffer>([
       ['extension/dist/extension.js', Buffer.from('')],
@@ -485,7 +485,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     assert.deepEqual(vsix.dataOnlyTexts(new Map([['extension/LICENSES/texts/AGPL-3.0.txt', Buffer.from('x')]])), []);
   });
 
-  it('fails a package without its licence texts, and a test copy without its core data\'s licence folder (G1S-04)', () => {
+  it('fails a package without its licence texts, and a test copy without its core data\'s licence folder', () => {
     const one = Buffer.from('x');
     const plain = [
       'extension/dist/extension.js',
@@ -498,8 +498,8 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     entries.delete('extension/dist/licenses/LGPL-3.0.txt');
     assert.deepEqual(vsix.missingNotices(entries), ['extension/dist/licenses/LGPL-3.0.txt: licence file missing from the package']);
     entries.set('extension/dist/licenses/LGPL-3.0.txt', one);
-    // The engine: the notice of every part linked into it (engine/engine-notices.json; the licence gate, L-01 and
-    // M2), ICU's and MiniLZ4's among them. MakeIndex is not in the engine, so its notice is not required (the data
+    // The engine: the notice of every part linked into it (engine/engine-notices.json; the licence gate),
+    // ICU's and MiniLZ4's among them. MakeIndex is not in the engine, so its notice is not required (the data
     // packages ship it for the makeindex package's styles).
     entries.set('extension/dist/engine/engine.wasm', one);
     const engineNotices = vsix.engineNoticeFiles();
@@ -558,7 +558,7 @@ describe('private-marker scan (scripts/marker-scan.mjs)', () => {
     rules = scan.loadAllowRules(root);
   });
 
-  it('holds no marker list of its own, and fails closed when no source gives one (build gate 2, G2S-01)', () => {
+  it('holds no marker list of its own, and fails closed when no source gives one', () => {
     const empty = path.join(tempFolder('livemd2tex-nomarkers-'), 'repo');
     assert.throws(() => scan.loadMarkers(empty, {}), /No private markers/);
     // The CI secret alone is enough.
@@ -587,7 +587,7 @@ describe('private-marker scan (scripts/marker-scan.mjs)', () => {
     assert.deepEqual(scan.scanEncoded('nothing to see', 'f.txt', values), []);
   });
 
-  it('finds a made-up marker in each of twenty-two encodings (build gate 2, G2R-01; base32, G3S-05)', () => {
+  it('finds a made-up marker in each of twenty-two encodings (base32 among them)', () => {
     const values = FAKE_MARKERS.filter((m) => m.id === 'surname');
     const word = fake('surname'); // a made-up name, written in title case as names are
     const lowerWord = word.toLowerCase();

@@ -2,7 +2,7 @@
   "name": "livemd2tex",
   "displayName": "liveMd2Tex",
   "description": "A live PDF preview of LaTeX and Markdown, typeset by TeX engines inside the extension: no TeX installation, no download after install, no network, no telemetry.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "haberwooki",
   "author": "the liveMd2Tex authors",
   "license": "GPL-3.0-or-later",
@@ -13,7 +13,7 @@
   "private": true,
   "preview": true,
   "engines": {
-    "vscode": "^1.105.0"
+    "vscode": "^1.123.0"
   },
   "categories": [
     "Other"
@@ -89,6 +89,11 @@
       {
         "command": "livemd2tex.reportMissingPackage",
         "title": "Report a missing package",
+        "category": "liveMd2Tex"
+      },
+      {
+        "command": "livemd2tex.showLicences",
+        "title": "Show licences",
         "category": "liveMd2Tex"
       },
       {
@@ -261,6 +266,21 @@
           "maximum": 10000,
           "description": "How long a pause in typing starts a compile, in milliseconds."
         },
+        "livemd2tex.nextPassEarly": {
+          "type": "string",
+          "enum": [
+            "off",
+            "pdflatex",
+            "all"
+          ],
+          "enumDescriptions": [
+            "Do not start the next pass early.",
+            "Start it early for documents that compile with pdfLaTeX (Markdown ones too).",
+            "Start it early for every document, whether it compiles with pdfLaTeX or XeLaTeX."
+          ],
+          "default": "pdflatex",
+          "markdownDescription": "Experimental. On by default for documents that compile with pdfLaTeX; set it to `off` to turn it off. After each preview in live mode, a second copy of the engine starts the next quick pass at once and runs the preamble, then waits. When you stop typing, it reads your new text from `\\begin{document}` on, so the preview can come sooner. It holds that copy's memory and a copy of the project's files while you edit in live mode, until the engine stops after its idle time (`livemd2tex.engineIdleMinutes`); a copy no compile has used for 5 minutes ends by itself. The preview's date and time (`\\today`, the PDF's dates) can be up to 5 minutes old. An edit of the preamble, a file added, removed or renamed in the folder, a save or another document makes it start over. It never runs in Restricted Mode or in \"On save\" mode."
+        },
         "livemd2tex.engine": {
           "type": "string",
           "enum": [
@@ -279,6 +299,11 @@
           "type": "boolean",
           "default": true,
           "description": "Open the PDF preview beside the editor when a document compiles."
+        },
+        "livemd2tex.preambleFormat": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Make the preview of a pdfLaTeX document faster while you type, by saving its preamble (everything before `\\begin{document}`) as a TeX format that later previews start from. The format is kept in memory only, at most 64 MB in all. Before a new format is used, a check runs in the background: a preview made with it must give the same PDF, byte for byte, as one made without it. A time of day that the preamble stores, or a random number seeded from it, then comes from when the format was made, earlier the same day. It is never used for XeLaTeX, for a save or a first compile, in \"On save\" mode, or in Restricted Mode. It does nothing for a document while `livemd2tex.nextPassEarly` covers it (set to `pdflatex` or `all`). Off by default while it is being tested."
         },
         "livemd2tex.engineIdleMinutes": {
           "type": "number",
@@ -433,7 +458,7 @@
     "@eslint/js": "10.0.1",
     "@types/mocha": "10.0.10",
     "@types/node": "22.20.4",
-    "@types/vscode": "1.105.0",
+    "@types/vscode": "1.120.0",
     "@vscode/test-cli": "0.0.15",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.0.0",

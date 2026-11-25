@@ -1,4 +1,4 @@
-// TeX Live's package database, texlive.tlpdb (B1; docs/DESIGN.md#engine-and-data): which packages exist, their run
+// TeX Live's package database, texlive.tlpdb (docs/DESIGN.md#engine-and-data): which packages exist, their run
 // files, their dependencies, their install actions (maps, hyphenation patterns, formats), their licences, and the
 // SHA-512 of each package archive. The bundle builder reads one pinned tlpdb and checks every archive it fetches
 // against the SHA-512 listed here, so one pin covers the whole snapshot.
@@ -12,7 +12,8 @@
  *   ctan: string, shortdesc: string, relocated: boolean, docfiles: string[], docContainerChecksum: string,
  *   docContainerSize: number, srcContainerChecksum: string, srcContainerSize: number, topics: string[] }} TlPackage
  * docfiles and the doc and source archives' SHA-512 serve the data packages' licence files (scripts/lib/licence-texts.mjs);
- * docfiles, the doc archives and the Catalogue topics also serve M5's frame without arXiv (scripts/lib/coverage.mjs).
+ * docfiles, the doc archives and the Catalogue topics also serve the coverage frame without arXiv
+ * (scripts/lib/coverage.mjs).
  */
 
 /** Parses texlive.tlpdb text into packages by name. */
@@ -245,7 +246,7 @@ export function installActions(db, names) {
 
 /**
  * The licences a free data set may carry (the Catalogue's names), by prefix. gfl and gfsl are the GUST Font
- * License and the GUST Font Source License (Latin Modern, TeX Gyre); build gate B1, GB1E-01. 0bsd is the
+ * License and the GUST Font Source License (Latin Modern, TeX Gyre). 0bsd is the
  * zero-clause BSD licence (added 2026-10-22, with the publisher classes).
  */
 const FREE = [/^lppl/, /^gfl$/, /^gfsl$/, /^gpl/, /^lgpl/, /^agpl/, /^fdl/, /^ofl/, /^apache/, /^bsd/, /^0bsd$/, /^mit$/, /^pd$/, /^cc0$/, /^cc-by(-sa)?(-\d)?/, /^knuth$/, /^artistic/, /^other-free$/, /^eupl/, /^isc$/, /^x11$/, /^zlib$/];

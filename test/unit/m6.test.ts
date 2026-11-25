@@ -1,5 +1,5 @@
-// M6, package help, without the engine (docs/DESIGN.md#architecture, #engine-and-data): the preamble scan's reading of a document,
-// its resolution through the data sets' package indexes, the plain messages, the data-set checks, and the
+// Package help, without the engine (docs/DESIGN.md#architecture, #engine-and-data): the preamble scan's reading of a
+// document, its resolution through the data sets' package indexes, the plain messages, the data-set checks, and the
 // preparation of picked package files (ZIP, .dtx with .ins, single files).
 
 import * as assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ const index = (packages: Record<string, { files: string[]; requires?: string[]; 
   return out;
 };
 
-describe('M6: the preamble scan reads the document', () => {
+describe('the preamble scan reads the document', () => {
   it('finds every kind of request, with options and lists, in the preamble only (inputs anywhere)', () => {
     const text = [
       '\\documentclass[11pt,twocolumn]{revtex4-2}',
@@ -66,7 +66,7 @@ describe('M6: the preamble scan reads the document', () => {
   });
 });
 
-describe('M6: the preamble scan resolves through the data sets', () => {
+describe('the preamble scan resolves through the data sets', () => {
   const core = index({ amsmath: { files: ['amsmath.sty'] }, xcolor: { files: ['xcolor.sty'] }, base: { files: ['article.cls'] } });
   const extra = index({ fancy: { files: ['fancy.sty', 'fancy.cfg'], requires: ['xcolor.sty', 'gone.sty'] } });
   const input = (over: Partial<ScanInput> = {}): ScanInput => ({
@@ -103,7 +103,7 @@ describe('M6: the preamble scan resolves through the data sets', () => {
     assert.match(missingMessage(r.missing[0]), /^"gone\.sty", which fancy loads, is not inside the installed packages/);
   });
 
-  it('a package only in a set that is not installed: its dependency that no set has is named now (G2S-04)', () => {
+  it('a package only in a set that is not installed: its dependency that no set has is named now', () => {
     const elsewhere = [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', files: { 'fancy.sty': 'fancy', 'fancy.cfg': 'fancy' }, requires: { fancy: ['xcolor.sty', 'gone.sty', 'fancy.cfg'] } }];
     const r = scanPackages(reqs('\\documentclass{article}\n\\usepackage{fancy}\n\\begin{document}\\end{document}'), input({ elsewhere }));
     assert.deepEqual(
@@ -115,7 +115,7 @@ describe('M6: the preamble scan resolves through the data sets', () => {
     );
   });
 
-  it('a \\bibliographystyle in the body counts too (G2E-04)', () => {
+  it('a \\bibliographystyle in the body counts too', () => {
     const r = scanPackages(reqs('\\documentclass{article}\n\\begin{document}\nText.\n\\bibliographystyle{elsarticle-num}\n\\bibliography{refs}\n\\end{document}'), input());
     assert.deepEqual(r.missing.map((m) => [m.file, m.via && 'line' in m.via ? m.via.line : 0]), [['elsarticle-num.bst', 4]]);
   });
@@ -148,7 +148,7 @@ describe('M6: the preamble scan resolves through the data sets', () => {
   });
 });
 
-describe('M6: data sets must fit the engine', () => {
+describe('data sets must fit the engine', () => {
   const expected = { texLive: 2026, abi: 'abc' };
   it('accepts a matching set and refuses another year, another engine build or another format, in plain words', () => {
     assert.deepEqual(checkDataManifest({ format: 1, texLive: 2026, abi: 'abc' }, expected, 'Extra Packages add-on'), { ok: true });
@@ -158,12 +158,12 @@ describe('M6: data sets must fit the engine', () => {
     assert.ok(!abi.ok && /different engine build/.test(abi.message));
     const format = checkDataManifest({ format: 9 }, expected, 'Extra Packages add-on');
     assert.ok(!format.ok && /cannot read/.test(format.message));
-    // Two missing engine builds are not a match (build gate 2, G2S-05).
+    // Two missing engine builds are not a match.
     assert.equal(checkDataManifest({ format: 1, texLive: 2026 }, { texLive: 2026, abi: undefined as unknown as string }, 'Extra Packages add-on').ok, false);
     assert.equal(checkDataManifest({ format: 1, texLive: 2026, abi: '' }, { texLive: 2026, abi: '' }, 'Extra Packages add-on').ok, false);
   });
 
-  it('B1: refuses an add-on from another TeX Live snapshot than the core (their font maps go together; GB1E-06)', () => {
+  it('refuses an add-on from another TeX Live snapshot than the core (their font maps go together)', () => {
     const b1 = { ...expected, snapshot: '2026/10/15' };
     assert.deepEqual(checkDataManifest({ format: 1, texLive: 2026, abi: 'abc', snapshot: '2026/10/15' }, b1, 'Extra Packages add-on'), { ok: true });
     for (const other of [{ snapshot: '2026/11/01' }, {}]) {
@@ -174,7 +174,7 @@ describe('M6: data sets must fit the engine', () => {
     assert.equal(checkDataManifest({ format: 1, texLive: 2026, abi: 'abc', snapshot: '2026/10/15' }, expected, 'Extra Packages add-on').ok, true);
   });
 
-  it('B1: a font the add-on holds brings the add-on: a Type 1 file pdfTeX cannot open, a font XeTeX cannot find by name', () => {
+  it('a font the add-on holds brings the add-on: a Type 1 file pdfTeX cannot open, a font XeTeX cannot find by name', () => {
     const index = (files: Record<string, string>) => ({ format: 1, packages: {}, files }) as unknown as PackageIndex;
     const fonts = { set: { id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', index: index({ 'pbkl8r.pfb': 'bookman', 'FiraSans-Regular.otf': 'fira' }) }, image: { id: 'livemd2tex-extra-data' } };
     const macros = { set: { id: 'other-data', label: 'other', index: index({ 'foo.sty': 'foo' }) }, image: { id: 'other-data' } };
@@ -191,7 +191,7 @@ describe('M6: data sets must fit the engine', () => {
   });
 });
 
-describe('M6: "Add a package from a file" prepares the files', () => {
+describe('"Add a package from a file" prepares the files', () => {
   it('places files by kind', () => {
     assert.equal(texmfPathFor('foo', 'foo.sty'), 'tex/latex/foo/foo.sty');
     assert.equal(texmfPathFor('foo', 'foo.bst'), 'bibtex/bst/foo/foo.bst');
@@ -232,7 +232,7 @@ describe('M6: "Add a package from a file" prepares the files', () => {
   });
 });
 
-describe('M6: the package index is the same in the extension and in the build scripts', () => {
+describe('the package index is the same in the extension and in the build scripts', () => {
   it('loadsOf and buildPackageIndex give the same results in TypeScript and in scripts/lib/package-index.mjs', async () => {
     const mjs = await importScript<{
       loadsOf(t: string): string[];
@@ -256,7 +256,7 @@ describe('M6: the package index is the same in the extension and in the build sc
   });
 });
 
-describe('M6: an add-on shares no file name with the core', () => {
+describe('an add-on shares no file name with the core', () => {
   it("names the files an add-on's index shares with the core's, which the extension and the builder refuse", () => {
     const index = (files: Record<string, string>) => ({ format: 1, packages: {}, files });
     assert.deepEqual(filesBothHold(index({ 'article.cls': 'base', 't1.cmap': 'cmap' }), index({ 'memoir.cls': 'memoir', 't1.cmap': 'mmap' })), ['t1.cmap']);

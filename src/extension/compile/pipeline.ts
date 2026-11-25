@@ -3,7 +3,7 @@
 // Markdown file compiles the same way: its generated LaTeX is the root document (an in-memory file named after
 // the Markdown file), and the diagnostics on that generated file go back to Markdown lines by the line map.
 
-import { imageKey, type CompileJob, type CompileResult, type DataImageRef, type ProjectFile } from '../../shared/engineJobs';
+import { carriedState, imageKey, type CompileJob, type CompileResult, type DataImageRef, type EngineName, type ProjectFile } from '../../shared/engineJobs';
 import { latexToMarkdownLine } from '../../converter/markdownToLatex';
 import { parseBlg, parseTexLog, type TexDiagnostic } from '../diagnostics/logParser';
 import { collectProject, collectReferenced, fingerprint, type CollectLimits, type ProjectFs } from '../project/collect';
@@ -34,7 +34,7 @@ export interface MarkdownOrigin {
   source: string;
   /** The converter's line map: lineMap[i] is the Markdown line of generated line i + 1. */
   lineMap: number[];
-  /** For SyncTeX (M2-A): where the body starts, the generated text, and a preset appendix's own line map. */
+  /** For SyncTeX: where the body starts, the generated text, and a preset appendix's own line map. */
   bodyStartLine?: number;
   latex?: string;
   appendix?: { file: string; map: number[] };
@@ -43,7 +43,7 @@ export interface MarkdownOrigin {
 /**
  * Where packages come from (docs/DESIGN.md#store-and-packaging, #engine-and-data): the core data set's index, the installed sets beyond
  * it, and the sets that are known but not installed. A data extension (the Extra Packages add-on) comes as an
- * image the engine host mounts whole (build gate 2, G2E-02); the user's package folder is a small tree whose
+ * image the engine host mounts whole; the user's package folder is a small tree whose
  * files are copied into the compile (and cross in its change sets).
  */
 export interface PackageContext {
@@ -69,6 +69,55 @@ export interface PreparedCompile {
 
 let nextJobId = 1;
 
+/** The setting livemd2tex.nextPassEarly: start the next quick pass early for no document, pdfLaTeX ones, or all. */
+export type NextPassSetting = 'off' | 'pdflatex' | 'all';
+
+/** What decides whether a compile asks the engine host to prepare the next quick pass (prepareNextFor). */
+export interface NextPassContext {
+  trusted: boolean;
+  compileOn: 'pause' | 'save';
+  /** The setting livemd2tex.nextPassEarly. */
+  setting: NextPassSetting;
+  /** The setting livemd2tex.preambleFormat (docs/DESIGN.md, "The preamble format"); off when absent. */
+  preambleFormat?: boolean;
+}
+
+/**
+ * The job field that lets the engine host prepare the document's next quick pass (CompileJob.prepareNext,
+ * docs/DESIGN.md#live-behaviour): only in a trusted workspace (never in Restricted Mode, not even for a compile the
+ * user allowed there by command), only in live mode (never "On save"), only for a quick pass (never a first compile,
+ * a save, a rerun or a command), and each part only when its setting covers the document's engine: "early" by
+ * livemd2tex.nextPassEarly, "preamble" for pdfLaTeX with livemd2tex.preambleFormat. The engine host starts an early
+ * run after no other job, and makes or uses a preamble format for no other job.
+ */
+export function prepareNextFor(o: NextPassContext & { pass: 'quick' | 'full'; engine: EngineName }): CompileJob['prepareNext'] {
+  if (!o.trusted || o.compileOn !== 'pause' || o.pass !== 'quick') {
+    return undefined;
+  }
+  const early = o.setting === 'all' || (o.setting === 'pdflatex' && o.engine === 'pdflatex');
+  const preamble = o.preambleFormat === true && o.engine === 'pdflatex';
+  return early || preamble ? { ...(early ? { early: true } : {}), ...(preamble ? { preamble: true } : {}) } : undefined;
+}
+
+/**
+ * The runner's context for prepareNextFor (runner.ts calls it with VS Code's workspace trust and its settings): the
+ * trust is the workspace's own, never a compile's (a compile the user allowed in Restricted Mode stays untrusted).
+ */
+export function nextPassContext(trusted: boolean, setting: <T>(key: string, fallback: T) => T): NextPassContext {
+  return {
+    trusted,
+    compileOn: setting<'pause' | 'save'>('compileOn', 'pause'),
+    setting: setting<NextPassSetting>('nextPassEarly', 'pdflatex'),
+    preambleFormat: setting<boolean>('preambleFormat', false),
+  };
+}
+
+/** The job's prepareNext field, when the context asks for any part. */
+function nextPassField(context: NextPassContext | undefined, quick: boolean, engine: EngineName): Pick<CompileJob, 'prepareNext'> {
+  const field = context ? prepareNextFor({ ...context, pass: quick ? 'quick' : 'full', engine }) : undefined;
+  return field ? { prepareNext: field } : {};
+}
+
 export async function prepareCompile(options: {
   fs: ProjectFs;
   mainRel: string;
@@ -86,8 +135,10 @@ export async function prepareCompile(options: {
   limits?: CollectLimits;
   /** The data sets for the preamble scan; without them nothing is scanned. */
   packages?: PackageContext;
-  /** Data images to mount even when the scan needs none of their packages (an earlier "not found"; G2E-02). */
+  /** Data images to mount even when the scan needs none of their packages (an earlier "not found"). */
   mountSets?: ReadonlySet<string>;
+  /** What the engine host may prepare for the next quick pass (prepareNextFor); without it the job never asks. */
+  nextPass?: NextPassContext;
 }): Promise<PreparedCompile> {
   if (!insideProject(options.mainRel)) {
     throw new Error(`${options.mainRel} is not inside the project folder.`);
@@ -154,6 +205,7 @@ export async function prepareCompile(options: {
     synctex: true,
     state: previous?.aux,
     bibChanged,
+    ...nextPassField(options.nextPass, quick, engine.engine),
   };
   const prepared: PreparedCompile = { job, engine, bibFingerprints, collectMs, bytes: project.bytes, truncated: project.truncated, confinement };
   if (options.packages) {
@@ -218,7 +270,7 @@ async function scanAndMount(prepared: PreparedCompile, packages: PackageContext,
   if (images.length > 0) {
     job.dataImages = images;
   }
-  // Every image installed now: the engine host forgets the others (a removed or updated add-on; G2E-R1).
+  // Every image installed now: the engine host forgets the others (a removed or updated add-on).
   job.knownImages = packages.installed.flatMap((i) => ('image' in i ? [imageKey(i.image)] : []));
   prepared.packageScan = scan;
   prepared.packages = packages;
@@ -240,7 +292,7 @@ const MISSING_FONT_NAME = /The font "([^"]+)" cannot be\s+found/;
 
 /**
  * The installed data images that hold a file this compile's log reports as not found, and that the compile did
- * not mount: a package loaded one of their files indirectly, or a font's Type 1 file is there (G2E-02). A font
+ * not mount: a package loaded one of their files indirectly, or a font's Type 1 file is there. A font
  * that fontspec cannot find by name names no file, so every installed image with OpenType or TrueType fonts that
  * is not mounted yet is offered. The next compile mounts them.
  */
@@ -310,7 +362,8 @@ export async function prepareMarkdownCompile(options: {
   limits?: CollectLimits;
   packages?: PackageContext;
   mountSets?: ReadonlySet<string>;
-  /** For SyncTeX (M2-A), carried in the result's markdown origin. */
+  nextPass?: NextPassContext;
+  /** For SyncTeX, carried in the result's markdown origin. */
   bodyStartLine?: number;
   appendix?: { file: string; map: number[] };
 }): Promise<PreparedCompile> {
@@ -327,6 +380,7 @@ export async function prepareMarkdownCompile(options: {
     limits: options.limits,
     packages: options.packages,
     mountSets: options.mountSets,
+    nextPass: options.nextPass,
   });
   return {
     ...prepared,
@@ -346,13 +400,15 @@ export function diagnosticsFor(result: CompileResult, prepared: PreparedCompile)
 }
 
 function texAndBibDiagnostics(result: CompileResult, prepared: PreparedCompile): TexDiagnostic[] {
-  const tex = parseTexLog(result.log, prepared.job.main);
+  // A quick pass on a stored preamble format logs only the body: the preamble's own problems come from the
+  // log of the run that made the format, kept with it, and go first, as in a normal pass's log.
+  const tex = [...(result.preamble ? parseTexLog(result.preamble.log, prepared.job.main) : []), ...parseTexLog(result.log, prepared.job.main)];
   const bibs = prepared.job.files
     .filter((f) => /\.bib$/i.test(f.path))
     .map((f) => ({ path: f.path, text: new TextDecoder().decode(f.data) }));
   const bib = result.blg && result.bibtexRan ? parseBlg(result.blg, bibs, prepared.job.main) : [];
-  // Damaged TeX data (B1, t1c): the plain message alone, and none of pdfTeX's "cannot open" errors for the fonts
-  // concerned, whose help would say the core lacks a font it has (t1c gate, S-3).
+  // Damaged TeX data (t1c): the plain message alone, and none of pdfTeX's "cannot open" errors for the fonts
+  // concerned, whose help would say the core lacks a font it has.
   const damaged = damagedNames(result);
   const shown = tex.filter((d) => {
     const m = /\(file ([^)\s]+)\): cannot open Type 1 font file/.exec(d.message);
@@ -366,9 +422,18 @@ function texAndBibDiagnostics(result: CompileResult, prepared: PreparedCompile):
   return [...prepared.confinement, ...scan, ...shown.map((d) => withPackageHint(d, prepared)), ...bib];
 }
 
+/**
+ * The project files a compile read, for the watched files: its own -recorder list and, for a quick pass on a stored
+ * preamble format, the files that format's preamble read, which this pass did not open.
+ */
+export function mergedReadFiles(result: CompileResult): string[] {
+  return result.preamble ? [...new Set([...(result.readFiles ?? []), ...result.preamble.readFiles])].sort() : (result.readFiles ?? []);
+}
+
 export function nextState(result: CompileResult, prepared: PreparedCompile): DocumentState {
   return {
-    aux: result.state,
+    // The one rule for the carried state files, which the engine host's early run predicts too (engineJobs.ts).
+    aux: carriedState(prepared.job.state, result),
     bibFingerprints: prepared.bibFingerprints,
     bibtexPending: !result.bibtexRan && (result.bibtexNeeded === true || prepared.job.bibChanged === true),
   };

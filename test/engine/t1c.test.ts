@@ -1,4 +1,4 @@
-// t1c on the real engine (B1: the core's Type 1 fonts are stored packed; docs/DESIGN.md#engine-and-data): a data
+// t1c on the real engine (the core's Type 1 fonts are stored packed; docs/DESIGN.md#engine-and-data): a data
 // image whose index names a packed font. The engine host unpacks it when TeX reads it, so the PDF is the same as
 // with the font stored as it is, and TeX's partial reads give the original's bytes; a packed font that does not
 // unpack to its original's SHA-256 gives no PDF and a plain message, never other bytes, and so does an index whose
@@ -27,7 +27,7 @@ const stable = (pdf: Uint8Array) =>
     .replace(/\/(CreationDate|ModDate) \([^)]*\)/g, '')
     .replace(/\/ID \[<[0-9A-Fa-f]+> <[0-9A-Fa-f]+>\]/g, '');
 
-describe('B1: t1c, packed Type 1 fonts on the engine', function () {
+describe('t1c, packed Type 1 fonts on the engine', function () {
   this.timeout(600000);
   let tmp = '';
   let core: Awaited<ReturnType<typeof readCoreData>>;
@@ -126,7 +126,7 @@ describe('B1: t1c, packed Type 1 fonts on the engine', function () {
     assert.deepEqual(r.damaged, [`/texmf-extra/${FONT}`]);
   });
 
-  it("an index whose packed list is not the manifest's: the image is refused with the plain message (t1c gate, S-1)", async () => {
+  it("an index whose packed list is not the manifest's: the image is refused with the plain message", async () => {
     const { t1cPack } = await importScript<{ t1cPack(b: Uint8Array): Uint8Array | null }>('scripts/lib/t1c.mjs');
     await fontExtension('mismatch', t1cPack(pfb) ?? new Uint8Array(), createHash('sha256').update(pfb).digest('hex'), false);
     const r = await compileWith('mismatch');
@@ -135,7 +135,7 @@ describe('B1: t1c, packed Type 1 fonts on the engine', function () {
     assert.deepEqual(r.damaged, [`/${FONT}`]);
   });
 
-  it("TeX's partial reads of a packed font give the original's bytes: inside the eexec section, and past the end (t1c gate, S-4)", async () => {
+  it("TeX's partial reads of a packed font give the original's bytes: inside the eexec section, and past the end", async () => {
     const { t1cPack } = await importScript<{ t1cPack(b: Uint8Array): Uint8Array | null }>('scripts/lib/t1c.mjs');
     await fontExtension('dump', t1cPack(pfb) ?? new Uint8Array(), createHash('sha256').update(pfb).digest('hex'));
     const eexec = 6 + pfb.readUInt32LE(2) + 6;

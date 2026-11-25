@@ -14,12 +14,12 @@
 import * as acorn from 'acorn';
 
 /**
- * docs/DESIGN.md#rules's modules, plus http2, and (build gate 1, G1S-07) dns (queries go to the network),
+ * docs/DESIGN.md#rules's modules, plus http2, and dns (queries go to the network),
  * inspector (opens a listening port), cluster (starts processes) and undici (an HTTP client).
  */
 export const WATCHED_MODULES = ['child_process', 'ws', 'net', 'tls', 'http', 'https', 'dgram', 'http2', 'dns', 'inspector', 'cluster', 'undici'];
 /**
- * Code that runs text as code or reaches below the module rules (G1S-07): eval, new Function (or Function(...)),
+ * Code that runs text as code or reaches below the module rules: eval, new Function (or Function(...)),
  * process.binding and process._linkedBinding, and a Worker made from source text ({ eval: true }). Kind 'code'.
  */
 export const WATCHED_CODE = ['eval', 'Function', 'process.binding', 'process._linkedBinding', 'Worker eval'];

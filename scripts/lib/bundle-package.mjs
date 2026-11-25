@@ -1,13 +1,14 @@
-// Packages a data set built by B1 (scripts/build-bundle.mjs) as a data-only VS Code extension (docs/DESIGN.md#store-and-packaging):
-// package.json with no code, README.md, LICENSE.txt, LICENSES/ (the licence texts its packages require, with
-// LICENSES/INDEX; scripts/lib/licence-texts.mjs writes them), and data/ (manifest.json, the image and its index, and
-// licences.json, each package's Catalogue licence and CTAN path, and for a package under the GPL, LGPL or AGPL its
-// archives in the pinned snapshot). The TeX files come from TeX Live, each under its own licence (LPPL 1.3c clause 3:
-// a Compiled Work from complete, unmodified packages, with a pointer to the sources: the pinned snapshot, which keeps
-// the version shipped, and CTAN; the licence gate, M6). Every file TeX reads is the unmodified file. In a set whose image packs its Type 1 fonts (core-data:
-// t1c, docs/DESIGN.md#engine-and-data), those fonts are stored decrypted and restored to the original bytes, checked
-// against each original's SHA-256, before TeX reads them; README.md and LICENSE.txt say so, and LICENSE.txt quotes
-// the LPPL 1.3c's clause 9 on alternative formats and names the packages whose fonts are stored as they are.
+// Packages a data set built by the bundle builder (scripts/build-bundle.mjs) as a data-only VS Code extension
+// (docs/DESIGN.md#store-and-packaging): package.json with no code, README.md, LICENSE.txt, LICENSES/ (the licence texts
+// its packages require, with LICENSES/INDEX; scripts/lib/licence-texts.mjs writes them), and data/ (manifest.json, the
+// image and its index, and licences.json, each package's Catalogue licence and CTAN path, and for a package under the
+// GPL, LGPL or AGPL its archives in the pinned snapshot). The TeX files come from TeX Live, each under its own licence
+// (LPPL 1.3c clause 3: a Compiled Work from complete, unmodified packages, with a pointer to the sources: the pinned
+// snapshot, which keeps the version shipped, and CTAN). Every file TeX reads is the unmodified file. In a set whose
+// image packs its Type 1 fonts (core-data: t1c, docs/DESIGN.md#engine-and-data), those fonts are stored decrypted and
+// restored to the original bytes, checked against each original's SHA-256, before TeX reads them; README.md and
+// LICENSE.txt say so, and LICENSE.txt quotes the LPPL 1.3c's clause 9 on alternative formats and names the packages
+// whose fonts are stored as they are.
 
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -188,7 +189,7 @@ export async function packageDataSet(root, dir, set, version, vsixPath, fonts = 
     version: semver,
     publisher: identity.publisher,
     license: 'SEE LICENSE IN LICENSE.txt',
-    engines: { vscode: identity.engines?.vscode ?? '^1.105.0' },
+    engines: { vscode: identity.engines?.vscode ?? '^1.123.0' },
     categories: ['Other'],
     extensionKind: ['ui', 'workspace'],
     repository: identity.repository,

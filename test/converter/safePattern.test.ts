@@ -1,5 +1,5 @@
 // A preset's patterns are untrusted (docs/DESIGN.md#presets). They are matched by src/converter/preset/safePattern.ts
-// (a restricted language, matched in linear time), never by RegExp. These tests would have caught the finding: a
+// (a restricted language, matched in linear time), never by RegExp. These tests would have caught the problem: a
 // pattern with catastrophic backtracking given to RegExp freezes the process; here it finishes at once.
 
 import * as assert from 'node:assert/strict';

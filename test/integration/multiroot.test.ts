@@ -1,8 +1,8 @@
-// M2-B in VS Code: two root documents in one folder (test/corpus/multiroot, in the test workspace). Each is its
+// In VS Code: two root documents in one folder (test/corpus/multiroot, in the test workspace). Each is its
 // own document; "% !TEX root" is honoured; the preview follows the active editor; a change on disk to the
 // shared refs.bib recompiles only the previewed document, and the other says its preview is out of date until it
-// is shown again (build gate 3, G3E-03); a preview the user put in the source's own group stays behind the source
-// when the user comes back to it (G3E-01).
+// is shown again; a preview the user put in the source's own group stays behind the source
+// when the user comes back to it.
 
 import * as assert from 'node:assert/strict';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { activateExtension, engineStubArgs } from './support';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe('M2-B: several root documents in one folder', function () {
+describe('several root documents in one folder', function () {
   this.timeout(240000);
   let api: TestApi;
   let folder = '';
@@ -70,7 +70,7 @@ describe('M2-B: several root documents in one folder', function () {
     const seen: CompileRecord[] = [];
     const before = api.compileRecords().length;
     const next = api.nextCompile(file('notes.tex').fsPath);
-    appendFileSync(file('refs.bib').fsPath, '\n% Changed by the M2-B test.\n');
+    appendFileSync(file('refs.bib').fsPath, '\n% Changed by the multi-root test.\n');
     await Promise.race([next, sleep(60000)]);
     await sleep(4000); // time for a second, wrong compile to show up
     seen.push(...api.compileRecords().slice(before));
@@ -79,7 +79,7 @@ describe('M2-B: several root documents in one folder', function () {
     assert.ok(!roots.has(file('paper.tex').fsPath.toLowerCase()), 'the document that is not previewed compiled too');
   });
 
-  it('the document left out of that compile says its preview is out of date, and catches up when it is shown (G3E-03)', async () => {
+  it('the document left out of that compile says its preview is out of date, and catches up when it is shown', async () => {
     const paper = file('paper.tex');
     // Other previews in this window can have the same title (the corpus has another paper.tex): ask by document.
     const title = () => api.previewState(paper.fsPath)?.title;
@@ -91,7 +91,7 @@ describe('M2-B: several root documents in one folder', function () {
     assert.ok(!title()?.endsWith('(out of date)'), `the preview still says it is out of date (${title()})`);
   });
 
-  it("a preview the user put in the source's group stays behind the source when the source's tab is clicked (G3E-01)", async () => {
+  it("a preview the user put in the source's group stays behind the source when the source's tab is clicked", async () => {
     const paper = file('paper.tex');
     const state = () => api.previewState(paper.fsPath);
     const focusGroup = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'];

@@ -1,6 +1,6 @@
-// Build gate 1, G1S-03 and the config part of G1E-04: the files a folder config or a preset names are read only
+// The files a folder config or a preset names are read only
 // from inside the project folder, links included (src/extension/markdown/confinePaths.ts). These tests would have
-// caught the finding: "..", absolute, drive, UNC and "~" paths, URIs, and a link (a junction on Windows, a
+// caught the problem: "..", absolute, drive, UNC and "~" paths, URIs, and a link (a junction on Windows, a
 // symbolic link elsewhere) that leads out of the folder.
 
 import * as assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { confinedRelative, realPathStaysInside } from '../../src/extension/markdown/confinePaths';
 
-describe('build gate 1 (G1S-03, G1E-04): config and preset paths stay in the project folder', () => {
+describe('config and preset paths stay in the project folder', () => {
   it('accepts paths inside the project folder, from the folder that names them', () => {
     assert.equal(confinedRelative('', 'presets/lab/preset.json'), 'presets/lab/preset.json');
     assert.equal(confinedRelative('notes', 'appendix.md'), 'notes/appendix.md');

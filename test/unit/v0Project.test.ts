@@ -131,7 +131,7 @@ describe('confinement: what the project model refuses to read', () => {
     );
   });
 
-  it('follows \\graphicspath, paths in \\usepackage, \\documentclass and \\bibliographystyle, and \\VerbatimInput (G1S-11)', () => {
+  it('follows \\graphicspath, paths in \\usepackage, \\documentclass and \\bibliographystyle, and \\VerbatimInput', () => {
     const text = [
       '\\documentclass{../templates/lab}',
       '\\usepackage{amsmath,../sty/notation}',

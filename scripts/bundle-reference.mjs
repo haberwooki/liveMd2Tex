@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// B1's reference comparison (docs/DESIGN.md#engine-and-data, #testing), on CI only. It compiles the public corpus that
-// test/engine/bundleCorpus.test.ts materialized into the bundle's folder with a TeX Live installed on the runner (the
-// one place a TeX Live is installed, as the reference), counts each PDF's pages, and compares them with the bundle's
-// counts (corpus-bundle.json). It writes corpus-reference.json and exits 1 when a count differs. It never runs on a
-// development machine: it starts TeX Live's programs.
+// The reference comparison of the bundle (docs/DESIGN.md#engine-and-data, #testing), on CI only. It compiles the public
+// corpus that test/engine/bundleCorpus.test.ts materialized into the bundle's folder with a TeX Live installed on the
+// runner (the one place a TeX Live is installed, as the reference), counts each PDF's pages, and compares them with the
+// bundle's counts (corpus-bundle.json). It writes corpus-reference.json and exits 1 when a count differs. It never runs
+// on a development machine: it starts TeX Live's programs.
 //
-// The reference holds what the bundle draws from, not all of TeX Live (build gate B1, GB1E-07): install-tl gets a
+// The reference holds what the bundle draws from, not all of TeX Live: install-tl gets a
 // scheme-custom profile with the collections engine/bundle-sets.json names (and collection-xetex, for xelatex),
 // installed under one folder without root; then tlmgr adds every package of the build's selection.json. Both are
 // TeX Live's own Perl programs and run in the bundle workflow's reference job only, after the data packages are

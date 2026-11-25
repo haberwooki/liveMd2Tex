@@ -1,7 +1,8 @@
-// G0's acceptance check: the public corpus, compiled through the extension's route with the core data and the Extra
-// Packages add-on installed, gives the same page counts and the same missing-package lists on every runner as on the
-// development machine's copy of the same two images (same SHA-256 each). P7-core-only adds the user who has the core
-// data and no add-on: biblatex is in the add-on, so the compile reports biblatex.sty missing and makes no PDF.
+// The acceptance check for the public repository: the public corpus, compiled through the extension's route with the
+// core data and the Extra Packages add-on installed, gives the same page counts and the same missing-package lists on
+// every runner as on the development machine's copy of the same two images (same SHA-256 each). P7-core-only adds the
+// user who has the core data and no add-on: biblatex is in the add-on, so the compile reports biblatex.sty missing and
+// makes no PDF.
 //
 // The development machine writes the baseline once per pair of images: LIVEMD2TEX_WRITE_CORPUS_BASELINE=1 npm run
 // test:engine. Every other run compares with test/baselines/corpus.json; a baseline made with other images fails the
@@ -32,7 +33,7 @@ interface Baseline {
   documents: Record<string, { pages: number | null; missing: string[] }>;
 }
 
-describe('G0 check: corpus page counts and missing-package lists against the laptop baseline', function () {
+describe('public repository check: corpus page counts and missing-package lists against the laptop baseline', function () {
   this.timeout(900000);
   let engine: EngineService;
   let tmp = '';

@@ -13,7 +13,7 @@ export interface PackageMetadata {
   files: PackagedFile[];
   remote_package_size: number;
   package_uuid?: string;
-  /** Files stored packed (B1: the core's Type 1 fonts, t1c), with the SHA-256 of each original. */
+  /** Files stored packed (the core's Type 1 fonts, t1c), with the SHA-256 of each original. */
   packed?: PackedFiles;
 }
 
@@ -24,7 +24,7 @@ export interface PackedFiles {
 }
 
 /**
- * The plain message for damaged TeX data (t1c gate, S-3): which data set is damaged and what to reinstall. `id` is
+ * The plain message for damaged TeX data: which data set is damaged and what to reinstall. `id` is
  * null for the core image (only core-data packs its fonts, so a damaged core is the Core Packages extension), else
  * the data extension's id.
  */
@@ -51,7 +51,7 @@ export class DamagedData extends Error {
 /**
  * The files whose packed lists differ between an image's index and the data set's manifest beside it
  * (data/manifest.json, image.packed). The engine host checks only the files the index lists, so a list dropped or
- * cut from the index alone would let TeX read a stored form unchecked (t1c gate, S-1). A manifest that describes
+ * cut from the index alone would let TeX read a stored form unchecked. A manifest that describes
  * another index (not `indexName`), or none, is not compared. Null when the two agree.
  */
 export function packedMismatch(metadata: PackageMetadata, manifest: unknown, indexName: string): string[] | null {

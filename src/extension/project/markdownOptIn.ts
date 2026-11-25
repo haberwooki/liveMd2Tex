@@ -5,7 +5,7 @@
 //   .latexpreview.json      { "latexPreview": true, "markdown": { ... } }
 //
 // The folder-config switch sits beside the converter's "markdown" section, not inside it, so the converter's
-// own settings stay as agent B defined them.
+// own settings stay as the converter defines them.
 
 import { splitFrontMatter } from '../../converter/frontMatter';
 

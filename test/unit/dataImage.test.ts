@@ -1,4 +1,4 @@
-// The data image of a data extension (scripts/lib/data-image.mjs; build gate 2, G2E-02): the layout of the core
+// The data image of a data extension (scripts/lib/data-image.mjs): the layout of the core
 // image, read back by the same readers the build and the engine host use.
 
 import * as assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ interface ImageFiles {
   openImage(dataPath: string, compressed: CompressedTable): { read(start: number, end: number): Buffer };
 }
 
-describe('build gate 2, G2E-02: a data extension is one image in the core image\'s layout', () => {
+describe('a data extension is one image in the core image\'s layout', () => {
   it('holds every file whole, across chunk boundaries, and the engine host\'s index reads it', async () => {
     const { buildDataImage } = await importScript<DataImage>('scripts/lib/data-image.mjs');
     const { openImage } = await importScript<ImageFiles>('scripts/lib/image-files.mjs');
@@ -46,7 +46,7 @@ describe('build gate 2, G2E-02: a data extension is one image in the core image\
     assert.equal(index.cacheSlots, 2);
   });
 
-  it('B1: compresses chunks with LZ4 where that is smaller, and the image reader gives every file back', async () => {
+  it('compresses chunks with LZ4 where that is smaller, and the image reader gives every file back', async () => {
     const { buildDataImage } = await importScript<{ buildDataImage(files: Iterable<[string, Uint8Array]>, o?: { compress?: boolean; strictNames?: boolean }): ReturnType<DataImage['buildDataImage']> & { bytes: number } }>('scripts/lib/data-image.mjs');
     const { openImage, lz4Block } = await importScript<ImageFiles & { lz4Block(input: Uint8Array, output: Uint8Array): number }>('scripts/lib/image-files.mjs');
     const { lz4Compress } = await importScript<{ lz4Compress(src: Uint8Array): Uint8Array }>('scripts/lib/lz4.mjs');

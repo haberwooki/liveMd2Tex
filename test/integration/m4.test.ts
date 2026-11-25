@@ -1,7 +1,7 @@
-// M4 in VS Code (docs/DESIGN.md#help-for-new-users): "New document from template" makes a new folder with a free
-// name, opens the main file and shows its PDF (LaTeX, Markdown, and the paper with the example preset); each of
-// the 20 TeX error fixtures (test/fixtures/tex-errors/, CC0) shows its plain-words help in the Problems panel;
-// the walkthrough opens. The new folders and the fixtures' copies go into the test workspace, which
+// New documents and help in VS Code (docs/DESIGN.md#help-for-new-users): "New document from template" makes a new
+// folder with a free name, opens the main file and shows its PDF (LaTeX, Markdown, and the paper with the example
+// preset); each of the 20 TeX error fixtures (test/fixtures/tex-errors/, CC0) shows its plain-words help in the
+// Problems panel; the walkthrough opens. The new folders and the fixtures' copies go into the test workspace, which
 // scripts/run-integration.mjs deletes afterwards.
 
 import * as assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { CORPUS_LIST } from '../support/prepareV0Workspace';
 import { missingInput } from '../support/missingData';
 import { activateExtension, engineStubArgs, ownAttempts, root, stubState } from './support';
 
-describe('M4: new documents, help for TeX errors, the walkthrough', function () {
+describe('new documents, help for TeX errors, the walkthrough', function () {
   this.timeout(300000);
   let api: TestApi;
   let ws = '';

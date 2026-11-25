@@ -1,5 +1,5 @@
 // What starts a compile (docs/DESIGN.md#live-behaviour): typing (after a pause), a save, a change on disk to a file
-// the last compile read, and the preview following the active editor (M2-B). Closing an editor or its tab may let
+// the last compile read, and the preview following the active editor. Closing an editor or its tab may let
 // a target be forgotten. When to compile is the scheduler's job (scheduler.ts); this file only tells it.
 
 import { posix } from 'node:path';
@@ -13,7 +13,7 @@ import { config } from './settings';
 import { isProjectDocument, tabUri, type Targets } from './targets';
 import type { Trust } from './trust';
 
-/** How long the active editor must stay on a document before the preview follows it with a compile (M2-B). */
+/** How long the active editor must stay on a document before the preview follows it with a compile. */
 const FOLLOW_DELAY_MS = 500;
 
 export interface DocumentEventsOptions {
@@ -62,7 +62,7 @@ export class DocumentEvents {
     if (!isProjectDocument(doc) || !this.o.trust.trusted()) {
       return;
     }
-    // The saved text is on disk now; no read cache may answer with the text of the save before (G1BE-01).
+    // The saved text is on disk now; no read cache may answer with the text of the save before.
     targets.invalidateCaches(doc.uri);
     targets.savedAt.set(doc.uri.toString(), performance.now());
     // The magic comment or the \documentclass line may have changed.
@@ -101,7 +101,7 @@ export class DocumentEvents {
     }
     // A file open in an editor and saved: the save compiled it. The watcher's news may come late, or come from
     // another program (in "On save" mode its change reaches no edit). Compile again only when the disk now holds
-    // other bytes than the last compile of a target used (G1BE-01).
+    // other bytes than the last compile of a target used.
     // A save after the last compile started reading has its own compile coming, which reads the disk afresh.
     const saved = targets.savedAt.get(uri.toString()) ?? -1;
     const waiting = readers.filter(({ key }) => saved <= (targets.readStartedAt.get(key) ?? -1));
@@ -151,7 +151,7 @@ export class DocumentEvents {
    * The preview follows the active editor: the document's own preview comes to the front (unless it is in the
    * editor's own group; revealBesideEditor); a document without one is typeset when another preview is showing
    * (a second root in the folder, say). A root already known is not looked up again, and a target is made only
-   * for a compile (build gate 3, G3E-04).
+   * for a compile.
    */
   async followEditor(editor: vscode.TextEditor | undefined): Promise<void> {
     const { targets, previews, scheduler } = this.o;

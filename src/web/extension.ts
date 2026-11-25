@@ -1,6 +1,6 @@
 // Browser entry point (VS Code for the Web). Built on every build so that nothing Node-only creeps into the
 // shared code, but not yet declared in package.json ("browser"): the web version comes after v1.0
-// (docs/DESIGN.md#architecture). CI loads it once in @vscode/test-web from G0; the laptop only builds it.
+// (docs/DESIGN.md#architecture). CI loads it once in @vscode/test-web; the laptop only builds it.
 // The converter is pure JavaScript, so "web lite" (v1.1) can show the generated LaTeX here too.
 
 import * as vscode from 'vscode';

@@ -1,7 +1,7 @@
-// t1c, B1's lossless packing of Type 1 fonts (scripts/lib/t1c.mjs packs, src/engine-host/engine/t1c.ts unpacks in the engine
-// host; docs/DESIGN.md#engine-and-data): a made-up font with both kinds of encrypted data, the builder's packing
-// rule and its licence groups, the data package's licence text, the checks that refuse damaged or unknown packing
-// and the plain message they give. The built core's packed fonts are checked by the engine tests
+// t1c, the bundle builder's lossless packing of Type 1 fonts (scripts/lib/t1c.mjs packs, src/engine-host/engine/t1c.ts
+// unpacks in the engine host; docs/DESIGN.md#engine-and-data): a made-up font with both kinds of encrypted data, the
+// builder's packing rule and its licence groups, the data package's licence text, the checks that refuse damaged or
+// unknown packing and the plain message they give. The built core's packed fonts are checked by the engine tests
 // (test/engine/bundleCorpus.test.ts).
 
 import * as assert from 'node:assert/strict';
@@ -65,7 +65,7 @@ function twoSegmentFont(): Buffer {
   return Buffer.concat([font.subarray(0, binaryAt), segment(2, binary.subarray(0, half)), segment(2, binary.subarray(half)), Buffer.from([0x80, 3])]);
 }
 
-describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
+describe('t1c: lossless packing of Type 1 fonts (core-data)', () => {
   let t1c: T1c;
   before(async () => {
     t1c = await importScript<T1c>('scripts/lib/t1c.mjs');
@@ -124,7 +124,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     });
   });
 
-  it("decides per font, by the font's own header, which fonts may be packed (the t1c gate, T1S-01)", async () => {
+  it("decides per font, by the font's own header, which fonts may be packed (the per-font licence check)", async () => {
     type Classified = { fonts: Map<string, { class: string; pack: boolean; reason: string }>; texts: Map<string, Set<string>>; notices: Map<string, { class: string; files: string[]; lines: string[] }[]> };
     const { classifyFonts } = await importScript<{ classifyFonts(f: { path: string; package: string; group: string; bytes: Uint8Array }[], rules: unknown): Classified }>('scripts/lib/licence-texts.mjs');
     const rules = JSON.parse(readFileSync(path.join(root, 'engine', 'bundle-licences.json'), 'utf8'));
@@ -172,7 +172,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     type Fonts = { lppl: string[]; vera?: string[]; gpl: string[]; kept: Record<string, string>; unpacked?: Record<string, { reason: string; files: string[] }[]>; gplChanges?: boolean };
     const { changesNote, licenceFile, readmeFiles } = await importScript<{ changesNote(project: string, core: boolean, packed: boolean): string; licenceFile(f: Fonts | undefined, s: { date: string; url: string; releases: string }, leftOut?: { package: string; file: string; reason: string }[]): string; readmeFiles(y: string, p: boolean, g?: boolean): string }>('scripts/lib/bundle-package.mjs');
     const snapshot = { date: '2026/10/15', url: 'https://texlive.info/tlnet-archive/2026/10/15/tlnet/', releases: 'https://github.com/haberwooki/liveMd2Tex/releases' };
-    // The groups come from each font's own terms (the t1c gate, T1S-02): DejaVu under its own terms, not the LPPL.
+    // The groups come from each font's own terms (the per-font licence check): DejaVu under its own terms, not the LPPL.
     const text = licenceFile({
       lppl: ['lm'],
       vera: ['dejavu'],
@@ -204,7 +204,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     assert.match(leftOut, /\n- lhcyr, tex\/latex\/lhcyr\/lhcyrkoi\/maketfms\.sh: a shell script no file reads or runs\.\n/);
     assert.doesNotMatch(plain, /Run files left out/);
     // Where the sources are: the pinned snapshot, which keeps the version shipped, and the release's copies; CTAN
-    // has only the newest version (the licence gate, M6).
+    // has only the newest version (the licence gate).
     for (const t of [flat, plain]) {
       for (const words of [
         "Where the sources are. The files are taken from TeX Live's snapshot of 2026/10/15, https://texlive.info/tlnet-archive/2026/10/15/tlnet/, which keeps each package as this data package has it",
@@ -240,7 +240,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     assert.throws(() => buildImageIndex(metadata({ method: 'zip', files: {} }), compressed), /packed with zip, which this engine host cannot unpack/);
   });
 
-  it("the engine host refuses an index whose packed list is not the manifest's (t1c gate, S-1)", () => {
+  it("the engine host refuses an index whose packed list is not the manifest's", () => {
     const sha = 'ab'.repeat(32);
     const meta = (files?: Record<string, string>) => ({ files: [], remote_package_size: 0, ...(files ? { packed: { method: 't1c', files } } : {}) });
     const manifest = (files?: Record<string, string>, index = 'core.index.json') => ({ image: { file: 'core.data', index, ...(files ? { packed: { method: 't1c', files } } : {}) } });
@@ -254,7 +254,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     assert.equal(packedMismatch(meta({ '/a.pfb': sha }), null, 'core.index.json'), null, 'no manifest');
   });
 
-  it('names the damaged data set and what to reinstall (t1c gate, S-3)', () => {
+  it('names the damaged data set and what to reinstall', () => {
     assert.equal(
       damagedMessage(null, 'the font file cmr10.pfb did not pass its check'),
       'The core TeX data is damaged: the font file cmr10.pfb did not pass its check, so nothing was made from it. Reinstall the liveMd2Tex Core Packages extension.',
@@ -268,7 +268,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     assert.deepEqual(err.files, ['/a.pfb']);
   });
 
-  it('the extension refuses a data set packed in a way it does not know, with a plain message (t1c gate, S-6)', () => {
+  it('the extension refuses a data set packed in a way it does not know, with a plain message', () => {
     const expected = { texLive: 2026, abi: 'abc' };
     const manifest = (method: string) => ({ format: 1, texLive: 2026, abi: 'abc', image: { file: 'extra.data', bytes: 1, sha256: '0', packed: { method, files: {} } } });
     assert.deepEqual(checkDataManifest(manifest('t1c'), expected, 'Extra Packages add-on'), { ok: true });
@@ -278,7 +278,7 @@ describe('t1c: lossless packing of Type 1 fonts (B1, core-data)', () => {
     });
   });
 
-  it('a damaged font shows the plain message alone: no "engine stopped", no "cannot open" help, no add-on offered (t1c gate, S-3)', () => {
+  it('a damaged font shows the plain message alone: no "engine stopped", no "cannot open" help, no add-on offered', () => {
     const log = '!pdfTeX error: /bin/engine (file sfrm1000.pfb): cannot open Type 1 font file for reading\n';
     const fonts = { set: { id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', index: { format: 1, packages: {}, files: { 'sfrm1000.pfb': 'cm-super' } } }, image: { id: 'livemd2tex-extra-data' } };
     const prepared = { job: { main: 'main.tex', files: [], dataImages: [] }, confinement: [], packages: { core: null, installed: [fonts], elsewhere: [] } } as unknown as PreparedCompile;

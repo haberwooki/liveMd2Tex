@@ -1,10 +1,10 @@
 // The extension host's handle on the engine host: start it, exchange messages, stop it. Requests never start
 // the process: whoever owns the host (EngineService) starts it and loads the engine, so a host that died is
-// never replaced by one without the engine (build gate 1, G1E-06). Free of the vscode module so that unit tests
+// never replaced by one without the engine. Free of the vscode module so that unit tests
 // run it under plain Node.
 
 import { forkEngineHost } from './engineHostFork';
-import type { CompileJob, CompileResult, EngineAssetPaths, EngineInitInfo, EngineMemory } from '../shared/engineJobs';
+import type { CompileJob, CompileResult, EngineAssetPaths, EngineInitInfo, EngineMemory, PreambleStatus } from '../shared/engineJobs';
 import type { EngineReady, FromEngine, StubReport, ToEngine } from '../shared/engineProtocol';
 
 export interface EngineHostOptions {
@@ -25,6 +25,17 @@ interface Pending {
   resolve: (msg: Answer) => void;
   reject: (err: Error) => void;
   timer: NodeJS.Timeout;
+}
+
+/** A request the engine host did not answer within its time limit (a compile's: 600 s; the others': 20 s or less). */
+export class RequestTimeoutError extends Error {
+  constructor(
+    readonly requestType: string,
+    id: number,
+  ) {
+    super(`The engine host did not answer request ${id} in time.`);
+    this.name = 'RequestTimeoutError';
+  }
 }
 
 export class EngineHost {
@@ -127,7 +138,7 @@ export class EngineHost {
     const answer = await new Promise<Answer>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error(`The engine host did not answer request ${id} in time.`));
+        reject(new RequestTimeoutError(expect, id));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       child.send(build(id));
@@ -167,6 +178,11 @@ export class EngineHost {
   /** Forgets a project's kept files in the engine host. */
   async dropProject(key: string): Promise<boolean> {
     return (await this.request((id) => ({ type: 'dropProject', id, key }), 'dropProject')).dropped;
+  }
+
+  /** The preamble formats the engine host holds; with `wait`, after its running check has ended. */
+  async preamble(wait = false, timeoutMs = 600000): Promise<PreambleStatus | null> {
+    return (await this.request((id) => ({ type: 'preamble', id, wait }), 'preamble', timeoutMs)).status;
   }
 
   async stubReport(): Promise<StubReport | null> {

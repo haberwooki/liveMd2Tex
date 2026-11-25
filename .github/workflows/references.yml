@@ -1,9 +1,9 @@
-# CI-only reference jobs that the laptop may not run (docs/DESIGN.md#testing, #converter, #rules). Prepared before G0 as
+# CI-only reference jobs that the laptop may not run (docs/DESIGN.md#testing, #converter, #rules). Prepared as
 # skeletons; neither has run yet. Run by hand.
 #
 # - pandoc-references: pandoc converts the public Markdown corpus (test/converter/corpus) to LaTeX once, and the
 #   outputs are kept as an artifact; the converter's structural comparison then switches from the hand-written
-#   expected structures to these (C0a, M6). Checking the outputs in is a reviewed commit, not this job.
+#   expected structures to these. Checking the outputs in is a reviewed commit, not this job.
 # - zeroperl-feasibility (for v1.1): installs @6over3/zeroperl-ts into a scratch folder (not into the
 #   project's lockfile) and records what the package offers. The latexdiff run is added once its API has been
 #   read on CI; nothing of this reaches the extension.

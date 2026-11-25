@@ -1,4 +1,4 @@
-// S1: the engine-host design of docs/DESIGN.md#architecture. One long-lived process holds the compiled module and the
+// The engine-host design of docs/DESIGN.md#architecture. One long-lived process holds the compiled module and the
 // image; each compile runs in a worker_thread; cancel terminates that worker and the next compile starts a
 // fresh one while the process, the module and the image stay. Host start and worker restart are measured apart.
 
@@ -11,7 +11,7 @@ import { assetsRoot, engineAssetPaths, job, MAX_RSS_BYTES, record, sharedEngine,
 const text = (s: string) => new TextEncoder().encode(s);
 const hello = '\\documentclass{article}\n\\begin{document}\nHello after a cancel.\n\\end{document}\n';
 
-describe('S1 engine host: cancel, worker restart, host start', function () {
+describe('engine host: cancel, worker restart, host start', function () {
   this.timeout(600000);
   const beamer = path.join(assetsRoot, 'ctan-beamer-example', 'beamerexample-conference-talk.tex');
 
@@ -40,7 +40,7 @@ describe('S1 engine host: cancel, worker restart, host start', function () {
       }),
     );
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    // A cancel that names another job leaves the running compile alone (G1E-06).
+    // A cancel that names another job leaves the running compile alone.
     assert.equal(await host.cancel(-1), false);
     const t0 = performance.now();
     const cancelled = await host.cancel();

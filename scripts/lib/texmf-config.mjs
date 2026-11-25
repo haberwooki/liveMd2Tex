@@ -1,4 +1,4 @@
-// The generated files of a TeX tree (B1; docs/DESIGN.md#engine-and-data), made the way TeX Live's tlmgr and updmap
+// The generated files of a TeX tree (docs/DESIGN.md#engine-and-data), made the way TeX Live's tlmgr and updmap
 // make them, but in JavaScript, since the builder may start no Perl:
 //   - language.dat, language.def and language.dat.lua from the packages' AddHyphen actions (TLUtils
 //     create_language_*: the template language.us*, then "from <package>:" blocks in package-name order);

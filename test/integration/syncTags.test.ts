@@ -1,9 +1,9 @@
-// Build gate 1 in VS Code, through the real preview panel and webview:
-//   - G1E-07: a click is answered from the SyncTeX data of the PDF it was on. A compile whose PDF the viewer
+// In VS Code, through the real preview panel and webview:
+//   - A click is answered from the SyncTeX data of the PDF it was on. A compile whose PDF the viewer
 //     cannot show (here xdvipdfmx stops on a bad special, so its PDF is cut short) leaves the old PDF and its
 //     data in place; once the viewer shows a newer PDF, a point on the old one finds no source rather than a
 //     wrong one.
-//   - G1E-22: a click on a web link in the PDF is stopped in the page and opened through VS Code
+//   - A click on a web link in the PDF is stopped in the page and opened through VS Code
 //     (env.openExternal, recorded here instead of opening a browser); a link of another kind is not opened.
 // Each test writes its own small document into a new folder of the test workspace.
 
@@ -18,7 +18,7 @@ import { activateExtension, engineStubArgs } from './support';
 
 const BS = '\\';
 
-describe('build gate 1: SyncTeX data goes with its PDF, and links open through VS Code', function () {
+describe('SyncTeX data goes with its PDF, and links open through VS Code', function () {
   this.timeout(180000);
   let api: TestApi;
   let ws = '';
@@ -64,7 +64,7 @@ describe('build gate 1: SyncTeX data goes with its PDF, and links open through V
   const xetexDoc = (before: string, extra = '') =>
     `% !TEX program = xelatex\n${BS}documentclass{article}\n${BS}begin{document}\n${before}${paragraphs('Original', 30)}\n${extra}${BS}end{document}\n`;
 
-  it('G1E-07: a point on the shown PDF is answered from that PDF\'s SyncTeX data, never from a newer one', async () => {
+  it('a point on the shown PDF is answered from that PDF\'s SyncTeX data, never from a newer one', async () => {
     const { file, editor, record } = await compileNew('sync-tags', xetexDoc(''));
     assert.equal(record.ok, true, record.error);
     const first = api.sync.lastUpdate;
@@ -103,7 +103,7 @@ describe('build gate 1: SyncTeX data goes with its PDF, and links open through V
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
   });
 
-  it('G1E-22: a web link in the PDF opens through VS Code; other links do not open', async () => {
+  it('a web link in the PDF opens through VS Code; other links do not open', async () => {
     const opened: string[] = [];
     api.setLinkOpener(async (uri) => {
       opened.push(uri.toString(true));
@@ -142,7 +142,7 @@ describe('build gate 1: SyncTeX data goes with its PDF, and links open through V
     }
   });
 
-  it('G1S-06 follow-up: a click on the contents list goes to the heading, on the bibliography to the .bib entry', async () => {
+  it('a click on the contents list goes to the heading, on the bibliography to the .bib entry', async () => {
     const folder = path.join(ws, 'sync-lists');
     mkdirSync(folder, { recursive: true });
     writeFileSync(path.join(folder, 'refs.bib'), '% CC0 test data\n@article{lattice1959,\n  author = {A. Author},\n  title = {Lattice},\n  journal = {J},\n  year = {1959}\n}\n');

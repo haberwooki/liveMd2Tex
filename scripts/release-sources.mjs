@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Release tool, run on GitHub's runners by .github/workflows/release-sources.yml (docs/DEVELOPING.md, "Licences,
-// notices and releases"; the licence gates, M1, M4, M6, F2-S1, F2-S2, L2-01, L2-03 and L2-06). Each release carries
+// notices and releases"). Each release carries
 // the sources of what its packages ship, so the offer of the source does not depend on another project's server:
 //   - a package with the engine (extension/dist/engine/engine.wasm): the engine's corresponding source, the archives
 //     engine/engine-notices.json lists (TeX Live's source tree and Emscripten's, each at its commit), each with its

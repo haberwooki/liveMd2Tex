@@ -1,7 +1,7 @@
-// Shared helpers for the S1 engine-gate tests (test/engine). One engine host per test run, forked from the fork
+// Shared helpers for the engine tests (test/engine). One engine host per test run, forked from the fork
 // file with the engine-host stubs; the test process itself runs under the unit-test stubs (.mocharc.engine.cjs).
 // Results are written OUTSIDE the repository, to ../s1_runs/. For a private document they hold numbers only:
-// no log line, which could quote its text (build gate 1, G1S-14). For the public corpus they keep the first five
+// no log line, which could quote its text. For the public corpus they keep the first five
 // error lines, to help find a failure.
 
 import * as assert from 'node:assert/strict';
@@ -262,12 +262,12 @@ export function job(partial: Omit<CompileJob, 'id'>): CompileJob {
   return { id: nextId++, ...partial };
 }
 
-/** S1's pass test: the engine host's peak memory stays under 1.5 GB (docs/DESIGN.md#engine-and-data; G1S-05). */
+/** The pass test for memory: the engine host's peak memory stays under 1.5 GB (docs/DESIGN.md#engine-and-data). */
 export const MAX_RSS_BYTES = 1.5 * 1024 * 1024 * 1024;
 
 /**
  * A compile plus the engine host's memory afterwards, recorded under `name`. Fails when the engine host's peak
- * memory reaches 1.5 GB. `privateDoc`: record numbers only (G1S-14).
+ * memory reaches 1.5 GB. `privateDoc`: record numbers only.
  */
 export async function compileAndRecord(name: string, j: CompileJob, options: { privateDoc?: boolean } = {}): Promise<{ result: CompileResult; analysis: Analysis }> {
   const { host } = await sharedEngine();

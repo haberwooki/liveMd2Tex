@@ -1,11 +1,11 @@
-// The PDF preview panel (S3 spike; docs/DESIGN.md#live-behaviour). The extension posts PDF bytes; the webview shows them
+// The PDF preview panel (docs/DESIGN.md#live-behaviour). The extension posts PDF bytes; the webview shows them
 // with pdf.js and keeps the reading position across swaps. The webview never reads the disk and the panel
 // fetches nothing: every URL in the page points inside the extension's dist/viewer folder. A click on a link to a
 // web or e-mail address in the PDF is opened with env.openExternal, which shows VS Code's prompt for outside sites;
-// other links (files, commands) are not opened (build gate 1, G1E-22).
+// other links (files, commands) are not opened.
 //
 // Every request settles: its time limit counts from the call, including the wait for the page, and a page that
-// fails before it is ready rejects the requests waiting for it (build gate 1, G1E-09).
+// fails before it is ready rejects the requests waiting for it.
 
 import * as vscode from 'vscode';
 import { COMMAND_PREFIX } from '../../shared/identity';
@@ -46,7 +46,7 @@ export function setLinkOpenerForTests(opener: (uri: vscode.Uri) => Thenable<bool
   openLinkWith = opener;
 }
 
-/** The page's log and error lines kept in memory: the last 500 of each (build gate 1, G1E-12). */
+/** The page's log and error lines kept in memory: the last 500 of each. */
 export const MAX_PAGE_LINES = 500;
 
 function remember(lines: string[], line: string): void {
@@ -314,7 +314,7 @@ export class PreviewPanel implements vscode.Disposable {
 
   /**
    * Shows a new PDF in place of the current one, keeping the reading position. `tag` names the PDF: the viewer
-   * reports it with each click, so the click is answered from that PDF's SyncTeX data (build gate 1, G1E-07).
+   * reports it with each click, so the click is answered from that PDF's SyncTeX data.
    */
   load(data: Uint8Array, tag?: number): Promise<ViewerLoaded> {
     this.latest = plainBytes(data);

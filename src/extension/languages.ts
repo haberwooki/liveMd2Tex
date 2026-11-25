@@ -1,4 +1,4 @@
-// The documents the extension works on, in one place (build gate 1, G1E-18): a LaTeX file by its language or its
+// The documents the extension works on, in one place: a LaTeX file by its language or its
 // .tex name, a Markdown file by its language or its .md or .markdown name.
 
 import type * as vscode from 'vscode';

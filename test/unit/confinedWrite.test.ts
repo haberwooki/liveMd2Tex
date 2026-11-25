@@ -1,4 +1,4 @@
-// Writes into a project folder never follow a link out of it (build gate 2, G2S-02): the check behind
+// Writes into a project folder never follow a link out of it: the check behind
 // src/extension/project/confinedWrite.ts, which "Add a package from a file" (project copies), Export LaTeX,
 // "Create folder config" and the PDF written on save all use. A Windows junction is the fixture on the laptop; the
 // file-link case runs where the system lets the test make one (CI on Linux and macOS).
@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { writeTargetProblem } from '../../src/extension/project/realPath';
 
-describe('build gate 2, G2S-02: writes into the project folder stay in it', () => {
+describe('writes into the project folder stay in it', () => {
   let tmp = '';
   let project = '';
   let outside = '';
@@ -45,7 +45,7 @@ describe('build gate 2, G2S-02: writes into the project folder stay in it', () =
     assert.match((await writeTargetProblem(project, path.join(project, 'adir'))) ?? '', /not a file/);
   });
 
-  it('a junction whose target is gone gives a plain reason, not an error (G2R-04)', async () => {
+  it('a junction whose target is gone gives a plain reason, not an error', async () => {
     const gone = path.join(tmp, 'gone');
     mkdirSync(gone);
     symlinkSync(gone, path.join(project, 'dangling'), 'junction');

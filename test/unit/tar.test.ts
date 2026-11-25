@@ -1,4 +1,4 @@
-// The tar reader of the bundle builder (scripts/lib/tar.mjs; B1). The test writes its own small archives: plain
+// The tar reader of the bundle builder (scripts/lib/tar.mjs). The test writes its own small archives: plain
 // ustar entries, a long ustar name with a prefix, GNU long names, pax paths with UTF-8, links and folders, and
 // damaged or hostile archives that must fail.
 
@@ -64,7 +64,7 @@ const paxRecord = (key: string, value: string) => {
 };
 const end = Buffer.alloc(1024);
 
-describe('tar reader (scripts/lib/tar.mjs; B1)', () => {
+describe('tar reader (scripts/lib/tar.mjs)', () => {
   let tar: Tar;
   before(async () => {
     tar = await importScript<Tar>('scripts/lib/tar.mjs');

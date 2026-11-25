@@ -1,4 +1,4 @@
-// The ESLint rules of M0 fire where they should and stay quiet where code is allowed (eslint.config.mjs).
+// The ESLint rules fire where they should and stay quiet where code is allowed (eslint.config.mjs).
 
 import * as assert from 'node:assert/strict';
 import * as path from 'node:path';
@@ -45,7 +45,7 @@ const cases: { name: string; file: string; code: string; expect: string | null }
   { name: 'globalThis.fetch', file: 'src/converter/probe.ts', code: "export const r = () => globalThis.fetch('x');\n", expect: SYNTAX },
   { name: 'fetch in the webview page', file: 'src/webview/probe.ts', code: "export const r = () => fetch('x');\n", expect: GLOBALS },
   { name: 'a Node module in the webview page', file: 'src/webview/probe.ts', code: "import * as fs from 'node:fs';\nexport const f = fs;\n", expect: IMPORTS },
-  // Build gate 1, G1S-07 and G1S-10.
+  // Node networking, inspector and other modules that reach outside.
   { name: 'dns', file: 'src/extension/probe.ts', code: "import { lookup } from 'node:dns';\nexport const l = lookup;\n", expect: IMPORTS },
   { name: 'inspector', file: 'src/engine-host/probe.ts', code: "import * as inspector from 'inspector';\nexport const i = inspector;\n", expect: IMPORTS },
   { name: 'cluster', file: 'src/extension/probe.ts', code: "import cluster from 'node:cluster';\nexport const c = cluster;\n", expect: IMPORTS },

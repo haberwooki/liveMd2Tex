@@ -1,4 +1,4 @@
-// A small LZMA2 and .xz encoder for the tests of the xz decoder (scripts/lib/xz.mjs; B1). No program on the
+// A small LZMA2 and .xz encoder for the tests of the xz decoder (scripts/lib/xz.mjs). No program on the
 // development machine may make .xz files, so the tests make their own. It is plain and slow: a greedy match finder
 // over a short window, but it uses every kind of LZMA packet (literals, matched literals, matches with every
 // distance coding, all four repeated distances, short repeats) and every LZMA2 chunk kind, so the decoder's paths

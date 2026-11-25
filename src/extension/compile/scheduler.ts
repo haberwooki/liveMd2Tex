@@ -12,13 +12,13 @@
 // - A quick pass whose log asks for another pass, or whose citations need bibtex8, is followed by a full pass.
 // - "On save" mode (the status bar switch) ignores edits; saves, file changes and commands still compile.
 // - A watchdog: a compile that has not finished after WATCHDOG_MS (the engine, the viewer or a file read hung)
-//   is logged, cancelled and released, so one stuck compile never stops all the others (build gate 1, G1E-09).
+//   is logged, cancelled and released, so one stuck compile never stops all the others.
 // - Time comes from options.now and the timers from options.setTimer and clearTimer, so tests can run the
-//   scheduler on a fake clock (G1E-17).
+//   scheduler on a fake clock.
 // - Tool jobs (runTool): other work for the engine, such as building a package's .ins file for "Add a package
 //   from a file". They take the same single slot, before waiting compiles; a compile never cancels a tool job and
 //   a tool job never cancels a compile, because the engine runs one job at a time and a new job would cancel the
-//   running one (build gate 2, G2E-01).
+//   running one.
 
 export type PassKind = 'quick' | 'full';
 export type Trigger = 'edit' | 'save' | 'file' | 'command' | 'rerun';
@@ -70,7 +70,7 @@ export interface SchedulerOptions {
 /**
  * The longest a compile may take before the scheduler gives up on it. It is longer than the engine's own limit for
  * one compile (10 minutes, src/extension/engineHostClient.ts), so it never stops a compile the engine would still
- * finish; it catches a compile stuck elsewhere, in a file read or in the viewer (re-gate G1BE-07).
+ * finish; it catches a compile stuck elsewhere, in a file read or in the viewer.
  */
 export const WATCHDOG_MS = 12 * 60 * 1000;
 

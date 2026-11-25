@@ -1,10 +1,10 @@
-# One runner's full check, called by ci.yml and floor.yml (docs/DESIGN.md#store-and-packaging, #testing, G0). It runs
+# One runner's full check, called by ci.yml and floor.yml (docs/DESIGN.md#store-and-packaging, #testing). It runs
 # on GitHub; its runs on main have passed on Linux x64, Linux arm64 and Windows x64.
 #
 # The steps are the laptop's suites, in the same order: lint, typecheck, unit, engine, VS Code integration, and
 # (on one runner) both VSIX scans. Engine inputs come from engine/pins.json into ../engine_assets, outside the
 # checkout, as on the laptop; a cache keyed by the pins keeps them between runs. The VS Code that test-cli
-# downloads here is the one CI exception to "never download VS Code" (scripts/lib/test-vscode.mjs, G1E-20).
+# downloads here is the one CI exception to "never download VS Code" (scripts/lib/test-vscode.mjs).
 
 name: test-runner
 
@@ -16,12 +16,12 @@ on:
         required: true
         type: string
       node-version:
-        description: Node for the tools and the engine tests (22 = VS Code 1.105's major version)
+        description: Node for the tools and the engine tests (22; VS Code 1.123 itself runs Node 24)
         required: false
         type: string
         default: '22'
       vscode-version:
-        description: The VS Code version the integration tests download ('stable', or '1.105.0' for the floor)
+        description: The VS Code version the integration tests download ('stable', or '1.123.0' for the floor)
         required: false
         type: string
         default: stable
@@ -104,8 +104,8 @@ jobs:
       - name: VS Code integration tests
         if: inputs.integration && runner.os != 'Linux'
         run: npm run test:integration
-      # The private markers reach this step alone (build gate 2, G2E-R2). A pull request from a fork gets no
-      # secret: its scan is left out with a notice, and the markers job scans again after the merge (G2R-03).
+      # The private markers reach this step alone. A pull request from a fork gets no
+      # secret: its scan is left out with a notice, and the markers job scans again after the merge.
       # The scans run whatever an earlier step did, so a red engine step hides no scan. The test copy needs the data
       # packages: engine/pins.json pins both, so it is scanned; a repository that pins neither gets a notice instead.
       - name: VSIX scans (plain package and test copy)

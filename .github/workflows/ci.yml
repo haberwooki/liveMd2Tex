@@ -1,4 +1,4 @@
-# CI (docs/DESIGN.md#store-and-packaging, #testing, G0). It runs on GitHub; its runs on main have passed on Linux
+# CI (docs/DESIGN.md#store-and-packaging, #testing). It runs on GitHub; its runs on main have passed on Linux
 # x64, Linux arm64 and Windows x64.
 #
 # The matrix was chosen for a private repository's minutes budget (docs/DESIGN.md#testing). Pushes to main and pull
@@ -9,7 +9,7 @@
 # change has not been made.
 #
 # The minutes budget of the private phase, billed at GitHub's rates (Windows minutes count twice, macOS ten times),
-# from the development machine's times doubled for 2-vCPU runners (build gate 2, G2S-06 and G2E-11):
+# from the development machine's times doubled for 2-vCPU runners:
 #   - one run on main or a pull request: Linux x64 25 + Linux arm64 25 + Windows x64 2 x 25 = about 100 minutes;
 #   - the weekly run: Linux x64 25 + Node 24 20 = about 45 minutes, about 195 a month;
 #   - a release candidate adds macOS 10 x 25 + Windows arm64 2 x 25 = about 300 minutes.
@@ -65,7 +65,7 @@ jobs:
       - name: A pull request from a fork has no secrets
         if: env.FORK_PR == 'true'
         run: echo "::notice::No private markers on a pull request from a fork; the scan runs again when it is merged."
-      # The secret reaches the scan steps alone, not the checkout or setup actions (G2E-R2).
+      # The secret reaches the scan steps alone, not the checkout or setup actions.
       - if: env.FORK_PR != 'true'
         env:
           LIVEMD2TEX_PRIVATE_MARKERS: ${{ secrets.LIVEMD2TEX_PRIVATE_MARKERS }}

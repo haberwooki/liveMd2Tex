@@ -5,7 +5,7 @@ import type { ViewerConfig } from '../../shared/viewerProtocol';
 
 /**
  * 'planned' is the policy of docs/DESIGN.md#live-behaviour. 'no-wasm-eval' drops 'wasm-unsafe-eval' and exists only as
- * the negative control of the S3 test: under it, WebAssembly must fail to compile.
+ * the negative control of the viewer test: under it, WebAssembly must fail to compile.
  */
 export type CspProfile = 'planned' | 'no-wasm-eval';
 

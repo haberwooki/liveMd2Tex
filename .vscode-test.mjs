@@ -1,7 +1,7 @@
 // @vscode/test-cli configuration (docs/DESIGN.md#testing). On the laptop the integration tests run in the
 // VS Code that is already installed, in a throwaway profile, and test-cli never downloads a VS Code build. On CI
 // (CI=true and LIVEMD2TEX_ALLOW_VSCODE_DOWNLOAD=1, set only by the workflows) test-cli downloads the version
-// in LIVEMD2TEX_VSCODE_VERSION (scripts/lib/test-vscode.mjs; build gate 1, G1E-20).
+// in LIVEMD2TEX_VSCODE_VERSION (scripts/lib/test-vscode.mjs).
 //
 //   - useInstallation.fromPath: the installed VS Code (scripts/lib/vscode-executable.mjs), or an error; on CI,
 //     version instead.
@@ -10,10 +10,11 @@
 //     when scripts/run-integration.mjs sets it, so it can delete the folder afterwards).
 //   - a second configuration, "coexistence", only when scripts/run-integration.mjs --with-latex-workshop has put
 //     LaTeX Workshop into a second throwaway profile (LIVEMD2TEX_COEXIST_PROFILE_DIR): extensions not disabled,
-//     so LaTeX Workshop runs beside ours (M2-B, docs/DESIGN.md#confinement-and-trust). Its preload, written into
+//     so LaTeX Workshop runs beside ours (docs/DESIGN.md#confinement-and-trust). Its preload, written into
 //     that profile, loads test/stubs/coexist.cjs: the same stubs, with LaTeX Workshop's own MathJax worker and
 //     its viewer's loopback server allowed, so that it activates and builds on save beside ours.
-//   - workspaceFolder: the V0 test documents, when scripts/run-integration.mjs prepared them (LIVEMD2TEX_TEST_WORKSPACE).
+//   - workspaceFolder: the compile-route test documents, when scripts/run-integration.mjs prepared them
+//     (LIVEMD2TEX_TEST_WORKSPACE).
 //   - files: the integration tests, and the private ones when .private-fixtures.json names a private test folder
 //     (scripts/lib/private-tests.cjs).
 //   - ELECTRON_RUN_AS_NODE and VSCODE_* are removed from the environment: when this runs from a terminal or
@@ -81,10 +82,10 @@ const main = {
     `--user-data-dir=${userData}`,
     `--extensions-dir=${extensions}`,
     // No --disable-extensions: the extensions folder is the throwaway profile's, empty except for what a test
-    // installs there (M6 installs the stand-in Extra Packages add-on and needs it enabled). VS Code's built-in
-    // extensions that start language servers or git are switched off one by one. The built-in JSON extension
-    // still starts in VS Code 1.141 and tries to fork its language server; the extension-host stub blocks that
-    // and the tests report it as VS Code's own attempt, not the extension's.
+    // installs there (the package-help tests install the stand-in Extra Packages add-on and needs it enabled). VS
+    // Code's built-in extensions that start language servers or git are switched off one by one. The built-in JSON
+    // extension still starts in VS Code 1.141 and tries to fork its language server; the extension-host stub blocks
+    // that and the tests report it as VS Code's own attempt, not the extension's.
     ...['json-language-features', 'typescript-language-features', 'html-language-features', 'css-language-features', 'markdown-language-features', 'git', 'github', 'npm'].flatMap((id) => ['--disable-extension', `vscode.${id}`]),
     '--disable-telemetry',
     '--disable-crash-reporter',

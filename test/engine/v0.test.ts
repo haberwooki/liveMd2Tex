@@ -1,8 +1,8 @@
-// V0 exit criteria at Node level (docs/DESIGN.md#testing): every document goes through the same pipeline the save
-// handler uses (src/extension/compile/pipeline.ts) and the same engine service, with the engine and the core
-// data staged where the extension looks (dist/engine, dist/data), the stubs in every process, and the PDF
-// written next to the source. A second compile with the first one's state stands for a second save. The VS Code
-// test (test/integration/v0.test.ts) repeats this through real saves in a window.
+// The compile route's exit criteria at Node level (docs/DESIGN.md#testing): every document goes through the same
+// pipeline the save handler uses (src/extension/compile/pipeline.ts) and the same engine service, with the engine and
+// the core data staged where the extension looks (dist/engine, dist/data), the stubs in every process, and the PDF
+// written next to the source. A second compile with the first one's state stands for a second save. The VS Code test
+// (test/integration/v0.test.ts) repeats this through real saves in a window.
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ function nodeFs(folder: string): ProjectFs {
 
 const IDS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P8-manual', 'T1', 'T2', 'T3', 'T4', 'T5'];
 
-describe('V0 compile route (Node): a PDF next to the source for every document', function () {
+describe('compile route (Node): a PDF next to the source for every document', function () {
   this.timeout(1800000);
   let service: EngineService;
   let projects: CorpusProject[] = [];
@@ -105,7 +105,7 @@ describe('V0 compile route (Node): a PDF next to the source for every document',
       entry.secondCompile = { passes: second.result.passes, engineTotalMs: second.result.timings.totalMs };
       // With the state carried over, a second save never needs more passes than the first.
       assert.ok(second.result.passes <= result.passes, `${id}: the second save took more passes than the first`);
-      record(`V0-${id}`, entry);
+      record(`compile-route-${id}`, entry);
       console.log(
         `      ${id}: ${prepared.engine.engine}, ${result.passes} pass(es)${result.bibtexRan ? ' + bibtex8' : ''}, ` +
           `${result.timings.totalMs} ms (collect ${prepared.collectMs} ms${engineStartMs ? `, engine start ${engineStartMs} ms` : ''}); ` +
@@ -201,7 +201,7 @@ describe('V0 compile route (Node): a PDF next to the source for every document',
       const second = await compileMarkdown(project.folder, project.main, nextState(result, prepared));
       assert.ok(second.result.pdf);
       assert.equal(second.result.bibtexRan, false, `${id}: bibtex8 ran again although nothing changed`);
-      record(`V0-${id}`, {
+      record(`compile-route-${id}`, {
         engine: prepared.engine.engine,
         files: prepared.job.files.length,
         passes: result.passes,
@@ -218,7 +218,7 @@ describe('V0 compile route (Node): a PDF next to the source for every document',
           `second save: ${second.result.passes} pass(es), ${second.result.timings.totalMs} ms; ${errors.length} error(s); ` +
           `${conversion.engine}${conversion.fontSet ? ` (${conversion.fontSet} fonts)` : ''}`,
       );
-      // Since M1, characters pdfLaTeX cannot print take the XeTeX route, so every document typesets cleanly.
+      // Characters pdfLaTeX cannot print take the XeTeX route, so every document typesets cleanly.
       assert.deepEqual(errors.map((d) => `${d.file}:${d.line}: ${d.message}`), [], `${id}: TeX errors`);
     });
   }

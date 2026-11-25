@@ -32,7 +32,7 @@
 //        [--epoch N] [--b-epoch N]
 //
 //   --epoch N        the dates of every format build and compile of an engine folder: SOURCE_DATE_EPOCH=N and
-//                    FORCE_SOURCE_DATE=1 (default 1700000000, as the speed probe), set through the host's override of
+//                    FORCE_SOURCE_DATE=1 (default 1700000000, as the speed tools), set through the host's override of
 //                    the engine's environment (EngineAssetPaths.env). Every PDF must then carry that date, or the run
 //                    fails: a host without the override would leave the real date in. So A's and B's PDFs can be
 //                    compared byte for byte, and they must be the same bytes.

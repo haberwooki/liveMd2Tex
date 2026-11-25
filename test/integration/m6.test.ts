@@ -1,8 +1,8 @@
-// M6 in VS Code (docs/DESIGN.md#testing): a corpus document whose packages are in the Extra Packages add-on (P7:
-// memoir and biblatex) is told what is missing before it compiles, then reaches a PDF through the Extra Packages
-// route, with the add-on installed from its VSIX into the throwaway profile. "Add a package from a file" takes the
-// CTAN ZIP (REVTeX, for P2 without its own copies) and a .dtx with its .ins built by docstrip. The compile command
-// answers with its own compile, never an older one still running. Uses the V0 workspace and the add-on VSIX that
+// Package help in VS Code (docs/DESIGN.md#testing): a corpus document whose packages are in the Extra Packages add-on
+// (P7: memoir and biblatex) is told what is missing before it compiles, then reaches a PDF through the Extra Packages
+// route, with the add-on installed from its VSIX into the throwaway profile. "Add a package from a file" takes the CTAN
+// ZIP (REVTeX, for P2 without its own copies) and a .dtx with its .ins built by docstrip. The compile command answers
+// with its own compile, never an older one still running. Uses the compile-route workspace and the add-on VSIX that
 // scripts/run-integration.mjs prepares (the pinned extra-data package, or LIVEMD2TEX_EXTRA_DATA); the add-on route
 // skips without the add-on, on CI only before both data packages are pinned (test/support/missingData.ts).
 
@@ -23,7 +23,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<
   return Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what}: no result after ${ms} ms`)), ms))]);
 }
 
-describe('M6: package help in VS Code', function () {
+describe('package help in VS Code', function () {
   this.timeout(180000);
   let api: TestApi;
   let workspace = '';
@@ -101,7 +101,7 @@ describe('M6: package help in VS Code', function () {
   }
 
   it('P7 without the add-on: biblatex is named before the compile and memoir by TeX\'s "not found", each with the add-on', async () => {
-    const main = copyP7('M6-P7-before');
+    const main = copyP7('package-help-P7-before');
     const record = await compile(main);
     // The document asks for biblatex; memoir is its own class's base class, which the scan does not read.
     assert.deepEqual(record.missingPackages, ['biblatex.sty']);
@@ -123,7 +123,7 @@ describe('M6: package help in VS Code', function () {
     if (!existsSync(zip)) {
       this.skip();
     }
-    const main = bareP2('M6-P2-file');
+    const main = bareP2('package-help-P2-file');
     const added = await api.addPackageFiles([zip]);
     assert.deepEqual(added.packages, ['revtex']);
     const record = await compile(main);
@@ -139,7 +139,7 @@ describe('M6: package help in VS Code', function () {
     }
     const added = await api.addPackageFiles([path.join(dir, 'tensor.dtx'), path.join(dir, 'tensor.ins')]);
     assert.deepEqual(added.built, ['tensor.sty']);
-    const folder = path.join(workspace, 'M6-tensor');
+    const folder = path.join(workspace, 'package-help-tensor');
     mkdirSync(folder, { recursive: true });
     const main = path.join(folder, 'main.tex');
     writeFileSync(main, '\\documentclass{article}\n\\usepackage{tensor}\n\\begin{document}\n$\\tensor{T}{^a_b^c}$\n\\end{document}\n');
@@ -152,7 +152,7 @@ describe('M6: package help in VS Code', function () {
   it('the compile command answers with its own compile, not with an older one still running', async () => {
     // A new document's compiles are never cancelled until it has shown a PDF, so the first one runs to its end
     // while the text changes and the command comes again. The second answer must be the second compile.
-    const folder = path.join(workspace, 'M6-own-answer');
+    const folder = path.join(workspace, 'package-help-own-answer');
     mkdirSync(folder, { recursive: true });
     const main = path.join(folder, 'main.tex');
     writeFileSync(
@@ -188,7 +188,7 @@ describe('M6: package help in VS Code', function () {
     }
     const before = await api.dataSets();
     assert.equal(before.extraInstalled, false);
-    const main = copyP7('M6-P7-extra');
+    const main = copyP7('package-help-P7-extra');
     assert.deepEqual((await compile(main)).missingPackages, ['biblatex.sty']);
     await vscode.commands.executeCommand(`${COMMAND_PREFIX}.installExtraPackages`);
     // What the user does in the Extensions view, here from the local VSIX (the add-on is not on a store yet).

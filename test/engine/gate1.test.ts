@@ -1,7 +1,7 @@
-// Build gate 1 at engine level: a cancel followed in the same tick by the next job, many times, never corrupts
-// what the next compile reads (G1E-01: each worker decompresses into its own buffers, and the next job waits for
+// At engine level: a cancel followed in the same tick by the next job, many times, never corrupts
+// what the next compile reads (each worker decompresses into its own buffers, and the next job waits for
 // the old worker to exit); and a project's second compile sends only the changed file, which the engine host
-// combines with the files it kept (G1E-03), also after the engine host restarts.
+// combines with the files it kept, also after the engine host restarts.
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { nodeFs } from '../support/nodeFs';
 import { docstripWith } from '../support/prepareV0Workspace';
 import { record, stagedEngine, writeResults } from './support';
 
-describe('gate 1 (engine level): cancel races and change sets', function () {
+describe('engine level: cancel races and change sets', function () {
   this.timeout(900000);
   let engine: EngineService;
   let tmp = '';
@@ -40,7 +40,7 @@ describe('gate 1 (engine level): cancel races and change sets', function () {
     console.log(`      results: ${writeResults()}`);
   });
 
-  it('G1E-01: twenty times, a compile is cancelled by the next one in the same tick; every surviving PDF is whole', async () => {
+  it('twenty times, a compile is cancelled by the next one in the same tick; every surviving PDF is whole', async () => {
     const p1 = projects.find((p) => p.id === 'P1') as CorpusProject;
     const p8 = projects.find((p) => p.id === 'P8') as CorpusProject;
     const a = await prepareCompile({ fs: nodeFs(p1.folder), mainRel: p1.main, engineSetting: 'pdflatex', pass: 'full' });
@@ -69,11 +69,11 @@ describe('gate 1 (engine level): cancel races and change sets', function () {
       assert.ok((await PDFDocument.load(y.result.pdf)).getPageCount() >= 1);
       assert.doesNotMatch(y.result.log, /^! |Fatal format file error|I can't find the format file/m, `midway round ${round}: the compile read a damaged file`);
     }
-    record('gate1-cancel-race', { rounds: 20, cancelled, midwayRounds: 12, midwayCancelled: midway });
+    record('cancel-race', { rounds: 20, cancelled, midwayRounds: 12, midwayCancelled: midway });
     console.log(`      20 rounds in the same tick (${cancelled} cancelled) and 12 midway (${midway} cancelled); every surviving PDF whole`);
   });
 
-  it('G1E-13: main files named "My Paper.tex", "résumé.tex" and "Paper.TEX", in a folder with a space, compile', async () => {
+  it('main files named "My Paper.tex", "résumé.tex" and "Paper.TEX", in a folder with a space, compile', async () => {
     const folder = path.join(tmp, 'names with space');
     mkdirSync(folder, { recursive: true });
     for (const name of ['My Paper.tex', 'résumé.tex', 'Paper.TEX']) {
@@ -87,7 +87,7 @@ describe('gate 1 (engine level): cancel races and change sets', function () {
     }
   });
 
-  it('G1E-03: the second compile of a project sends only the changed file; the host adds the rest', async () => {
+  it('the second compile of a project sends only the changed file; the host adds the rest', async () => {
     const folder = path.join(tmp, 'delta');
     mkdirSync(path.join(folder, 'figs'), { recursive: true });
     const p1 = projects.find((p) => p.id === 'P1') as CorpusProject;
@@ -115,7 +115,7 @@ describe('gate 1 (engine level): cancel races and change sets', function () {
     assert.ok(r3.pdf);
     assert.equal(engine.lastTransfer?.full, true);
     assert.match(r3.log, /DELTA-MARK-3/);
-    record('gate1-delta', { secondChanged: 1, bytesSecond: 0 });
+    record('delta', { secondChanged: 1, bytesSecond: 0 });
   });
 
   it('a PDF cut short is no PDF: xdvipdfmx failing at once, and a program stopping in the middle of the file', async () => {

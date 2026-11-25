@@ -1,4 +1,4 @@
-// The speed probe (src/engine-host/engine/speedProbe.ts; docs/DEVELOPING.md, "Measuring speed") must never reach a
+// The speed probe (src/engine-host/engine/speedProbe.ts; test/speed/README.md) must never reach a
 // shipped build, and must never change a compile unless it is on: every switch is read only with
 // LIVEMD2TEX_SPEED_PROBE=1, and a value off its list is ignored.
 
@@ -67,7 +67,6 @@ describe('speed probe', () => {
     assert.equal(off.synctexValue(), '1');
     assert.equal(off.lz4Slots(2), 2);
     assert.equal(off.lz4Slots(7), 7);
-    assert.deepEqual(off.probeEnv(), {});
     assert.equal(off.restoreUpper(), false);
     assert.equal(off.restoreLazy(), false);
     assert.equal(off.threadCpuMs(), 0);
@@ -86,7 +85,6 @@ describe('speed probe', () => {
     assert.equal(p.lz4Slots(2), 2);
     assert.equal(p.restoreUpper(), false);
     assert.equal(p.restoreLazy(), false);
-    assert.deepEqual(p.probeEnv(), {});
     p.applyJobSwitches('{"synctex":"-1","restore":"lazy"}');
     assert.equal(p.synctexValue(), '1');
     assert.equal(p.restoreLazy(), false);
@@ -110,7 +108,6 @@ describe('speed probe', () => {
   it('with the probe on, a job switches only its own run', () => {
     const p = loadProbe({ LIVEMD2TEX_SPEED_PROBE: '1', LIVEMD2TEX_SPEED_LZ4SLOTS: '64' });
     assert.equal(p.lz4Slots(2), 64);
-    assert.deepEqual(p.probeEnv(), { SOURCE_DATE_EPOCH: '1700000000', FORCE_SOURCE_DATE: '1' });
     p.applyJobSwitches('{"restore":"lazy-upper","synctex":"-1","stacklimit":"0"}');
     assert.equal(p.restoreLazy(), true);
     assert.equal(p.restoreUpper(), true);
@@ -120,5 +117,53 @@ describe('speed probe', () => {
     assert.equal(p.restoreLazy(), false);
     assert.equal(p.synctexValue(), '1');
     assert.equal(Error.stackTraceLimit, stackLimit);
+  });
+  it('the time after the last TeX pass is split in five parts, from the first open of the .xdv', () => {
+    const p = loadProbe({ LIVEMD2TEX_SPEED_PROBE: '1' });
+    assert.deepEqual(p.xdvParts({ restoreBeforeMs: 18.44, startedAt: 1000, ranAt: 1060, cpuMs: 31.26, openedAt: 1012.5, restoreAfterMs: 0, readPdfMs: 2.04 }), {
+      xdvRestoreBeforeMs: 18.4,
+      xdvStartupMs: 12.5,
+      xdvRunMs: 47.5,
+      xdvRunCpuMs: 31.3,
+      xdvRestoreAfterMs: 0,
+      xdvReadPdfMs: 2,
+    });
+    // No recorded open, or one outside the program's time: all of the program counts as start-up.
+    for (const openedAt of [null, 900, 2000]) {
+      const r = p.xdvParts({ restoreBeforeMs: 0, startedAt: 1000, ranAt: 1060, cpuMs: 0, openedAt, restoreAfterMs: 0, readPdfMs: 0 });
+      assert.equal(r.xdvStartupMs, 60);
+      assert.equal(r.xdvRunMs, 0);
+    }
+  });
+
+  it('stamps the first open of a .xdv file after it is armed, and no other open', () => {
+    const p = loadProbe({ LIVEMD2TEX_SPEED_PROBE: '1' });
+    const opened: string[] = [];
+    const M = {
+      FS: { lookupPath: () => 0, stat: () => 0, readdir: () => 0, open: (path: string) => void opened.push(path) },
+      LZ4: { stream_ops: { read: () => 0 }, codec: { uncompress: () => 0 } },
+    };
+    p.install(M as unknown as Parameters<typeof p.install>[0]);
+    const fs = M.FS as unknown as { open(path: string): void };
+    fs.open('/work/a.tex');
+    p.armXdvOpen();
+    fs.open('/work/a.tex');
+    assert.equal(p.takeXdvOpen(), null, 'a .tex file is not the .xdv');
+    p.armXdvOpen();
+    fs.open('/work/a.tex');
+    fs.open('/work/a.xdv');
+    fs.open('/work/a.xdv');
+    const at = p.takeXdvOpen();
+    assert.equal(typeof at, 'number');
+    assert.equal(p.takeXdvOpen(), at, 'taking disarms and keeps the first stamp');
+    p.armXdvOpen();
+    assert.equal(p.takeXdvOpen(), null, 'arming again clears the stamp');
+    assert.equal(opened.length, 5, 'the wrapper still opens every file');
+  });
+
+  it('without the probe on, arming stamps nothing', () => {
+    const p = loadProbe({});
+    p.armXdvOpen();
+    assert.equal(p.takeXdvOpen(), null);
   });
 });

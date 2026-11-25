@@ -1,4 +1,4 @@
-// The S3 test PDFs, read back with pdf.js under plain Node (under the stubs): five pages, the labelled lines in
+// The viewer's test PDFs, read back with pdf.js under plain Node (under the stubs): five pages, the labelled lines in
 // order, and a JPEG 2000 image that pdf.js decodes with its own OpenJPEG WebAssembly. This checks the
 // generator and the hand-written codestream without opening a VS Code window.
 
@@ -23,7 +23,7 @@ interface PdfJs {
   };
 }
 
-describe('S3 test PDFs read back with pdf.js under Node', function () {
+describe('the viewer test PDFs read back with pdf.js under Node', function () {
   this.timeout(60000);
 
   it('have five pages, labelled lines, and a JPEG 2000 image that pdf.js decodes with its WebAssembly', async () => {
