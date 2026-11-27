@@ -154,9 +154,17 @@ describe('live preview in VS Code', function () {
       const trace = seen.map((r) => `${r.generation}${r.cancelled ? 'x' : ''}${r.early?.used ? 'e' : ''}`).join(' ');
       assert.equal(last.cancelled, false, trace);
       assert.equal(last.generation, Math.max(...seen.map((r) => r.generation)), trace);
-      assert.ok(seen.some((r) => r.early?.used === true), `no compile ran in an early run: ${trace}`);
       await sleep(1800);
       assert.equal(api.compileRecords().slice(count).filter((r) => !r.cancelled && r.generation > last.generation).length, 0, 'a compile followed the last one');
+      // The compile that follows a completed pass runs in the early run that pass left. The compile before it may have
+      // been cancelled, and a cancelled pass leaves no early run, by design (core.ts, afterJob); on a slow runner that
+      // is the case above, so the early run is checked here, after a pass that finished.
+      await type(editor, 'i', 50);
+      const after = api.documentGeneration(main);
+      const followed = await withTimeout(api.nextCompile(main, { accept: (r) => r.generation >= after }), 60000, 'compile after a completed pass');
+      const all = api.compileRecords().slice(count).map((r) => `${r.generation}${r.cancelled ? 'x' : ''}${r.early?.used ? 'e' : ''}`).join(' ');
+      assert.equal(followed.cancelled, false, all);
+      assert.equal(followed.early?.used, true, `the compile after a completed pass did not run in an early run (${followed.early?.reason ?? 'no outcome'}): ${all}`);
       await revert(api, main);
     } finally {
       await settings.update('nextPassEarly', earlier, vscode.ConfigurationTarget.Global);
