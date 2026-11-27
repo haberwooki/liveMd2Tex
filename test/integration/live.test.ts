@@ -98,20 +98,69 @@ describe('live preview in VS Code', function () {
     if (!p1) {
       this.skip();
     }
-    const main = path.join(p1.folder, p1.main);
-    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(main));
-    const editor = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
-    const seen: CompileRecord[] = [];
-    const count = api.compileRecords().length;
-    await type(editor, '\n% a', 50);
-    await sleep(1150); // the pause has started a compile
-    await type(editor, 'bc', 50);
-    const last = await withTimeout(api.nextCompile(main), 60000, 'compile after the last pause');
-    seen.push(...api.compileRecords().slice(count));
-    assert.ok(seen.some((r) => r.cancelled), `no compile was cancelled: ${seen.map((r) => `${r.generation}${r.cancelled ? 'x' : ''}`).join(' ')}`);
-    assert.equal(last.cancelled, false);
-    assert.equal(last.generation, Math.max(...seen.map((r) => r.generation)));
-    await revert(api, main);
+    // With the early start on (the default for pdfLaTeX) a quick pass takes about 100 ms and can finish before the
+    // second typing on a fast machine, so there would be nothing to cancel. Off, the compile is still running then.
+    const settings = vscode.workspace.getConfiguration(COMMAND_PREFIX);
+    const earlier = settings.inspect<string>('nextPassEarly')?.globalValue;
+    await settings.update('nextPassEarly', 'off', vscode.ConfigurationTarget.Global);
+    try {
+      const main = path.join(p1.folder, p1.main);
+      const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(main));
+      const editor = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
+      const seen: CompileRecord[] = [];
+      const count = api.compileRecords().length;
+      await type(editor, '\n% a', 50);
+      await sleep(1150); // the pause has started a compile
+      await type(editor, 'bc', 50);
+      const last = await withTimeout(api.nextCompile(main), 60000, 'compile after the last pause');
+      seen.push(...api.compileRecords().slice(count));
+      assert.ok(seen.some((r) => r.cancelled), `no compile was cancelled: ${seen.map((r) => `${r.generation}${r.cancelled ? 'x' : ''}`).join(' ')}`);
+      assert.equal(last.cancelled, false);
+      assert.equal(last.generation, Math.max(...seen.map((r) => r.generation)));
+      await revert(api, main);
+    } finally {
+      await settings.update('nextPassEarly', earlier, vscode.ConfigurationTarget.Global);
+    }
+  });
+
+  it('with the early start on, typing during or after a quick pass still ends in a compile that holds every keystroke', async function () {
+    if (!p1) {
+      this.skip();
+    }
+    // A quick pass may finish before the second typing (nothing to cancel) or still run (it is cancelled): either
+    // way the last compile must be the newest generation, not cancelled, and nothing may compile after it.
+    const settings = vscode.workspace.getConfiguration(COMMAND_PREFIX);
+    const earlier = settings.inspect<string>('nextPassEarly')?.globalValue;
+    await settings.update('nextPassEarly', 'all', vscode.ConfigurationTarget.Global);
+    try {
+      const main = path.join(p1.folder, p1.main);
+      const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(main));
+      const editor = await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One });
+      // A compile first, so that the early run of the next pass is ready when the typing starts.
+      const warm = api.nextCompile(main);
+      await type(editor, '\n% e', 50);
+      await withTimeout(warm, 60000, 'compile before the second typing');
+      const count = api.compileRecords().length;
+      await type(editor, 'f', 50);
+      await sleep(1150); // the pause has started a compile
+      const beforeLast = api.documentGeneration(main);
+      await type(editor, 'gh', 50);
+      // The compile that holds the last keystroke: its generation has reached the document's newest. An earlier
+      // compile may still be finishing when the typing ends (a slow runner); it does not count.
+      const newest = api.documentGeneration(main);
+      assert.ok(newest > beforeLast, `the last typing did not raise the document's generation (${beforeLast} to ${newest})`);
+      const last = await withTimeout(api.nextCompile(main, { accept: (r) => r.generation >= newest }), 60000, 'compile holding the last keystroke');
+      const seen = api.compileRecords().slice(count);
+      const trace = seen.map((r) => `${r.generation}${r.cancelled ? 'x' : ''}${r.early?.used ? 'e' : ''}`).join(' ');
+      assert.equal(last.cancelled, false, trace);
+      assert.equal(last.generation, Math.max(...seen.map((r) => r.generation)), trace);
+      assert.ok(seen.some((r) => r.early?.used === true), `no compile ran in an early run: ${trace}`);
+      await sleep(1800);
+      assert.equal(api.compileRecords().slice(count).filter((r) => !r.cancelled && r.generation > last.generation).length, 0, 'a compile followed the last one');
+      await revert(api, main);
+    } finally {
+      await settings.update('nextPassEarly', earlier, vscode.ConfigurationTarget.Global);
+    }
   });
 
   it('the status bar switch: "on save" ignores typing; saving still compiles', async function () {

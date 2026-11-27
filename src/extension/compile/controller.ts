@@ -180,6 +180,11 @@ export class TexCompiler implements vscode.Disposable {
     return this.scheduler.runningKey;
   }
 
+  /** The newest event generation of the root document with key `key` (for the tests). */
+  generationOf(key: string): number {
+    return this.scheduler.generation(key);
+  }
+
   /** The status bar switch: live (after a pause) or on save only. Stored as the user's setting. */
   toggleLive(): Promise<void> {
     return this.status.toggleLive();

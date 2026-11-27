@@ -49,6 +49,8 @@ export interface TestApi extends ExtensionApi {
   compileRecords(): CompileRecord[];
   /** The root document (its key, a URI string) whose compile is running now, if any. */
   runningCompile(): string | undefined;
+  /** The newest event generation of the root document at `rootPath` (0 when none): a compile of it holds every edit so far once its generation reaches this. */
+  documentGeneration(rootPath: string): number;
   engineAvailable(): boolean;
   /** The compiling engine host's memory answer (with its early run's state), or null when it is not running. */
   engineStatus(): Promise<EngineMemory | null>;
@@ -183,6 +185,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
       }),
     compileRecords: () => compiler.records.slice(),
     runningCompile: () => compiler.runningKey,
+    documentGeneration: (rootPath: string) => compiler.generationOf(vscode.Uri.file(rootPath).toString()),
     engineAvailable: () => bundledEngineAssets(context.extensionPath) !== null,
     engineStatus: () => (engine ? engine.memory() : Promise.resolve(null)),
     previewOpen: (rootPath: string) => compiler.hasPreview(vscode.Uri.file(rootPath).toString()),
