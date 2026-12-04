@@ -9,7 +9,8 @@
 //
 // D holds core-data/data and extra-data/data unpacked from the packages as they ship; P holds the .vsix files,
 // whose SHA-256 the report names. Writes W/ours.json: per document the engine, each compile's outcome (PDF,
-// pages, fatal, missing files, seconds), for core alone the missing packages and where they are, and any attempt
+// pages, fatal, the files TeX reported not found (`missing`, which rule 1 counts), the files the preamble scan
+// lists (`scanMissing`, kept apart and not counted), seconds), for core alone the missing packages and where they are, and any attempt
 // the engine host's stubs blocked. It is written after every document; past --minutes no new document starts, and
 // the report counts the rest as not measured. It refuses to start unless this process's stubs are loaded and all
 // four engine files are staged, and records what the stubs blocked (its own attempts, and each compile's
@@ -46,7 +47,12 @@ interface Outcome {
   pages: number | null;
   fatal: boolean;
   timedOut: boolean;
+  /** The files TeX reported as not found (the log). Rule 1 counts these only. */
   missing: string[];
+  /** The files the document names that the preamble scan lists as missing. Reported, not counted by rule 1. */
+  scanMissing: string[];
+  /** The files the scan reached only through a package's requires list. Reported, not counted. */
+  scanMayNeed: string[];
   /** TeX's errors in the last pass's log (rule 4 compares them on another engine than TeX Live's). */
   errors?: number;
   unsupported?: string;
@@ -238,7 +244,7 @@ async function main(): Promise<void> {
 
   async function outcomeOf(c: Awaited<ReturnType<typeof compile>>): Promise<Outcome> {
     const log = c.result?.log ?? '';
-    const scanned = (c.prepared.packageScan?.missing ?? []).map((m) => m.file);
+    const scan = c.prepared.packageScan;
     return {
       pdf: Boolean(c.result?.pdf),
       pages: await pagesOf(c.result?.pdf ?? null),
@@ -246,7 +252,9 @@ async function main(): Promise<void> {
       timedOut: c.timedOut,
       ...(c.engineStopped ? { engineStopped: true } : {}),
       ...(c.restartFailed ? { restartFailed: true } : {}),
-      missing: [...new Set([...scanned, ...helpers.notFoundInLog(log)])].sort(),
+      missing: [...new Set(helpers.notFoundInLog(log))].sort(),
+      scanMissing: [...new Set((scan?.missing ?? []).map((m) => m.file))].sort(),
+      scanMayNeed: [...new Set((scan?.mayNeed ?? []).map((m) => m.file))].sort(),
       errors: helpers.errorsInLog(log),
       seconds: c.seconds,
     };
@@ -286,14 +294,16 @@ async function main(): Promise<void> {
       try {
         const first = await compileDocument(doc, coreAlone);
         const core = await outcomeOf(first);
-        const missingCore = core.missing.map((file) => {
-          const m = first.prepared.packageScan?.missing.find((x) => x.file === file);
+        // The files TeX reported, and the ones the document names that the scan lists (a .bst that BibTeX cannot open is not in the TeX log).
+        const missingCore = [...new Set([...core.missing, ...core.scanMissing])].sort().map((file) => {
+          const m = [...(first.prepared.packageScan?.missing ?? []), ...(first.prepared.packageScan?.mayNeed ?? [])].find((x) => x.file === file);
           return { file, package: m?.package ?? extraFiles[file] ?? file, inExtra: m?.offer?.id === EXTRA_DATA_NAME || file in extraFiles };
         });
-        // The add-on is mounted only for a file the core lacks: with nothing missing, its result is the core's.
+        // The add-on is mounted only for a file the core lacks (reported by TeX, or named by the document and listed
+        // by the scan): with nothing missing, its result is the core's.
         let extraOutcome: Outcome | undefined;
         const runs = [first];
-        if (core.missing.length > 0) {
+        if (core.missing.length > 0 || core.scanMissing.length > 0) {
           let again = await compileDocument(doc, withExtra);
           runs.push(again);
           const more = again.result ? imagesForNotFound(again.result, again.prepared) : [];
@@ -324,7 +334,7 @@ async function main(): Promise<void> {
         );
       } catch (err) {
         // A document the route cannot even prepare (a file it refuses, say): a fatal error for both.
-        const failed: Outcome = { pdf: false, pages: null, fatal: true, timedOut: false, missing: [], seconds: 0 };
+        const failed: Outcome = { pdf: false, pages: null, fatal: true, timedOut: false, missing: [], scanMissing: [], scanMayNeed: [], seconds: 0 };
         results[doc.key] = { engine: doc.engine ?? 'pdflatex', core: failed, extra: failed, missingCore: [], error: err instanceof Error ? err.message.slice(0, 200) : String(err) };
         console.log(`  ${doc.key}: not compiled (${err instanceof Error ? err.message : String(err)})`);
       }

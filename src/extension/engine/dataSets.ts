@@ -48,8 +48,9 @@ import type { InstalledSet, KnownSet } from '../project/packageScan';
  *            TEXMFDIST) and each format's path and SHA-256. The core image is the TeX tree, its generated
  *            files and the formats: the engine needs no other file of its own.
  *   elsewhere  (core only) the data sets this one knows of: their file lists, so a missing file can name the
- *            add-on that has it, and each package's requires, so the first message also names a dependency that
- *            no set has; the core manifest of the bundle builder lists the real extra-data files and requires.
+ *            add-on that has it, and each package's requires, which the scan follows to mount files (a file found
+ *            only that way is never named as missing); the core manifest of the bundle builder lists the real
+ *            extra-data files and requires.
  */
 export interface DataManifest {
   format: number;

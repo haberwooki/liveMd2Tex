@@ -25,7 +25,7 @@ type Frame = {
   source: { maxBytes: number };
   compile: { pageTolerance: number };
 };
-type Outcome = { pdf: boolean; pages: number | null; fatal: boolean; missing: string[]; errors?: number; engine?: string; timedOut?: boolean; unsupported?: string; engineStopped?: boolean; restartFailed?: boolean };
+type Outcome = { pdf: boolean; pages: number | null; fatal: boolean; missing: string[]; scanMissing?: string[]; scanMayNeed?: string[]; errors?: number; engine?: string; timedOut?: boolean; unsupported?: string; engineStopped?: boolean; restartFailed?: boolean };
 type Share = { k: number; n: number; share: number | null; low: number | null; high: number | null };
 type LeftOut = Record<'not measured' | 'broken as submitted' | 'fails on TeX Live', number>;
 type LocalCounts = { examples: Record<string, number>; templates: number; beamer: number };
@@ -112,7 +112,7 @@ interface Lib {
     engines: Record<string, { papers: number; leftOut: number }>;
     missingPackages: { package: string; documents: number; where: string; files: string[] }[];
     excluded: { key: string; as: string; why: string }[];
-    documents: { key: string; core: string }[];
+    documents: { key: string; core: string; scanMissing?: { core: string[]; extra: string[] }; scanMayNeed?: { core: string[]; extra: string[] } }[];
   };
 }
 
@@ -354,6 +354,27 @@ describe('the coverage measurement (pure parts)', () => {
     assert.deepEqual(lib.chooseMain(files({ 'sub/a.tex': MAIN })), { skip: 'no LaTeX main file' }, 'only top-level files are main files');
     assert.equal(lib.shippedBbl(files({ 'paper.tex': MAIN, 'paper.bbl': 'x' }), 'paper.tex'), 'paper.bbl');
     assert.equal(lib.shippedBbl(files({ 'paper.tex': MAIN }), 'paper.tex'), null);
+  });
+
+  it('rule 1 counts the files TeX reported, not the scan list; the scan list is reported apart', () => {
+    const ref: Outcome = { pdf: true, pages: 10, fatal: false, missing: [] };
+    const scanOnly: Outcome = { pdf: true, pages: 10, fatal: false, missing: [], scanMissing: [], scanMayNeed: ['pdfmetadata.sty', 'luatex85.sty'] };
+    assert.deepEqual(lib.judge(scanOnly, ref), { compiles: true, why: 'compiles' });
+    assert.deepEqual(lib.judge({ ...scanOnly, missing: ['real.sty'] }, ref), { compiles: false, why: 'missing real.sty' });
+    // Through assemble and the report: the document compiles, and its scan list is kept beside the verdict.
+    const results = {
+      0: {
+        shard: { shard: '0/1', documents: [{ key: 'example:koma' }], unreadable: [] },
+        ours: { documents: { 'example:koma': { engine: 'pdflatex', core: scanOnly, extra: scanOnly, missingCore: [] } } },
+        reference: { documents: { 'example:koma': { engine: 'pdflatex', pdf: true, pages: 10, fatal: false, timedOut: false, missing: [] } } },
+      },
+    };
+    const { documents } = lib.assemble([{ key: 'example:koma', kind: 'example', stratum: 'fonts', shard: 0 }], 1, results);
+    const r = lib.buildReport(documents, { strata: {} }, 1, 'example');
+    assert.equal(r.documents[0].core, 'compiles');
+    const both = ['pdfmetadata.sty', 'luatex85.sty'];
+    assert.deepEqual(r.documents[0].scanMayNeed, { core: both, extra: both });
+    assert.equal(r.documents[0].scanMissing, undefined);
   });
 
   it('says when a compile compiles: no missing file, no fatal error, within one page of the reference', () => {
@@ -743,6 +764,10 @@ describe('the coverage measurement (pure parts)', () => {
     // The runner records TeX's error count, and tries a failed start or load once more for the document.
     assert.ok(runner.includes('errors: helpers.errorsInLog(log),'), 'the extension side counts errors');
     assert.ok(runner.includes('workers.startRetried++;'), 'a failed start or load is tried once more');
+    // Rule 1 counts the log only, and the add-on compile still runs for a file the document names that the scan lists.
+    assert.ok(runner.includes('missing: [...new Set(helpers.notFoundInLog(log))].sort(),'), 'rule 1 reads the log only');
+    assert.ok(runner.includes('if (core.missing.length > 0 || core.scanMissing.length > 0) {'), 'the add-on compile also follows the scan');
+    assert.ok(runner.includes('scanMayNeed: ['), 'the scan lists are recorded apart');
     const script = readFileSync(path.join(root, 'scripts', 'coverage.mjs'), 'utf8');
     assert.ok(script.includes('errors: errorsInLog(text),'), 'the TeX Live side counts errors');
     // The bound: at most 5 % of a part not measured.

@@ -137,9 +137,12 @@ These rules hold for everyone who installs the extension.
   The worker joins the lists of the images it mounts, core first, into the one file that the engine's stand-in for
   fontconfig reads. So an add-on's fonts are found by name once it is mounted.
 - **Package help.** Before each compile a preamble scan lists every file the document needs that no installed
-  set has, in one message with the fix. It follows the dependencies of the packages it knows. It cannot yet follow
-  those of a package in a data set that is not installed; that needs the set's manifest to list them. The fix: install
-  the add-on, add a package from a file (a `.sty`, `.cls`, `.dtx` with `.ins` built on the bundled engine, or a CTAN
+  set has, in one message with the fix. It follows the dependencies of the packages it knows, but a dependency list
+  holds every file a package may load, conditional loads included, and TeX often never asks for some of them (KOMA-Script
+  lists `pdfmetadata.sty`, and ten packages list `luatex85.sty`). So the scan names a file as missing only when the
+  document itself asks for it. A file reached only through a dependency list is kept apart as "may be needed". It is
+  never a notice, and no offer uses it. If TeX does ask for it, the compile's log reports it. The fix: install the
+  add-on, add a package from a file (a `.sty`, `.cls`, `.dtx` with `.ins` built on the bundled engine, or a CTAN
   ZIP), or put a copy in the project. Font packages and packages that need an outside program get their own
   message.
 - **Results.** A PDF that comes back cut short is no PDF: the compile fails, and the preview keeps the last

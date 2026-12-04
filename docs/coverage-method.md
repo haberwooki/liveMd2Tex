@@ -207,7 +207,10 @@ error.
 
 A compile **compiles** when all of these hold:
 
-1. **No missing file.** The preamble scan lists no missing file, and the log reports no "File ... not found".
+1. **No missing file.** The log reports no "File ... not found". The preamble scan's list is recorded beside it
+   (`scanMissing` for files the document names, `scanMayNeed` for files only a package's list reaches) but is not
+   counted: the second can name files that a package may load and TeX never asks for. A `.bst` that BibTeX cannot
+   open is not in the TeX log, so on the extension's side only rule 3 can catch it.
 2. **No fatal error.** A PDF with pages comes back, the log has no "Emergency stop" and no "Fatal error", the
    engine did not fail, and the compile finished within **300 seconds**.
 3. **The same length.** Its page count is within **one page** of the reference's.
@@ -219,8 +222,8 @@ A compile **compiles** when all of these hold:
    what the package does; this rule counts that as a failure. A document whose two counts are not both recorded
    is not measured, and counts in the bound on "not measured" like every other cause.
 
-The reference is held to rules 1 and 2 as well (the preamble scan is the extension's own, so for the reference
-rule 1 is its log). A document whose reference compile breaks one is left out of the shares and listed; it never
+The reference is held to rules 1 and 2 as well (the preamble scan is the extension's own, and rule 1 is the
+log on both sides). A document whose reference compile breaks one is left out of the shares and listed; it never
 counts against the extension:
 
 - with a file missing on TeX Live too, it is **broken as submitted** (a figure the source lacks, say);
@@ -232,7 +235,8 @@ part, how many documents ran on another engine than the reference, how many of t
 many fail only by rule 4.
 
 With the add-on, a document that compiled with core alone, with no missing file and no "not found" in its log,
-compiles the same way: the add-on is mounted only for a file the core lacks (docs/DESIGN.md#engine-and-data). Such
+compiles the same way: the add-on is mounted only for a file the core lacks, whether TeX reported it or the document
+names it and the scan lists it (docs/DESIGN.md#engine-and-data). Such
 a document is not compiled twice; its core result stands for both.
 
 ## Every document is counted
@@ -390,7 +394,7 @@ It links this note.
 ## Changes since the method was first written down
 
 The method was first committed in 845b14b (2026-10-26). These changes came after that commit. All but the last were
-made before any run on CI; the last is planned, not yet made:
+made before any run on CI. The last came after the first run:
 
 | Date | Change | Effect on the shares |
 |---|---|---|
@@ -423,7 +427,7 @@ made before any run on CI; the last is planned, not yet made:
 | 2026-10-27 | A failed start or load is tried once more for the document, on a fresh service, before the document is "not measured". | Can turn a "not measured" into a measurement, either way |
 | 2026-10-27 | The tlpdb is fetched in the same three rounds as an archive, and an earlier run's sample is removed before the stage can stop. | Moves no number |
 | 2026-10-27 | Rule 4's loose ends. A document rule 4 cannot judge (an error count missing on one side) now counts in the bound on "not measured", as every other cause does; it had been left out of the count. The reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across lines on one side only. The method says what the shard check can and cannot catch. | None of these can raise a share |
-| 2026-11-24 | To be made, after the first run: rule 1 failed documents for files the preamble scan lists but TeX never loads. With the add-on installed, the scan follows each add-on package's list of files it may load, so it names files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The check is to count only the files TeX reports as not found, with the scan's list given beside it, and the measurement is to be run again. The rules above are unchanged until then. | Can only raise the shares |
+| 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement is to be run again. | Can only raise the shares |
 
 ## The arXiv frame (disabled: it waits for arXiv's permission)
 

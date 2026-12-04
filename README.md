@@ -201,8 +201,10 @@ folder's settings cannot switch on the HTML view for VS Code's own Markdown prev
 
 ## When a package is missing
 
-Before each compile the extension reads the preamble. Each file that no installed package set has is listed in
-the Problems panel and in one notification, with what to do:
+Before each compile the extension reads the preamble. Each file that the document asks for and no installed package
+set has is listed in the Problems panel and in one notification, with what to do. A file that only another package
+loads is not listed, since TeX may never ask for it. If TeX does, its error in the Problems panel names the file and
+where to get it.
 
 - **Install Extra Packages**, when the add-on has it. The button opens VS Code's Extensions view on the add-on,
   and you install it there. In the preview the button finds nothing; install the add-on's `.vsix` (see Preview).

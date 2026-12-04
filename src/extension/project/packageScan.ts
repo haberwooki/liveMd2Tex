@@ -1,6 +1,7 @@
 // The preamble scan of docs/DESIGN.md#architecture, #engine-and-data: before a compile, every file the document's packages need
 // that is not in the installed data sets, dependencies included, in one list with plain words, and what to do
-// about each. It reads \documentclass, \usepackage and \RequirePackage (options and lists), \usetikzlibrary,
+// about each. Dependencies a package only may load are kept apart (mayNeed) and never named as missing.
+// It reads \documentclass, \usepackage and \RequirePackage (options and lists), \usetikzlibrary,
 // \usepgfplotslibrary, Beamer's \usetheme and \usecolortheme (and the font, inner and outer themes),
 // \bibliographystyle, and the \input and \include files that do not come from the project. Pure: the caller
 // passes the project's files and the data sets' package indexes.
@@ -132,7 +133,14 @@ export interface OutsideProgram {
 
 export interface ScanResult {
   requests: number;
+  /** Files the document itself names: TeX asks for these, so each one is a notice. */
   missing: MissingFile[];
+  /**
+   * Files reached only by walking a package's `requires` list, which holds every file the package may load
+   * (conditional loads too). TeX may never ask for them, so they are never a "missing" notice. No notice or offer
+   * reads them; the coverage run records them.
+   */
+  mayNeed: MissingFile[];
   outside: OutsideProgram[];
   /** Packages of installed non-core sets the compile needs, by set id (their files go into the compile). */
   needed: Map<string, Set<string>>;
@@ -166,7 +174,7 @@ const FONT_PACKAGES = new Set([
 const nameOf = (file: string) => file.replace(/\.(sty|cls|bst|code\.tex|tex)$/i, '');
 
 export function scanPackages(requests: PackageRequest[], input: ScanInput): ScanResult {
-  const result: ScanResult = { requests: requests.length, missing: [], outside: [], needed: new Map() };
+  const result: ScanResult = { requests: requests.length, missing: [], mayNeed: [], outside: [], needed: new Map() };
   if (!input.core) {
     return result;
   }
@@ -233,7 +241,8 @@ export function scanPackages(requests: PackageRequest[], input: ScanInput): Scan
       if (hit) {
         offer = { id: set.id, label: set.label };
         pkg = set.files[hit];
-        // Its dependencies too, so a file that no set has is named now, not after the add-on is installed.
+        // Its dependencies too, so a file that no set has is known now, not after the add-on is installed. They are
+        // only "may be needed" (see ScanResult.mayNeed).
         for (const req of set.requires?.[pkg] ?? []) {
           if (!(req in set.files)) {
             queue.push({ candidates: [req], via: { package: pkg }, command: req.endsWith('.cls') ? '\\LoadClass' : '\\RequirePackage' });
@@ -248,7 +257,9 @@ export function scanPackages(requests: PackageRequest[], input: ScanInput): Scan
     if ((item.command === '\\input' || item.command === '\\include') && !offer) {
       continue;
     }
-    result.missing.push({ file, package: pkg, via: item.via, offer, font: FONT_PACKAGES.has(nameOf(file)) || FONT_PACKAGES.has(pkg), command: item.command });
+    const entry: MissingFile = { file, package: pkg, via: item.via, offer, font: FONT_PACKAGES.has(nameOf(file)) || FONT_PACKAGES.has(pkg), command: item.command };
+    // A file reached only through a package's requires list is "may be needed": the log names it if TeX asks.
+    (('package' in item.via) ? result.mayNeed : result.missing).push(entry);
   }
 
   for (const r of requests) {
@@ -278,6 +289,7 @@ const what = (m: MissingFile) =>
 
 /** The plain-words message for one missing file (docs/DESIGN.md#engine-and-data). */
 export function missingMessage(m: MissingFile): string {
+  // Only a file reached through a package's list has `via.package`; no notice is made for such a file now.
   const head = 'package' in m.via ? `"${m.file}", which ${m.via.package} loads,` : `"${m.file}" (${what(m)})`;
   if (m.font) {
     return (

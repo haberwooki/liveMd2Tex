@@ -93,26 +93,39 @@ describe('the preamble scan resolves through the data sets', () => {
     assert.equal(r.requests, 6);
   });
 
-  it('an installed add-on supplies the package and its own dependencies, and names a dependency nobody has', () => {
+  it('an installed add-on supplies the package; a dependency nobody has is only "may be needed", not missing', () => {
     const r = scanPackages(reqs('\\documentclass{article}\n\\usepackage{fancy}\n\\begin{document}\\end{document}'), input({ installed: [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', index: extra }], elsewhere: [] }));
     assert.deepEqual([...(r.needed.get('livemd2tex-extra-data') ?? [])], ['fancy']);
-    assert.deepEqual(
-      r.missing.map((m) => [m.file, 'package' in m.via ? m.via.package : 'doc']),
-      [['gone.sty', 'fancy']],
-    );
-    assert.match(missingMessage(r.missing[0]), /^"gone\.sty", which fancy loads, is not inside the installed packages/);
+    assert.deepEqual(r.missing, [], 'a file TeX was not asked for is never a missing notice');
+    assert.deepEqual(r.mayNeed.map((m) => [m.file, 'package' in m.via ? m.via.package : 'doc']), [['gone.sty', 'fancy']]);
+    assert.deepEqual(scanDiagnostics(r, 'paper/main.tex'), []);
   });
 
-  it('a package only in a set that is not installed: its dependency that no set has is named now', () => {
+  it('a KOMA-like package whose requires lists a file in neither data set gives no missing-file notice', () => {
+    const koma = index({ 'koma-script': { files: ['scrartcl.cls'], requires: ['pdfmetadata.sty', 'luatex85.sty'] } });
+    const r = scanPackages(reqs('\\documentclass{scrartcl}\n\\begin{document}\\end{document}'), input({ installed: [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', index: koma }], elsewhere: [] }));
+    assert.deepEqual(r.missing, []);
+    assert.deepEqual(r.mayNeed.map((m) => m.file).sort(), ['luatex85.sty', 'pdfmetadata.sty']);
+    assert.deepEqual(scanDiagnostics(r, 'paper/main.tex'), []);
+    // The same package, not installed: the add-on is offered for the class, and its requires stay quiet.
+    const elsewhere = [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', files: { 'scrartcl.cls': 'koma-script' }, requires: { 'koma-script': ['pdfmetadata.sty'] } }];
+    const off = scanPackages(reqs('\\documentclass{scrartcl}\n\\begin{document}\\end{document}'), input({ elsewhere }));
+    assert.deepEqual(off.missing.map((m) => [m.file, m.offer?.id ?? null]), [['scrartcl.cls', 'livemd2tex-extra-data']]);
+    assert.deepEqual(off.mayNeed.map((m) => m.file), ['pdfmetadata.sty']);
+  });
+
+  it('a file the document names stays in missing when an installed package also requires it', () => {
+    const text = '\\documentclass{article}\n\\usepackage{fancy}\n\\usepackage{gone}\n\\begin{document}\\end{document}';
+    const r = scanPackages(reqs(text), input({ installed: [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', index: extra }], elsewhere: [] }));
+    assert.deepEqual(r.missing.map((m) => [m.file, 'file' in m.via ? m.via.line : 0]), [['gone.sty', 3]]);
+    assert.deepEqual(r.mayNeed, []);
+  });
+
+  it('a package only in a set that is not installed: its dependency that no set has is kept as "may be needed"', () => {
     const elsewhere = [{ id: 'livemd2tex-extra-data', label: 'Extra Packages add-on', files: { 'fancy.sty': 'fancy', 'fancy.cfg': 'fancy' }, requires: { fancy: ['xcolor.sty', 'gone.sty', 'fancy.cfg'] } }];
     const r = scanPackages(reqs('\\documentclass{article}\n\\usepackage{fancy}\n\\begin{document}\\end{document}'), input({ elsewhere }));
-    assert.deepEqual(
-      r.missing.map((m) => [m.file, m.offer?.id ?? null, 'package' in m.via ? m.via.package : 'doc']),
-      [
-        ['fancy.sty', 'livemd2tex-extra-data', 'doc'],
-        ['gone.sty', null, 'fancy'],
-      ],
-    );
+    assert.deepEqual(r.missing.map((m) => [m.file, m.offer?.id ?? null]), [['fancy.sty', 'livemd2tex-extra-data']]);
+    assert.deepEqual(r.mayNeed.map((m) => [m.file, m.offer?.id ?? null, 'package' in m.via ? m.via.package : 'doc']), [['gone.sty', null, 'fancy']]);
   });
 
   it('a \\bibliographystyle in the body counts too', () => {

@@ -1076,7 +1076,14 @@ export function leftOutAs(why) {
  * document's outcome.
  */
 export function buildReport(documents, frame = { strata: {} }, tolerance = 1, mainKind = 'paper') {
-  const judged = documents.map((d) => ({ ...d, ...judgeDocument(d, tolerance) }));
+  // The judgement replaces `core` and `extra`, so the scan's lists are taken from the outcomes first.
+  const scanLists = (d, key) => ({ core: d.core?.[key] ?? [], extra: (d.extra ?? d.core)?.[key] ?? [] });
+  const judged = documents.map((d) => ({
+    ...d,
+    scanLists: scanLists(d, 'scanMissing'),
+    mayNeedLists: scanLists(d, 'scanMayNeed'),
+    ...judgeDocument(d, tolerance),
+  }));
   const share = (docs, which) => {
     const counted = docs.filter((d) => d[which].compiles !== null);
     return wilson(counted.filter((d) => d[which].compiles).length, counted.length);
@@ -1201,6 +1208,9 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
       ...(d.swapped ? { ranOn: d.ourEngine } : {}),
       core: d.core.why,
       extra: d.extra.why,
+      // The preamble scan's lists, beside the log's: rule 1 does not count them, a later review can re-score with them.
+      ...(d.scanLists.core.length || d.scanLists.extra.length ? { scanMissing: d.scanLists } : {}),
+      ...(d.mayNeedLists.core.length || d.mayNeedLists.extra.length ? { scanMayNeed: d.mayNeedLists } : {}),
     })),
   };
 }

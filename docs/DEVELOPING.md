@@ -1010,7 +1010,9 @@ Tests:
   `\usepgfplotslibrary`, Beamer's `\usetheme`, `\usecolortheme` and the font, inner and outer themes,
   `\bibliographystyle`, and bare `\input` and `\include` names. It resolves each file through the data sets'
   package indexes and lists every file that no installed set has, in one go, in the Problems panel and in one
-  notification: the file, its package, and what to do. The compile still runs; TeX's own "not found" error then
+  notification: the file, its package, and what to do. Only files the document names count. A file reached only by
+  walking a package's `requires` list goes to `ScanResult.mayNeed`, which no notice uses, because the list holds files
+  the package loads only sometimes (`pdfmetadata.sty` for KOMA-Script). The compile still runs; TeX's own "not found" error then
   also names the package and the data set that has it. The CTAN address is in the text; for a single missing
   package the notification also has a button for its CTAN page, which VS Code opens only after its own link
   prompt.
