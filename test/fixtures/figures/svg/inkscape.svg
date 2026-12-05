@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Written by hand in the shape Inkscape 1.x saves: namedview, layers, styles, gradients by href, markers, text lines. -->
+<svg
+   width="120mm"
+   height="80mm"
+   viewBox="0 0 120 80"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3"
+   sodipodi:docname="figure.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     inkscape:document-units="mm" />
+  <defs
+     id="defs1">
+    <linearGradient
+       id="linearGradient1"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#3465a4;stop-opacity:1;"
+         offset="0"
+         id="stop1" />
+      <stop
+         style="stop-color:#3465a4;stop-opacity:0;"
+         offset="1"
+         id="stop2" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient1"
+       id="linearGradient2"
+       x1="10"
+       y1="10"
+       x2="60"
+       y2="40"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1,0,0,1.2,0,-2)" />
+    <marker
+       style="overflow:visible"
+       id="ArrowWide"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Wide arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         style="fill:none;stroke:context-stroke;stroke-width:1;stroke-linecap:butt"
+         d="M 3,-3 0,0 3,3"
+         transform="rotate(180,0.125,0)"
+         sodipodi:nodetypes="ccc"
+         id="path1" />
+    </marker>
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-5,3)">
+    <rect
+       style="fill:url(#linearGradient2);fill-opacity:1;stroke:#000000;stroke-width:0.5;stroke-linejoin:round;stroke-dasharray:none"
+       id="rect1"
+       width="50"
+       height="30"
+       x="10"
+       y="10"
+       ry="3" />
+    <ellipse
+       style="fill:#ef2929;fill-opacity:0.6;stroke:#a40000;stroke-width:0.8;stroke-dasharray:1.6,0.8;stroke-dashoffset:0.4"
+       id="path2"
+       cx="85"
+       cy="25"
+       rx="18"
+       ry="12" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:0.6;marker-end:url(#ArrowWide)"
+       d="m 35,45 c 10,15 30,15 45,-5"
+       id="path3"
+       sodipodi:nodetypes="cc" />
+    <text
+       xml:space="preserve"
+       style="font-size:5.64444px;line-height:1.25;font-family:sans-serif;stroke-width:0.264583"
+       x="12"
+       y="60"
+       id="text1"><tspan
+         sodipodi:role="line"
+         id="tspan1"
+         style="stroke-width:0.264583"
+         x="12"
+         y="60">Input $x$</tspan><tspan
+         sodipodi:role="line"
+         style="stroke-width:0.264583"
+         x="12"
+         y="67.055557"
+         id="tspan2">second line</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-size:4.9389px;text-anchor:middle;text-align:center;fill:#204a87"
+       x="85"
+       y="45"
+       id="text2"
+       transform="rotate(-15,85,45)"><tspan
+         sodipodi:role="line"
+         id="tspan3"
+         x="85"
+         y="45"
+         style="font-weight:bold">$\alpha \to \beta$</tspan></text>
+  </g>
+</svg>

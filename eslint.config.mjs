@@ -7,6 +7,8 @@
 //     tasks, ShellExecution, ProcessExecution, window.createTerminal;
 //   - the VS Code Git extension ("vscode.git") banned: it runs git.exe;
 //   - node:wasi only under src/spikes/s1c/ (the future S1c spike);
+//   - the figure converters (src/shared/figures/, src/engine-host/figures/) read no file and start nothing: no fs,
+//     os, worker_threads or process modules there (they get their input as bytes, docs/DESIGN.md, "Figures");
 //   - no fetch, WebSocket, XMLHttpRequest, EventSource, RTCPeerConnection, WebTransport or sendBeacon in src/;
 //   - no require(), dynamic import() (outside the webview), process.binding or getBuiltinModule in src/, so
 //     no module can slip past the import rules;
@@ -25,8 +27,13 @@ const NETWORK_MODULES = ['http', 'https', 'net', 'tls', 'dgram', 'http2', 'ws', 
 const PROCESS_AND_PORT_MODULES = ['inspector', 'cluster'];
 const NETWORK_GLOBALS = ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource', 'RTCPeerConnection', 'WebTransport'];
 const both = (names) => names.flatMap((n) => [n, `node:${n}`]);
+// What the figure converters may not import: they get their input as bytes and give back a drawing.
+const FILE_MODULES = ['fs', 'fs/promises', 'os', 'process', 'worker_threads', 'child_process', 'module', 'vm'];
+const FIGURE_CONVERTERS = ['src/shared/figures/**/*.ts', 'src/engine-host/figures/**/*.ts'];
+// The converter thread's entry and its client side are the only files there that talk to another thread.
+const FIGURE_THREAD = 'src/engine-host/figures/converterThread.ts';
 
-function restrictedImports({ allowChildProcess = false, allowWasi = false, allowModuleLoader = false, banNode = false, banVscode = false } = {}) {
+function restrictedImports({ allowChildProcess = false, allowWasi = false, allowModuleLoader = false, banNode = false, banVscode = false, banFiles = false } = {}) {
   const paths = both(NETWORK_MODULES).map((name) => ({
     name,
     message: 'No network module anywhere in the extension (docs/DESIGN.md#rules).',
@@ -60,6 +67,14 @@ function restrictedImports({ allowChildProcess = false, allowWasi = false, allow
   }
   if (banVscode) {
     paths.push({ name: 'vscode', message: 'The vscode module exists only in the extension host.' });
+  }
+  if (banFiles) {
+    paths.push(
+      ...both(FILE_MODULES).map((name) => ({
+        name,
+        message: 'A figure converter reads only the bytes it is given: no file, process or thread module (docs/DESIGN.md, "Figures").',
+      })),
+    );
   }
   const patterns = [
     { group: ['ws/*', 'undici/*'], message: 'No network module anywhere in the extension (docs/DESIGN.md#rules).' },
@@ -175,6 +190,11 @@ export default defineConfig([
   {
     files: ['src/engine-host/**/*.ts'],
     rules: { '@typescript-eslint/no-restricted-imports': restrictedImports({ banVscode: true }) },
+  },
+  {
+    files: FIGURE_CONVERTERS,
+    ignores: [FIGURE_THREAD],
+    rules: { '@typescript-eslint/no-restricted-imports': restrictedImports({ banVscode: true, banFiles: true }) },
   },
   {
     files: [GLUE_LOADER],

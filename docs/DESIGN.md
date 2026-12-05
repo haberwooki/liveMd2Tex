@@ -63,9 +63,9 @@ These rules hold for everyone who installs the extension.
 | `src/extension/coexist` | Living beside LaTeX Workshop |
 | `src/extension/diagnostics` | The TeX log parser and the plain-words help for TeX errors |
 | `src/extension/templates` | "New document from template" |
-| `src/engine-host` | The engine host process and its workers |
+| `src/engine-host` | The engine host process and its workers; `figures/`, the figure converter thread (Figures) |
 | `src/converter` | Markdown to LaTeX |
-| `src/synctex`, `src/git`, `src/shared` | The SyncTeX reader, a read-only Git reader, types and checks shared by the processes |
+| `src/synctex`, `src/git`, `src/shared` | The SyncTeX reader, a read-only Git reader, types and checks shared by the processes; `shared/figures/`, a figure's drawing and the PDF writer |
 | `scripts` | Build, staging, scans, the fresh public history |
 | `templates`, `walkthrough` | The starting documents and the walkthrough pages; both ship in the package |
 
@@ -77,8 +77,9 @@ These rules hold for everyone who installs the extension.
    missing (`compile/runner.ts`, `pipeline.ts`; for Markdown the converter runs first).
 3. The engine service sends only the files that changed since the last compile (the change set) to the engine
    host (`engine/engineService.ts`).
-4. The engine host gives the job to a worker, which mounts the TeX image and the data images the job lists, and
-   runs LaTeX, bibtex8 and the passes the log asks for (`src/engine-host/engine/`).
+4. The engine host gives the job to a worker, which mounts the TeX image and the data images the job lists, writes
+   the job's `.eps` and `.svg` figures as PDF (Figures), and runs LaTeX, bibtex8 and the passes the log asks for
+   (`src/engine-host/engine/`).
 5. The result comes back: the log's problems go to the Problems panel, the PDF to the preview, its SyncTeX data
    to the SyncTeX worker, and on a save the PDF next to the source (`compile/runner.ts`, `outputs.ts`).
 
@@ -148,6 +149,44 @@ These rules hold for everyone who installs the extension.
 - **Results.** A PDF that comes back cut short is no PDF: the compile fails, and the preview keeps the last
   good one.
 
+### EPS figures under XeLaTeX
+
+Under pdfLaTeX, epstopdf includes `fig-eps-converted-to.pdf` for `\includegraphics{fig.eps}`. Under XeTeX,
+epstopdf does nothing, and `xetex.def` hands the `.eps` file to xdvipdfmx. xdvipdfmx then tries to run Ghostscript
+through our `system()` stub, which runs nothing, so the figure is lost and xdvipdfmx fails. A XeLaTeX job with a
+converted figure therefore loads one graphics rule of ours, which includes the same converted PDF. The code is in
+`src/engine-host/engine/xetexEps.ts`. How the converted PDF is made, cached and named is in "Figures" below.
+
+- **When.** The job field `xetexEpsRule` turns it on. The extension sets it for a XeLaTeX job whose files, or whose
+  figure requests' outputs, hold a converted figure beside its source, such as `fig-eps-converted-to.pdf` beside
+  `fig.eps` (`engineJobs.ts`, `xetexEpsRuleFor`, which `pipeline.ts` calls when it builds the job, before the worker
+  writes any figure). So an `.eps` that the figure route converts, or gives a placeholder, turns the rule on.
+  pdfLaTeX ignores the field. A figure outside the main file's folder comes in by its own name, and the pipeline
+  then collects a user's PDF under the converted name beside it as well (or requests ours), so the field is set for
+  it too.
+- **What the rule does.** It defines a graphics type of its own for `.eps`, `.EPS`, `.ps` and `.PS`, and only when
+  the graphics driver is `xetex.def`. The converted file has epstopdf's name, `<name>-<extension>-converted-to.pdf`,
+  in the figure's folder. The read measures that PDF, so the figure's size is the PDF's page box. The include
+  builds the same name by itself, because graphics.sty skips the read when `bb`, `natwidth` or `viewport` gives
+  the size. A figure with no converted PDF beside it is handed to xdvipdfmx as before; its log line then says
+  `Graphic file (type epspdf)` where TeX Live says `(type eps)`. graphicx's `type=` key
+  (`type=eps,ext=.eps,read=.eps`) uses no rule, so such a figure goes to xdvipdfmx as on TeX Live.
+- **How it is loaded.** The rule is no file in the project and no file in the engine's folders. It is part of
+  XeTeX's command line: the input argument adds the rule to the hook `package/graphics/after` (label
+  `livemd2tex`), then reads the main file with the `\input` primitive. `-jobname` keeps the output names. The hook
+  runs right after the graphics package loads `xetex.def`, whether the document loads graphicx or graphics. A
+  `\DeclareGraphicsRule{.eps}` in the preamble comes later, so a document's own rule wins.
+- **What stays the same.** TeX still opens the main file first. So SyncTeX's file list, the log's file nesting,
+  the `./main.tex:12:` error positions and the files read do not change, and a document with no `.eps` figure gives
+  the same PDF with the rule as without it. Its log differs in four places: the command line TeX echoes (`**`); the
+  two release lines of LaTeX and L3, which go to the terminal only because TeX opens the log at the first `\input`;
+  so `(./main.tex` and the class file's `(` share one line; and the memory statistics.
+- **Early start and the preamble format.** The field is one of the run's fields (`nextPass.ts`, `runFields`). An
+  early run made with the rule serves only a job with the rule, and the early run still waits on the main file's
+  `\begin{document}` line. The preamble format is for pdfLaTeX only, so the two never meet.
+- **Confinement.** The rule looks only for the converted PDF named after a figure the document names, through
+  TeX's usual file search, and starts no program.
+
 ## Converter
 
 - A markdown-it parser and our own LaTeX writer, one LaTeX line per Markdown line (the line map), so errors
@@ -159,6 +198,160 @@ These rules hold for everyone who installs the extension.
 - The converter never fetches anything: a remote image becomes a placeholder.
 - Templates: an article template on pdfTeX by default; a XeTeX notes template when the text needs characters
   outside Latin Modern.
+
+## Figures
+
+`.eps` and `.svg` figures are turned into PDF before TeX runs, by the extension itself, and TeX finds them under the
+names TeX Live's packages look for. No outside program runs, and TeX needs no change. `.svg` figures are converted
+by our own SVG converter, `.eps` figures by our own PostScript interpreter (both below). A figure that cannot be
+converted gets a placeholder (below). The code is in `src/extension/project/figures.ts` (which figures),
+`src/engine-host/engine/` `figureCache.ts`, `figureStep.ts`, `figureThread.ts` and `figurePlaceholder.ts`,
+`src/engine-host/figures/` (the converter thread and its registry), `src/shared/figures/` (the drawing a converter
+makes, the PDF writer, the SVG converter in `svg/`, the EPS converter in `eps/` and the decoders they share in
+`codecs/`) and `src/shared/figureFiles.ts` (names and limits).
+
+- **The names.** pdftex.def loads epstopdf, which wants `<name>-eps-converted-to.pdf` in the folder where TeX found
+  the `.eps` (with `\graphicspath` too). With shell escape off it cannot make the file; it finds ours up to date, runs
+  nothing, and includes it. svg.sty (in the Extra Packages add-on) wants, in the main file's folder whatever folder
+  the `.svg` is in, `svg-inkscape/<name>_svg-tex.pdf` and `<name>_svg-tex.pdf_tex` in its default mode
+  (`inkscapelatex=true`), and `svg-inkscape/<name>_svg-raw.pdf` with `inkscapelatex=false`. The mode can be set in
+  many ways (package options, `\svgsetup`, each `\includesvg`, the keys `inkscapelatex`, `latex`, `tex` and
+  `inkscape=raw` among others), so it is not read from the document: all three files are made, and TeX reads only
+  those its mode needs. Our `.pdf_tex` is a picture of width 1 with the PDF placed by
+  `\includegraphics[width=\unitlength,page=1]`, the form svg.sty's own patches read, and a `\put` for each piece of
+  the SVG's text; it sets no font size, so the text takes the document's size or svg.sty's `pretex`. Each output is
+  written after its source, so svg.sty sees it as up to date. svg.sty's area is the drawing's own box
+  (`inkscapearea=drawing`, its default) for both modes; `inkscapearea=page` is not read and gets the drawing's box
+  too. Under XeTeX epstopdf does not load; our own graphics rule (see "EPS
+  figures under XeLaTeX" above) includes the same `<name>-eps-converted-to.pdf`, so `.eps` figures are requested
+  on both engines. An uppercase `.EPS` is requested on XeLaTeX only, as `<name>-EPS-converted-to.pdf`, which the
+  rule takes; on pdfLaTeX it is left to TeX, since pdftex.def has no rule for it. The rule also takes `.ps` and
+  `.PS`, but no `.ps` is requested: it is a PostScript page, not an encapsulated figure, so it gets no conversion and
+  no placeholder, and only a user's own `fig-ps-converted-to.pdf` reaches the rule.
+- **Which figures.** The project scan (`confine.ts`) finds `\includegraphics` and `\includesvg`, follows
+  `\graphicspath` and svg.sty's `\svgpath`, and `figures.ts` finds the file TeX will pick: for `\includegraphics`,
+  each extension in the driver's order (pdftex.def's on pdfLaTeX; xetex.def's on XeLaTeX, where `.ps` comes before
+  `.eps`) in each folder (so a `fig.pdf` beside `fig.eps` wins), and for
+  `\includesvg` the `.svg` in `\svgpath`'s folders, then `\graphicspath`'s. A file of the user's under an output
+  name wins, unless its source is newer on disk: then ours is written over it, with a note. svg.sty's
+  `_svg-tex.pdf` and its `.pdf_tex` win as a pair (`figureFiles.ts`, `outputGroups`): a user who has the pair from
+  Inkscape gets only the `_svg-raw.pdf` made. The files an SVG's `<image>` elements name are found by a quick scan
+  of its `href` attributes (also inside SVG images it names, three levels deep), read only from inside the project
+  folder (`svgImagePath`: no URL, no absolute path, nothing above the project), collected like other references,
+  and listed in the request (`FigureRequest.uses`). A job takes at most 500
+  figures, with one note for the rest. Two `.svg` files with the same name share svg.sty's output name, so both
+  lines show one figure; a note says so.
+- **The job field.** A job names its figures in its own field (`CompileJob.figures`), not in `steps` or
+  `returnNewFiles`, which are fixture fields: a quick pass with figures stays a plain quick pass, so the next pass's
+  early start and the preamble format stay on. The outputs are in the path list both use (`nextPass.ts`,
+  `pathList`) whether they come from the cache or the worker, so a figure changes no match. The graphics rule for
+  `.eps` under XeTeX is a job field of its own, in `runFields`, not part of this one and not a job file.
+- **The cache.** The engine host keeps converted figures in memory, for one engine load, at most 128 MB, the entry
+  used longest ago leaving first. The key is the SHA-256 of the source, its kind, the converter's version, the
+  output names, and for an SVG the SHA-256 of each file its images name. The fonts are core data, and a new engine
+  load starts a new cache. The converter's notes are kept with the outputs and handed to the job
+  (`figures.notes`), so a figure from the cache shows the same notes as when it was converted. Each job gets the
+  outputs the cache holds (`figures.ready`), written into the project folder after the job's own files; the worker converts only the rest and returns them, and the host keeps them and takes their bytes
+  off the result. A placeholder is never kept as a result. A failure is kept when it depends on the file's bytes
+  alone: the converter cannot convert something in it, or the file or its PDF is over a size cap. It is never kept
+  when the time ran out (a failure, or a throw, that comes at or past 90% of the figure's time counts as that), or
+  when the converter thread did not start. The preamble format's check takes figures from the cache only and
+  converts nothing, so its two passes cannot differ because a limit ran out in one. Figures that ran out of their
+  whole time in a quick pass (not a share of it that the pass's total cut short) are remembered apart, not as
+  results: later quick passes give them a placeholder at once instead of spending their time again, and full passes
+  still convert them.
+- **The worker's step.** Before TeX, the worker writes the figures the cache did not have. The converters run in a
+  thread of their own, from their own bundle (`dist/engine-figures.js`), started only when a figure needs converting,
+  so a compile without one never loads them. The worker waits for each answer synchronously (TeX's file reads are
+  synchronous, and an early run's wake converts too). An early run reuses its own conversions at the wake when the
+  source's bytes, the bytes of the files its images name and the outputs asked for are the same. A source the wake
+  writes again has its outputs written again after it, so svg.sty never finds a figure older than its source. The
+  thread reads no file: an SVG's image files go with its request, by project path, and the converter can ask only
+  for those. For text drawn as outlines (an SVG with `inkscapelatex=false`, an SVG image inside an SVG, or an EPS
+  figure's standard PostScript fonts) the worker reads the fonts from the core data in its own file system
+  (`figureFiles.ts`, `FIGURE_FONT_FILES`: TeX Gyre's Type 1 fonts for the standard families, URW's Symbol and
+  Dingbats, which have no TeX Gyre twin). It sends them once per thread, with the first figure that may need them
+  (`mayNeedFonts`: an SVG, or an SVG image it names, with the bytes "text" or a zero byte; an EPS with the bytes
+  "font", or with "filter" and "exec", since encoded code can name a font); the SVG converter reads each font once
+  per thread, the EPS converter once per figure. For an SVG the thread makes the drawing without its text and the
+  `.pdf_tex`, then the drawing with its text as outlines, both within the figure's one time limit; an SVG with no text at all has one drawing for both modes.
+  Notes that only the second drawing gives (a font it lacks) start "with inkscapelatex=false" and are shown only
+  when TeX read `_svg-raw.pdf` (the worker marks the figure from TeX's list of files read), so a document in the
+  default mode does not get notes about a mode it does not use.
+- **Limits.** A quick pass gives each figure 300 ms and all of them 2 s; a full pass gives each 10 s and all of
+  them 60 s, well inside the compile's 120 s request time. A figure past a limit gets a placeholder; what was
+  converted reaches the cache with the result, so each save converts more until all are done. A figure past its own
+  time ends the thread (`terminate` stops even a loop), and the next figure starts a new one. Sources over 20 MB
+  (SVG) or 50 MB (EPS), outputs over 100 MB and pages over 14,400 points a side are refused. The converter thread's
+  heap is capped at 512 MB, and each compile worker's at 1024 MB, so a hostile figure that allocates without end
+  ends only the converter thread, also in an early run's worker. A thread that dies that way is noticed when the
+  figure's time runs out. A converter's own budget for its data is 320 MB, well below its heap, so a file too large
+  for it fails cleanly and the same way each time. An early run converts its figures before TeX starts, so a figure
+  not yet converted can make that run slower than usual and be thrown away once. The extension's log says, for
+  each compile with figures, how many were converted, came from the cache, or got a placeholder.
+- **Placeholders.** A figure that cannot be converted gets a light gray box with a cross, of the figure's own size
+  (an EPS file's `%%BoundingBox`, an SVG file's width, height or viewBox), and a warning on each line that includes
+  it, saying why and what to do. A time limit is a note, not a warning. TeX problems inside a figure's `.pdf_tex` are
+  shown on the line that includes the figure. The worker writes the placeholder's few PDF objects itself, so the
+  worker bundle does not carry the PDF writer. An SVG's placeholder has the SVG's page size, while the converted
+  figure has its drawing's box, so a figure can change size between a quick pass that ran out of time and the next
+  save.
+- **Watching.** The read files map each output back to its source: TeX opens the `.eps` or `.svg` itself (each package
+  checks it exists), and a change to it on disk asks for a full pass, as for any figure. Reading an SVG's outputs
+  also counts as reading the files its images name, so a changed image converts the figure again. No generated file
+  is watched or fingerprinted.
+- **The PDF writer** (`src/shared/figures/pdfWriter.ts`) turns a converter's drawing into a one-page PDF 1.4 with a
+  classic cross-reference table. The same drawing gives the same bytes: no date, no `/ID`, numbers written by one
+  rule. The page has no transparency group: two such figures on one page would make pdfTeX warn ("multiple pdfs with
+  page group"), and a pass on a preamble format throws away any pdfTeX warning the format has not accepted. Alpha is
+  an ExtGState, a gradient is a shading pattern (with a luminosity soft mask for stops with alpha), images carry soft
+  masks or stencils, and group opacity is a form XObject with an isolated transparency group of its own. A page
+  side is at most 14,400 points (PDF's limit, below TeX's largest dimension). The caller gives the
+  Flate function (Node's zlib in the converter thread), so the writer needs no Node module. The writer counts the
+  file's size as it goes and stops as soon as it passes the 100 MB cap. A number that is not finite, or too large
+  for a PDF, stops it too: the figure gets a placeholder and a warning that says so. An empty clip path clips
+  everything after it away, as in SVG.
+- **The SVG converter.** `src/shared/figures/svg/` is the SVG converter, written for this extension with no outside
+  program or converter library. It reads the SVG with its own XML reader (internal entities without recursion, no
+  external entity or DTD ever read, caps on depth, size and expansion) and draws it into the Figure display list:
+  shapes, paths (arcs as Beziers), transforms, viewBox, units (96 px = 72 bp), CSS from attributes, `style` and
+  simple `<style>` sheets, colours, strokes and dashes, opacity groups, linear and radial gradients, clip paths,
+  `<use>` and `<symbol>`, markers, patterns (as clipped tiles), and images: PNG and JPEG (decoded by its own
+  decoders, with its own inflate) and SVG. Text is drawn as outlines from Type 1 or OpenType fonts the caller
+  supplies (TeX Gyre), or, for svg.sty's default mode, written to a `.pdf_tex` file that LaTeX sets over the
+  drawing; text passed to LaTeX must use only the commands on one allow-list (`latexAllow.ts`), else it is shown as
+  plain text. Filters, masks, blend modes, scripts, `foreignObject`, animation, flowed text and `textPath` are left
+  out with a warning. A clip path with several children is drawn as their union except where a child's own
+  opposite-wound holes overlap another child. Every conversion runs under a time and memory budget; bad input gives
+  a failure with a plain message, never an exception, and no number in the result is infinite. In the default mode
+  all text sits above the drawing (one page), and text inside a clipped or half-transparent group loses that clip
+  or opacity. Tests: `test/unit/figures/svg/` (fixtures in `test/fixtures/figures/svg/`, JPEG fixtures made by
+  `make-fixtures.py` there).
+- **The EPS converter.** `src/shared/figures/eps/` is our own PostScript interpreter, written for this extension:
+  the language (all token types but binary ones, `save`/`restore` that undoes changes, resources, errors through
+  `errordict` and `stopped`), the graphics state, paths, painting and clipping, colour spaces (Device, Indexed,
+  Separation and DeviceN through their alternate, CIE approximated), images (`image`, `colorimage`, `imagemask`,
+  ImageTypes 1, 3 and 4, data from strings, procedures, the current file and filters), the filters a figure reads
+  (ASCIIHex, ASCII85, RunLength, LZW, Flate with predictors, SubFile, ReusableStream, DCT), shadings and patterns,
+  and fonts: embedded Type 1, Type 3 and Type 42, and the standard 35 fonts drawn from TeX Gyre and URW
+  (`FIGURE_FONT_FILES`). Text is drawn as outlines. The page box is `%%BoundingBox`, as epstopdf's default and the
+  placeholder's; `%%HiResBoundingBox` is an option of `convertEps` that the route does not use, so a figure keeps
+  the size TeX Live gives it. The page starts at 0 0, as epstopdf writes it (the drawing is moved with the box):
+  XeTeX's xdvipdfmx would place a page with another origin slightly off. No file but the program itself is read; time and memory are counted throughout, and a
+  program that fails names the operator and line. Left out, with a note or a failure: binary tokens, Type 0 (CID)
+  and CFF fonts, `strokepath` (the path is kept), blend modes and soft masks (drawn as Normal), 12-bit, lossless and
+  arithmetic-coded JPEG, the CCITT fax filter, and file operators other than the current file. Tests:
+  `test/unit/figures/eps/` (fixtures in `test/fixtures/figures/eps/`, all our own programs).
+- **Shared decoders.** `src/shared/figures/codecs/` holds what both converters decode: `inflate.ts` (our own
+  inflate; `inflateUsed` also says how many input bytes a stream took, so a FlateDecode filter on the program leaves
+  the program after its data; a `charge` hook counts each output buffer before it is made; and base64), `jpeg.ts`
+  (our own JPEG decoder, baseline and progressive; `adobeAsStored` leaves Adobe's inverted CMYK as PostScript's
+  DCTDecode delivers it, and `jpegEnd` finds a JPEG's end, so DCTDecode on the program file goes on after binary
+  JPEG data) and `errors.ts` (their `InputError`, the `CodecBudget` they tick and charge, and the 100 megapixel
+  cap). Tests: `test/unit/figures/codecs/`.
+- **Confinement.** A converter gets the source's bytes and nothing else, apart from two things: for an SVG, the
+  project files its images name, and the core data's fonts (both above). A lint rule forbids file, process and thread
+  modules in its folders, and outputs are never written to the user's folder.
 
 ## Presets
 
@@ -202,6 +395,9 @@ These rules hold for everyone who installs the extension.
   temporary file and a rename.
 - **Untrusted text is not repeated.** A folder config or preset that is not valid JSON is reported without
   quoting it, and preset patterns run only on the extension's own matcher (Presets).
+- **Text in SVG figures.** In svg.sty's default mode an SVG's text is set by LaTeX. Only common formatting, math
+  and symbol commands pass; text with any other command is shown as plain text, because a downloaded SVG would
+  otherwise run TeX code with no step from the user (Figures, "The SVG converter").
 - **Workspace Trust.** In Restricted Mode nothing compiles by itself; a compile command asks first; the
   workspace cannot switch on the Markdown HTML view.
 - **Beside LaTeX Workshop.** One question, once per workspace, offers to turn off its automatic build; no key
@@ -225,7 +421,7 @@ These rules hold for everyone who installs the extension.
   source maps, no `node_modules` (dependencies are bundled). Every file is scanned before release.
 - **Data extensions** carry no code. The Extra Packages add-on is never a dependency: the user installs it from
   the same store (during the preview, from its GitHub release) through VS Code's Extensions view. `package.json`
-  does not yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0, v0.2.0) is one `.vsix` file
+  does not yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0 to v0.3.0) is one `.vsix` file
   that holds the engine and the core data.
 - **Licences.** Our own code is GPL-3.0-or-later. The engine as a whole can be passed on under GPL-3.0, and its
   parts keep their own terms. No program code under the AGPL ships, but some TeX packages in the add-on stay
@@ -409,7 +605,8 @@ and the rules) and `worker.ts` (the dump and the pass on a format).
 ## Testing
 
 - **Unit tests** run in plain Node with the stubs loaded: the scheduler on a fake clock, the project model,
-  the converter, the scans, the manifest checks.
+  the converter, the scans, the manifest checks, the figure PDF writer (read back by a small structural reader, pdf.js
+  and pdf-lib) and the figure route with stand-in converters.
 - **Engine tests** run the real engine in the engine host with its stubs: a public corpus of sample documents
   (page counts and missing-package lists are compared with a recorded baseline, made with both data images; a baseline made with other images fails the test), cancel races, change sets,
   data images, package builds, fonts by name. They run on a core-data package built for the pinned engine, with

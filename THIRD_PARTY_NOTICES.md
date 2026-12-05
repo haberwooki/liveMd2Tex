@@ -14,7 +14,7 @@ Some TeX packages in the Extra Packages add-on stay under the AGPL; they are fil
 their licence text ("The data packages"). Copyright (C) 2026 the liveMd2Tex authors (`AUTHORS.md` in the
 repository says who they are).
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.2.0`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release is tagged `v<version>`, with the version in
 `package.json`, on the commit its packages are built from, and its page links the tag's tree. That tree holds the
 whole source, with the engine's build in `engine/build/`. The release workflow
@@ -294,6 +294,14 @@ Catalogue's "other-free", and TeX Live's own files. "collection" packages and th
   v3.27.0, the GUST Font License from lm, CTAN's statement of Knuth's terms, MakeIndex's notice from TeX Live's
   sources; TeX Live's own `LICENSE.TL` and `LICENSE.CTAN` from texlive.infra) and each package's own licence files,
   GUST font manifests, Apache-2.0 `NOTICE` files and statements of terms from its archives.
+- **Fonts in converted figures.** For an SVG figure with the svg package's `inkscapelatex=false` (or an SVG image
+  inside an SVG), and for an EPS figure's text in a standard PostScript font it does not embed, the extension's
+  converters read Type 1 fonts from core-data (TeX Gyre's Termes, Heros, Heros Condensed, Cursor,
+  Pagella, Bonum, Schola, Adventor and Chorus, under the GUST Font License; URW's Standard Symbols L and Dingbats,
+  under the GPL, for Symbol and ZapfDingbats, which have no TeX Gyre twin). They draw the figure's text with the
+  fonts' glyph outlines in the figure's PDF: the same use as pdfTeX embedding these fonts in a document's PDF. No font
+  file is copied into the extension, and none goes into the PDF as a font (`src/shared/figureFiles.ts`,
+  `FIGURE_FONT_FILES`).
 - **Changes to GPL fonts.** core-data's `LICENSES/CHANGES-GPL` lists each packed font under the GPL: its path,
   its original's SHA-256, the snapshot archive that holds the original unmodified, what was done and the date, as
   the GPL asks of a changed file.
@@ -340,6 +348,32 @@ for this extension (or in the project folder); the extension never distributes t
 
 ## Code that follows other projects' code
 
+- **Adobe Glyph List** (Adobe, BSD-3-Clause; https://github.com/adobe-type-tools/agl-aglfn). The SVG figure
+  converter's glyph-name table (`src/shared/figures/svg/fonts/glyphNames.ts`) holds a subset of the list's
+  name-to-Unicode mappings, typed as a small table. Its notice:
+
+  > Copyright 2002-2019 Adobe (http://www.adobe.com/).
+  >
+  > Redistribution and use in source and binary forms, with or without modification, are permitted provided that
+  > the following conditions are met:
+  >
+  > Redistributions of source code must retain the above copyright notice, this list of conditions and the
+  > following disclaimer.
+  >
+  > Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the
+  > following disclaimer in the documentation and/or other materials provided with the distribution.
+  >
+  > Neither the name of Adobe nor the names of its contributors may be used to endorse or promote products derived
+  > from this software without specific prior written permission.
+  >
+  > THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
+  > WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+  > PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+  > DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+  > PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+  > CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+  > OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+  > DAMAGE.
 - **BusyTeX** (Vadim Kantorov, MIT; https://github.com/busytex/busytex). The engine is one program that holds
   several TeX tools, chosen by name, as BusyTeX's is. Our dispatcher (`engine/build/dispatcher.c`) holds a few
   lines copied from BusyTeX's `busytex.c` at commit eb36aae169f7d71e70760a84ef80156b33c0f820, each marked "from

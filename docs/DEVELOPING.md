@@ -1003,6 +1003,42 @@ Tests:
   canvas as drawn: white with dark ink, then black with white ink under VS Code's High Contrast theme.
 - `test/restricted/restricted.test.ts`, in a Restricted Mode window.
 
+## Figures (.eps and .svg)
+
+How figures are converted before TeX runs is in `docs/DESIGN.md`, "Figures" and "EPS figures under XeLaTeX".
+The engine tests need the engine staged again after `npm run test:unit`, which empties `dist/`
+(`node scripts/stage-engine.mjs --data`); the SVG cases also need the Extra Packages add-on (svg.sty), from its pin
+or `LIVEMD2TEX_EXTRA_DATA`, and skip without it.
+
+- `test/unit/pdfWriter.test.ts`: the PDF writer, read back by our structural reader, pdf.js and pdf-lib; numbers a
+  PDF cannot hold, an empty clip path, and the size cap that stops the writer early.
+- `test/unit/figures.test.ts`: output names and limits, placeholders, the worker's step with a stand-in converter,
+  the engine host's cache (and its "too slow" set, marked only after a figure's whole quick-pass time), the
+  converter thread (a stand-in thread, and the shipped bundle converting an EPS and an SVG), early start's file
+  lists, the scan, and the job the pipeline builds.
+- `test/unit/figuresSvgRoute.test.ts`: an SVG on the route: svg.sty's three files and which a user's own files
+  replace, the files an SVG's images name (found, confined, collected, in the cache key, and compared before an
+  early run's conversion is reused), the notes a cached figure keeps, which figures get the fonts, and the
+  conversion for both of svg.sty's modes in this process.
+- `test/unit/xetexEps.test.ts`: the XeLaTeX `.eps` rule's command line, the jobs that carry it (also for figures
+  the worker writes) and the early run's match.
+- `test/unit/figures/svg/`: the SVG converter, element by element, with hostile files and fonts built byte by
+  byte. `test/unit/figures/eps/`: the EPS converter, operator by operator, with the producer-style programs, the
+  page at 0 0, and hostile and over-limit programs. `test/unit/figures/codecs/`: the shared inflate (the input it
+  used, its charge hook) and where a JPEG ends.
+- `test/engine/figures.test.ts`: an `.eps` figure the converter refuses (a placeholder) on pdfLaTeX and a converted
+  `.svg` through svg.sty, each with early start; the converted route through the cache with a stand-in converter
+  bundle.
+- `test/engine/epsFigures.test.ts`: the producer-style EPS programs on pdfLaTeX and XeLaTeX: each converted at its
+  `%%BoundingBox` size, an offset box placed as its twin at 0 0, text from the core fonts, early start, and the same
+  notes from the cache.
+- `test/engine/svgFigures.test.ts`: svg.sty's options `width`, `height`, `scale`, `distort`, `angle`, `pretex` and
+  `apptex` on a converted figure with text; both of svg.sty's modes, in one document and on one cached figure (text
+  set by LaTeX, and text drawn from the core data's fonts); an image beside the SVG; and XeLaTeX with a converted
+  `.eps` through our rule and an SVG.
+- `test/engine/xetexEps.test.ts`: the rule on the engine (sizes for each option, names, SyncTeX, error lines);
+  `test/engine/shellEscapeNote.test.ts`: epstopdf's note.
+
 ## When a package is missing
 
 - **The preamble scan** (`src/extension/project/packageScan.ts`) runs before every compile. It reads
@@ -1050,7 +1086,7 @@ Tests:
   inside the project folder, never through a link (as for every write into a project: the PDF on save, Export
   LaTeX, "Create folder config").
 - **Plain messages** for font packages (a `.sty` copy is not enough) and for packages that need an outside
-  program (minted, svg, gnuplottex, epstopdf, pythontex, sagetex, biblatex's default Biber backend,
+  program (minted, gnuplottex, pythontex, sagetex, biblatex's default Biber backend,
   glossaries-extra's `record`, `\makeglossaries`), each with what to do instead. "Report a missing package"
   opens the issue tracker through VS Code's link prompt.
 
@@ -1096,8 +1132,10 @@ user's files in the change sets).
   not `% !TEX` lines or the preamble). For an undefined command inside a macro or an argument, the log parser
   keeps TeX's first context line as `(in: ...)`, and the help names its last command: the one TeX did not know.
   epstopdf's "Shell escape feature is not enabled" note (graphicx with hyperref) is left out unless the compile's
-  files include an .eps file; then it has help, and so does the missing `*-eps-converted-to.pdf` (put a PDF copy
-  beside the figure). Fixtures: `test/fixtures/shell-escape/`; test: `test/engine/shellEscapeNote.test.ts`.
+  files include an .eps file that the figure step does not handle (docs/DESIGN.md, "Figures"); then it has help, and
+  so does a missing `*-eps-converted-to.pdf` (put a PDF copy beside the figure). An .eps figure the scan finds is
+  converted under epstopdf's name (or gets a placeholder and a warning on its own line). Fixtures: `test/fixtures/shell-escape/`; test:
+  `test/engine/shellEscapeNote.test.ts`.
 
 Tests:
 

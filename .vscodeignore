@@ -6,6 +6,7 @@
 !dist/fork.js
 !dist/engine-host.js
 !dist/engine-worker.js
+!dist/engine-figures.js
 !dist/synctex-worker.js
 !dist/engine/**
 !dist/data/**

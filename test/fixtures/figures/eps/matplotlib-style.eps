@@ -1,0 +1,80 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%Title: plot-like test figure
+%%Creator: hand-written test file (features of a Python plotting library's EPS output)
+%%BoundingBox: 0 0 216 144
+%%HiResBoundingBox: 0.000000 0.000000 216.000000 144.000000
+%%EndComments
+%%BeginProlog
+% Short names bound once, a rectangle clip helper and a small Type 3 font whose glyphs are procedures.
+/tdict 16 dict def
+tdict begin
+/bd { bind def } bind def
+/mv { moveto } bd
+/ln { lineto } bd
+/rl { rlineto } bd
+/cp { closepath } bd
+/rectpath { 4 2 roll mv 1 index 0 rl 0 exch rl neg 0 rl cp } bd
+/cliprect { rectpath clip newpath } bd
+9 dict begin
+/FontName /TestDigits def
+/FontType 3 def
+/PaintType 0 def
+/FontMatrix [0.001 0 0 0.001 0 0] def
+/FontBBox [0 0 600 700] def
+/Encoding [/zero /one] def
+/Glyphs 3 dict dup begin
+/.notdef { 500 0 0 0 0 0 setcachedevice } def
+/zero { 600 0 50 0 550 700 setcachedevice
+  50 0 mv 550 0 ln 550 700 ln 50 700 ln cp
+  150 100 mv 150 600 ln 450 600 ln 450 100 ln cp eofill } def
+/one { 600 0 200 0 400 700 setcachedevice
+  250 0 mv 350 0 ln 350 700 ln 250 700 ln 200 600 ln 250 600 ln cp fill } def
+end def
+/BuildGlyph { exch begin Glyphs exch 2 copy known not { pop /.notdef } if get exec end } bd
+/BuildChar { 1 index /Encoding get exch get 1 index /BuildGlyph get exec } bd
+FontName currentdict end definefont pop
+end
+%%EndProlog
+tdict begin
+0 0 216 144 cliprect
+gsave
+0 0 216 144 rectpath 1 setgray fill
+grestore
+gsave
+27 18 167.4 110.88 cliprect
+1.5 setlinewidth
+1 setlinejoin
+2 setlinecap
+0.12 0.47 0.71 setrgbcolor
+27 18 mv
+60 40 ln
+94 30 ln
+127 90 ln
+161 70 ln
+194 120 ln
+stroke
+grestore
+gsave
+120 20 translate
+40 30 scale
+/rowbuf 12 string def
+4 3 8 [4 0 0 -3 0 3]
+{ currentfile rowbuf readhexstring pop } bind
+false 3 colorimage
+ff0000ffff0000ff0000ff00
+00ff0000ff00ff00ffff00ff
+0000ff0000ff0000ff0000ff
+grestore
+0.8 setlinewidth
+0 setgray
+/tick { gsave newpath translate 0 0 mv 0 -3.5 ln stroke grestore } bd
+27 18 tick
+194.4 18 tick
+gsave
+24 6 translate
+/TestDigits 10 selectfont
+0 0 mv
+<0001> show
+grestore
+end
+showpage

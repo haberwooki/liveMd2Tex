@@ -222,6 +222,12 @@ export class CompileRunner {
       record.engineStubs = result.stubs ?? null;
       record.early = result.early;
       record.wantsFullPass = result.rerunRequested === true || result.bibtexNeeded === true;
+      // What the figure step did (docs/DESIGN.md, "Figures"), in the log: a slow first compile of many figures says why.
+      if (result.figures && result.figures.length > 0) {
+        const count = (status: string) => result.figures?.filter((f) => f.status === status).length ?? 0;
+        const ms = result.figures.reduce((n, f) => n + (f.ms ?? 0), 0);
+        log.info(`${target.label}: figures: ${count('converted')} converted, ${count('cached')} from the cache, ${count('placeholder')} placeholders (${ms} ms)`);
+      }
       // A pass on a stored preamble format adds the files its preamble read (pipeline.ts, mergedReadFiles).
       record.readFiles = mergedReadFiles(result).filter((f) => f !== mainRel || target.source === 'tex');
       record.preambleFormat = result.preamble ? 'used' : result.preambleFallback ? 'thrown away' : null;
@@ -230,10 +236,11 @@ export class CompileRunner {
         targets.readSets.set(key, new Set(record.readFiles));
       }
       // TeX's errors with their plain-words help, where there is one, and epstopdf's shell-escape note only when an
-      // .eps file is in the project (docs/DESIGN.md#help-for-new-users).
+      // .eps file is in the project that the compile's own figure step does not handle (docs/DESIGN.md#help-for-new-users).
       const diagnostics = withErrorHelp(
         diagnosticsFor(result, prepared),
         prepared.job.files.map((f) => f.path),
+        prepared.figures?.found,
       );
       this.o.problems.publish(key, folder, diagnostics);
       // A package loaded a file that only an installed data image has, which this compile did not mount: the

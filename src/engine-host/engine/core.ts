@@ -22,6 +22,7 @@ import {
   type ProjectFile,
 } from '../../shared/engineJobs';
 import { isReady, STOP, STOP_BYTES } from './checkStop';
+import { FigureCache } from './figureCache';
 import { CHECK_STOPPED, checkEnvOverrides, WORKER_PREPARED } from './layout';
 import {
   blockLine,
@@ -34,6 +35,7 @@ import {
   earlyKey,
   earlyViews,
   matchProblem,
+  mountedFiles,
   notEligible,
   notUsed,
   reachLimitMs,
@@ -60,6 +62,17 @@ import type { ExtraImage, WorkerEarly, WorkerJob, WorkerSetup } from './worker';
  * need another size (test/engine/fixtures/recursion.tex; docs/DEVELOPING.md, "The TeX engine").
  */
 export const WORKER_STACK_MB = 16;
+
+/**
+ * The V8 heap of each compile's worker thread, MiB (its old generation). TeX's memory is WebAssembly memory and the
+ * project's files are byte arrays, neither counted here; the heap holds the worker's own objects, a few MB. The limit
+ * is a backstop: a figure converter runs in a thread of its own with a smaller one (figureThread.ts), so a hostile
+ * figure that allocates without end ends only that thread.
+ */
+export const WORKER_HEAP_MB = 1024;
+
+/** The figure converter's own bundle, beside the worker's (docs/DESIGN.md, "Figures"). */
+export const FIGURES_BUNDLE = 'engine-figures.js';
 
 export interface LoadedEngine {
   setup: Omit<WorkerSetup, 'createdAt'>;
@@ -289,6 +302,12 @@ export class EngineCore {
   private static readonly KEPT_PROJECTS = 8;
   static readonly KEPT_BYTES = 256 * 1024 * 1024;
 
+  /**
+   * Converted figures, in this host's memory only, for this engine load (figureCache.ts; docs/DESIGN.md, "Figures"):
+   * each job gets the outputs it holds, and the worker converts the rest.
+   */
+  readonly figures = new FigureCache();
+
   /** Forgets a project's kept files, ends its document's early run, and drops its preamble formats. */
   dropProject(key: string): boolean {
     if (this.pendingDoc.startsWith(`${key}\n`)) {
@@ -335,7 +354,9 @@ export class EngineCore {
   private preambleAfterPass(job: CompileJob, images: ExtraImage[], result: CompileResult): void {
     const next = this.disposed ? null : this.preamble.afterPass(job, result);
     if (next !== null) {
-      this.preamble.startCheck(job, next.key, (message, clock) => this.runOwn(message, images, clock), next.delayMs);
+      // The check's passes take figures from the cache only (what this pass converted is in it by now), so the two
+      // cannot differ because a figure's time ran out in one of them.
+      this.preamble.startCheck(this.figures.resolve(job, true), next.key, (message, clock) => this.runOwn(message, images, clock), next.delayMs);
     }
   }
 
@@ -530,9 +551,10 @@ export class EngineCore {
      * For the tests: the time of day (the early run's age limit) and the age limit itself; the defaults are the clock
      * and 5 minutes.
      */
-    options: { clock?: () => Date; earlyMaxAgeMs?: number } = {},
+    options: { clock?: () => Date; earlyMaxAgeMs?: number; figuresBundle?: string } = {},
   ) {
     this.clock = options.clock ?? (() => new Date());
+    this.figuresBundle = options.figuresBundle ?? join(dirname(workerFile), FIGURES_BUNDLE);
     this.earlyMaxAgeMs = options.earlyMaxAgeMs ?? EARLY_MAX_AGE_MS;
     if (keepStandby) {
       this.standby = this.spawn([]);
@@ -546,8 +568,8 @@ export class EngineCore {
   private spawn(extras: ExtraImage[], clock?: CheckClock): Standby {
     const dates = clock && 'env' in clock ? { env: { ...this.engine.setup.env, ...clock.env } } : clock ? { env: withoutFixedDates(this.engine.setup.env) } : {};
     const worker = new Worker(this.workerFile, {
-      workerData: { ...this.engine.setup, extras, createdAt: Date.now(), ...dates } satisfies WorkerSetup,
-      resourceLimits: { stackSizeMb: WORKER_STACK_MB },
+      workerData: { ...this.engine.setup, extras, createdAt: Date.now(), figuresBundle: this.figuresBundle, ...dates } satisfies WorkerSetup,
+      resourceLimits: { stackSizeMb: WORKER_STACK_MB, maxOldGenerationSizeMb: WORKER_HEAP_MB },
     });
     const standby: Standby = { worker, dead: false, ready: false, extras: new Set(extras.map((e) => e.key)) };
     worker.on('message', (message: unknown) => {
@@ -610,10 +632,12 @@ export class EngineCore {
   }
 
   private compileJob(incoming: CompileJob, arrival: Arrival, alreadyStopping: Promise<void>): Promise<CompileResult> {
-    const job = this.withProjectFiles(incoming);
-    if (!job) {
+    const withFiles = this.withProjectFiles(incoming);
+    if (!withFiles) {
       return Promise.resolve(failed(incoming.id, 'need-full'));
     }
+    // The figures the cache holds go with the job; the worker converts the rest (figureCache.ts).
+    const job = this.figures.resolve(withFiles);
     // Forget images that are no longer installed, or that an update replaced.
     if (job.knownImages) {
       const known = new Set(job.knownImages);
@@ -715,7 +739,8 @@ export class EngineCore {
         );
         this.stopping = Promise.all([this.stopping, exited]).then(() => undefined);
         const timings = { ...result.timings, totalMs: Math.round(performance.now() - arrived) };
-        const settled: CompileResult = { ...result, timings, ...(outcome ? { early: outcome } : {}), ...this.probeRecord(job, result, arrival, early, order) };
+        // The figures the worker converted go into the cache, and their bytes stay here.
+        const settled: CompileResult = { ...this.figures.store(job, result), timings, ...(outcome ? { early: outcome } : {}), ...this.probeRecord(job, result, arrival, early, order) };
         // The outcome's discardMs is set when the discarded early worker has exited. A job that ends before that (a stand-in,
         // or a very short job) holds back only its result until then, so the result always carries the field; a real job
         // takes longer. The standby and the next early run start at once: a compile that arrives meanwhile must not be
@@ -786,6 +811,8 @@ export class EngineCore {
    */
   private readonly noEarly = new Set<string>();
   private readonly clock: () => Date;
+  /** The figure converter's bundle the workers start (a test passes a stand-in). */
+  private readonly figuresBundle: string;
   private readonly earlyMaxAgeMs: number;
   /** This engine load: a new init makes a new core, and an early run never outlives the assets it was made with. */
   private readonly generation = ++generations;
@@ -998,7 +1025,7 @@ export class EngineCore {
         const wokeAt = early.times[TIME.WOKE] - performance.timeOrigin;
         const outcome: EarlyOutcome = { used: true, ageMs, joinMs: early.times[TIME.WOKE] > 0 ? Math.max(0, Math.round(wokeAt - arrived)) : 0, ...(early.reachMs !== undefined ? { reachMs: early.reachMs } : {}) };
         // The early run takes no standby: the witness says no early standby started, whatever the order.
-        const settled: CompileResult = { ...result, timings: { ...result.timings, totalMs: Math.round(performance.now() - arrived) }, early: outcome, ...this.probeRecord(job, result, arrival, false, standbyOrder()) };
+        const settled: CompileResult = { ...this.figures.store(job, result), timings: { ...result.timings, totalMs: Math.round(performance.now() - arrived) }, early: outcome, ...this.probeRecord(job, result, arrival, false, standbyOrder()) };
         resolve(settled);
         this.afterJob(job, settled, images);
       };
@@ -1036,7 +1063,7 @@ export class EngineCore {
       // Only the files that are not the arrays the run mounted are written at the wake (the project store keeps the
       // same array for a file that did not change); the carried state files always come anew.
       const changedIn = (list: ProjectFile[] | undefined, mounted: Map<string, Uint8Array>) => (list ?? []).filter((f) => mounted.get(posix.normalize(f.path)) !== f.data).map((f) => f.path);
-      const handOver: EarlyHandOver = { job, changed: { files: changedIn([...job.files, ...(job.state ?? [])], early.expected.files), texmf: changedIn(job.texmfFiles, early.expected.texmf) } };
+      const handOver: EarlyHandOver = { job, changed: { files: changedIn([...mountedFiles(job), ...(job.state ?? [])], early.expected.files), texmf: changedIn(job.texmfFiles, early.expected.texmf) } };
       early.port.postMessage(handOver);
       Atomics.store(early.words, 0, CONTROL.GO);
       Atomics.notify(early.words, 0);
@@ -1096,7 +1123,8 @@ export class EngineCore {
   private startEarly(job: CompileJob, result: CompileResult, images: ExtraImage[]): void {
     this.endEarly('a newer quick pass');
     // The state files the runner will carry: its own rule (engineJobs.ts, carriedState).
-    const expected: CompileJob = { ...job, id: -1, state: carriedState(job.state, result) };
+    // Its figures from the cache as it is now, with what this pass converted: the next pass will find the same.
+    const expected: CompileJob = this.figures.resolve({ ...job, id: -1, state: carriedState(job.state, result) });
     const main = expected.files.find((f) => posix.normalize(f.path) === posix.normalize(expected.main));
     const blockAt = main ? blockLine(main.data) : null;
     if (blockAt === null) {
@@ -1125,7 +1153,7 @@ export class EngineCore {
       startedWall: this.clock(),
       reachLimitMs: reachLimitMs(this.lastReachMs.get(doc), lastTex, this.lastWorkerStartMs.get(doc) ?? 0),
       expected: {
-        files: new Map([...expected.files, ...(expected.state ?? [])].map((f) => [posix.normalize(f.path), f.data])),
+        files: new Map([...mountedFiles(expected), ...(expected.state ?? [])].map((f) => [posix.normalize(f.path), f.data])),
         texmf: new Map((expected.texmfFiles ?? []).map((f) => [posix.normalize(f.path), f.data])),
       },
       dead: false,

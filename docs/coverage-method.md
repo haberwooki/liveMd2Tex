@@ -201,7 +201,7 @@ error.
 - Ghostscript comes from the runner's Ubuntu release (24.04). The report records its version and TeX Live's.
 - On the reference, pdfLaTeX turns `.eps` figures into PDF through the restricted shell escape (`repstopdf`, which
   calls Ghostscript). The extension runs no outside program and cannot, so such a document counts against the
-  extension, as it would for a user.
+  extension. (From 0.3.0 the extension converts `.eps` figures itself; the measured runs predate that.)
 
 ## When a document compiles
 

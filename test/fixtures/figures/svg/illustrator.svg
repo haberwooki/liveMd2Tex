@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by hand in the shape Adobe Illustrator saves: DOCTYPE entities, switch with foreignObject, CSS classes. -->
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+	<!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">
+	<!ENTITY ns_ai "http://ns.adobe.com/AdobeIllustrator/10.0/">
+	<!ENTITY ns_graphs "http://ns.adobe.com/Graphs/1.0/">
+	<!ENTITY ns_svg "http://www.w3.org/2000/svg">
+	<!ENTITY ns_xlink "http://www.w3.org/1999/xlink">
+]>
+<svg version="1.1" id="Layer_1" xmlns:x="&ns_extend;" xmlns:i="&ns_ai;" xmlns:graph="&ns_graphs;"
+	 xmlns="&ns_svg;" xmlns:xlink="&ns_xlink;" x="0px" y="0px" width="200px" height="120px"
+	 viewBox="0 0 200 120" style="enable-background:new 0 0 200 120;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#2E3192;}
+	.st1{fill:none;stroke:#ED1C24;stroke-width:3;stroke-miterlimit:10;}
+	.st2{opacity:0.5;fill:url(#SVGID_1_);}
+	.st3{clip-path:url(#SVGID_3_);fill:#FFF200;}
+</style>
+<switch>
+	<foreignObject requiredExtensions="&ns_ai;" x="0" y="0" width="1" height="1">
+		<i:pgfRef  xlink:href="#adobe_illustrator_pgf">
+		</i:pgfRef>
+	</foreignObject>
+	<g i:extraneous="self">
+		<rect x="10" y="10" class="st0" width="80" height="40"/>
+		<polyline class="st1" points="10,100 40,70 70,90 100,60 130,80 "/>
+		<radialGradient id="SVGID_1_" cx="150" cy="40" r="30" gradientUnits="userSpaceOnUse">
+			<stop  offset="0" style="stop-color:#FFFFFF"/>
+			<stop  offset="1" style="stop-color:#000000"/>
+		</radialGradient>
+		<circle class="st2" cx="150" cy="40" r="30"/>
+		<g>
+			<defs>
+				<rect id="SVGID_2_" x="120" y="75" width="60" height="30"/>
+			</defs>
+			<clipPath id="SVGID_3_">
+				<use xlink:href="#SVGID_2_"  style="overflow:visible;"/>
+			</clipPath>
+			<circle class="st3" cx="150" cy="105" r="25"/>
+		</g>
+	</g>
+</switch>
+<i:pgf  id="adobe_illustrator_pgf">
+	<![CDATA[
+	eJzsvWuPJLmRIPj9/kX+gQcyIhgP3PAiI10/1pNZ0e0OG3XKGlJpp
+	]]>
+</i:pgf>
+</svg>

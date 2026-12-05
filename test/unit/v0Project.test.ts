@@ -123,7 +123,7 @@ describe('confinement: what the project model refuses to read', () => {
       scan.references.map((r) => r.candidates),
       [
         ['shared/macros', 'shared/macros.tex'],
-        ['paper/figs/plot', 'paper/figs/plot.pdf', 'paper/figs/plot.png', 'paper/figs/plot.jpg', 'paper/figs/plot.jpeg', 'paper/figs/plot.eps'],
+        ['paper/figs/plot', 'paper/figs/plot.pdf', 'paper/figs/plot.png', 'paper/figs/plot.jpg', 'paper/figs/plot.jpeg', 'paper/figs/plot.eps', 'paper/figs/plot.svg'],
         ['paper/refs.bib'],
         ['bib/more.bib'],
         ['paper/sections/parts/intro', 'paper/sections/parts/intro.tex'],

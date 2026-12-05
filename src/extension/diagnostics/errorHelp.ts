@@ -78,7 +78,7 @@ const ENTRIES: Entry[] = [
       const file = m[1];
       const eps = epsFigure(file);
       if (eps) {
-        return `The .eps figure ${eps} was not turned into PDF: that needs a program outside TeX, and this extension never runs one. Put a PDF copy beside it, with the same name, and include the figure without its extension.`;
+        return `The .eps figure ${eps} was not turned into PDF: the extension converts the .eps figures it finds named in the document, and it did not find this one (a name built by a macro, for example). Put a PDF copy beside it, with the same name, and include the figure without its extension.`;
       }
       if (/\.(sty|cls)$/i.test(file)) {
         return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a package from a file", or install the extra packages.`;
@@ -92,7 +92,7 @@ const ENTRIES: Entry[] = [
       const file = m[1];
       const eps = epsFigure(file);
       if (eps) {
-        return `The .eps figure ${eps} was not turned into PDF: that needs a program outside TeX, and this extension never runs one. Put a PDF copy beside it, with the same name; the converter then uses the PDF.`;
+        return `The .eps figure ${eps} was not turned into PDF: the extension converts the .eps figures it finds named in the document, and it did not find this one. Put a PDF copy beside it, with the same name; the converter then uses the PDF.`;
       }
       if (/\.(sty|cls)$/i.test(file)) {
         return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a package from a file", or install the extra packages.`;
@@ -283,10 +283,16 @@ export type HelpedDiagnostic = TexDiagnostic & { help?: ErrorHelp };
  */
 const SHELL_ESCAPE = /^epstopdf: Shell escape feature is not enabled/;
 
+/**
+ * shellesc's note "Shell escape disabled", which svg.sty brings (it loads shellesc to run Inkscape). On a compile
+ * whose .svg figures the extension converts itself, it says nothing about the document.
+ */
+const SHELLESC = /^shellesc: Shell escape disabled/;
+
 /** The help for that note, on a compile that has an .eps file. */
 export const EPS_HELP: ErrorHelp = {
   id: 'eps-needs-pdf-copy',
-  help: 'This extension never runs outside programs, so .eps figures are not turned into PDF. Put a PDF copy beside each .eps figure, with the same name, and include the figure without its extension.',
+  help: 'This extension never runs outside programs. It converts the .eps figures it finds named in the document itself; an .eps figure it did not find is not turned into PDF. Put a PDF copy beside each such figure, with the same name, and include the figure without its extension.',
 };
 
 /**
@@ -294,15 +300,23 @@ export const EPS_HELP: ErrorHelp = {
  * the wording for the file the error is shown on: a Markdown file gets Markdown advice. `projectFiles` are the
  * compile's files: without an .eps file among them, epstopdf's shell-escape note says nothing about the document
  * and is left out; with one, it gets its own help (EPS_HELP). Without `projectFiles` the note is kept, with help.
+ * `figures` are the figure sources the compile handles itself (docs/DESIGN.md, "Figures": converted, a placeholder, or
+ * the user's own PDF under epstopdf's name): an .eps among them needs no note, since its own line says what happened.
+ * With an .svg among them, shellesc's note (which svg.sty brings) is left out too.
  */
-export function withErrorHelp(diagnostics: readonly TexDiagnostic[], projectFiles?: readonly string[]): HelpedDiagnostic[] {
-  const eps = projectFiles === undefined || projectFiles.some((f) => /\.eps$/i.test(f));
+export function withErrorHelp(diagnostics: readonly TexDiagnostic[], projectFiles?: readonly string[], figures: readonly string[] = []): HelpedDiagnostic[] {
+  const handled = new Set(figures);
+  const eps = projectFiles === undefined || projectFiles.some((f) => /\.eps$/i.test(f) && !handled.has(f));
+  const svg = figures.some((f) => /\.svg$/i.test(f));
   const out: HelpedDiagnostic[] = [];
   for (const d of diagnostics) {
     if (d.source === 'TeX' && SHELL_ESCAPE.test(d.message)) {
       if (eps) {
         out.push({ ...d, help: EPS_HELP });
       }
+      continue;
+    }
+    if (d.source === 'TeX' && svg && SHELLESC.test(d.message)) {
       continue;
     }
     const help = d.source === 'TeX' && d.severity === 'error' ? helpFor(d.message, MARKDOWN.test(d.file) ? 'markdown' : 'latex') : undefined;

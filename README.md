@@ -18,6 +18,13 @@ in the PDF goes to the source line.
 - Goes from a click in the PDF to the source line, and from a source line to its place in the PDF.
 - Lists TeX's errors in the Problems panel on their lines. The 20 most common errors also get a sentence in
   plain words: what usually causes the error, and what to try.
+- Turns `.eps` figures into PDF itself, on pdfLaTeX and on XeLaTeX, with its own PostScript interpreter: TeX
+  finds the PDF where epstopdf would have made it. Text in standard PostScript fonts is drawn with TeX Gyre fonts
+  (Symbol and ZapfDingbats with URW's).
+- Turns `.svg` figures into PDF itself, for the svg package (`\includesvg`, in the Extra Packages add-on). The
+  SVG's text is set by LaTeX, in the document's font, as Inkscape and the svg package do. With
+  `inkscapelatex=false` the text is drawn in the PDF instead, in TeX Gyre fonts. Images in the SVG are read only
+  from files inside the project folder.
 - Names the packages a document needs and does not have, before it compiles, and says how to get each one.
 - Gets you started: "New document from template" and a walkthrough.
 
@@ -213,8 +220,9 @@ where to get it.
   document's folder.
 - Or copy the package's files into the document's folder.
 
-Packages that need a program outside TeX (minted, svg, gnuplottex, pythontex, sagetex, epstopdf, biblatex with
-Biber) get their own message, with what to use instead.
+Packages that need a program outside TeX (minted, gnuplottex, pythontex, sagetex, biblatex with Biber) get their
+own message, with what to use instead. The svg and epstopdf packages are not among them: the extension converts
+`.svg` and `.eps` figures itself.
 
 ## How many documents compile
 
@@ -254,8 +262,8 @@ fixed by adding data. The method is in `docs/coverage-method.md`, and every docu
 On five test documents, on one laptop (AMD Ryzen 7 5825U, 15.7 GB, Windows 11), compared with TeX Live 2026 with
 latexmk 4.89, Tectonic 0.17.0 and TeXlyre's BusyTeX build 46ebb62 (run by our own driver), 12 repetitions each.
 Our side was the code released as 0.2.0, measured with `preambleFormat` off and `nextPassEarly` off. Later changes
-to the code were comments, the new default for `nextPassEarly` (0.2.0 turns it on for pdfLaTeX) and the Licences
-command. v0.1.0 itself was not measured. Each time is a compile to a finished PDF, with nothing displayed, from a measuring build.
+to the code were comments, the new default for `nextPassEarly` (0.2.0 turns it on for pdfLaTeX), the Licences
+command and, in 0.3.0, the figure step, which converts nothing for these five documents. v0.1.0 itself was not measured. Each time is a compile to a finished PDF, with nothing displayed, from a measuring build.
 Ours leaves out the package scan and writing the PDF. Ours and latexmk reuse the previous run's files; Tectonic and
 BusyTeX recompile from the sources.
 
@@ -272,7 +280,24 @@ BusyTeX recompile from the sources.
 
 ## What does not work
 
-- `.eps` figures without a PDF copy beside them: turning `.eps` into PDF needs Ghostscript, an outside program.
+- Parts of `.eps` figures: binary tokens, Type 0 (CID) and CFF fonts, `strokepath`, blend modes and soft masks,
+  12-bit, lossless or arithmetic-coded JPEG images, and the CCITT fax filter. Each gives a note on the figure, or a
+  gray box of the figure's size and a warning on its line when the figure cannot be drawn. Fonts a figure names
+  without embedding them are drawn with TeX Gyre's equivalents, so its text can be a little wider or narrower. The
+  figure's size is its `%%BoundingBox`, as epstopdf's. `.ps` and `.eps.gz` figures are not converted; they fail.
+  A figure is converted only when the document names its file in plain text: a name built by a macro is not
+  found, and TeX then stops with a missing `...-eps-converted-to.pdf`. A figure over 50 MB, or one that needs
+  more than 10 seconds or more memory than the converter allows, gets the gray box. The PDF goes under epstopdf's
+  default name beside the figure, so epstopdf's `outdir` and `suffix` options are not followed.
+- Parts of `.svg` figures: filters, masks, blend modes, scripts, animation, flowed text and text on a path are left
+  out, with a note on the figure. Text set by LaTeX always sits above the drawing, and it ignores a clip or a
+  transparency around it. Text in the SVG may use only common formatting, maths and symbol commands; text with
+  any other command is shown as plain text. With `inkscapelatex=false`, text in ZapfDingbats is drawn only from
+  the font's own codes, not from the Unicode dingbat characters (U+2700 to U+27BF).
+  The svg package's `inkscapearea=page` gets the drawing's own box, and its `inkscapeformat=png` or `eps` and a
+  changed `inkscapepath` are not supported. A figure that cannot be
+  converted gets a gray box of its size and a warning on its line, and so does one over 20 MB, or one that needs
+  more than 10 seconds or more memory than the converter allows.
 - Chinese, Japanese and Korean text: their fonts are not included.
 - Packages that need an outside program (listed above), and anything else that needs shell escape.
 - LuaLaTeX: the engines are pdfLaTeX and XeLaTeX. biblatex runs with its bibtex8 backend, since Biber is not
@@ -341,7 +366,7 @@ the AGPL ships, but some TeX packages in the Extra Packages add-on stay under th
 liveMd2Tex authors; `AUTHORS.md` in the repository says who they are. The parts by others and their licences are
 in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The command "liveMd2Tex: Show licences" shows them in VS Code.
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.2.0`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release's page links its tag.
 
 The engine is built by this repository from TeX Live's source at commit `6a300188` with Emscripten 6.0.13.

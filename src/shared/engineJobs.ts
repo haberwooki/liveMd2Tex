@@ -63,6 +63,14 @@ export interface CompileJob {
   /** Fixtures only: -shell-escape instead of -no-shell-escape, to test the engine's stubs on their own. */
   forceShellEscape?: boolean;
   /**
+   * XeLaTeX only: each TeX pass loads our graphics rule that includes an .eps (or .ps) figure's converted PDF,
+   * `fig-eps-converted-to.pdf` beside `fig.eps`, instead of handing the figure to xdvipdfmx, which would need
+   * Ghostscript (src/engine-host/engine/xetexEps.ts; docs/DESIGN.md, "EPS figures under XeLaTeX"). The rule is no
+   * project file: it rides on TeX's command line. The extension sets it when the job has a converted figure
+   * (xetexEpsRuleFor); pdfLaTeX ignores it.
+   */
+  xetexEpsRule?: boolean;
+  /**
    * Explicit tool runs instead of the recipe (each an argv without the program name), for builds such as
    * docstrip's .ins files (docs/DESIGN.md#engine-and-data) and for diagnostics. Never a shell: each is one callMain.
    */
@@ -84,6 +92,105 @@ export interface CompileJob {
    * steps, readBack, returnNewFiles).
    */
   prepareNext?: { early?: boolean; preamble?: boolean };
+  /**
+   * Figures to convert before TeX runs (docs/DESIGN.md, "Figures"): .eps and .svg files that TeX will look for as
+   * PDF under epstopdf's and svg.sty's names. Its own field, not `steps` or `returnNewFiles`: a job with figures is
+   * still a plain quick pass, so early start and the preamble format stay on.
+   */
+  figures?: FigureJob;
+}
+
+/** The kinds of figure the extension converts. */
+export type FigureKind = 'eps' | 'svg';
+
+/** One figure to convert: its source and the files TeX will read in its place. */
+export interface FigureRequest {
+  /** The source, project-relative ("figs/plot.eps"). */
+  source: string;
+  kind: FigureKind;
+  /**
+   * The files to make, project-relative: epstopdf's "<name>-eps-converted-to.pdf" beside an .eps; svg.sty's
+   * "svg-inkscape/<name>_svg-tex.pdf" and its ".pdf_tex", and "<name>_svg-raw.pdf", in TeX's working folder for an
+   * .svg (figureFiles.ts). Only those the user does not have (a group at a time, figureFiles.ts outputGroups).
+   */
+  outputs: string[];
+  /**
+   * For an .svg: the project files its `<image>` elements name (figureFiles.ts, svgImagePath), which are in the
+   * job's files. The worker gives them to the converter, the engine host's cache key holds their hashes, and reading
+   * the figure counts as reading them.
+   */
+  uses?: string[];
+  /**
+   * A file of the user's under an output name is older than the source on disk: ours is written over it (a stale
+   * file left by a TeX Live run). Otherwise a user's file under that name wins and the figure is not requested.
+   */
+  replace?: boolean;
+}
+
+/** The figures of a job (CompileJob.figures). */
+export interface FigureJob {
+  requests: FigureRequest[];
+  /**
+   * Set by the engine host only: the outputs its cache holds for these requests, by output path. The worker writes
+   * them like project files and converts only the rest. Early start and the preamble format see them as job files.
+   */
+  ready?: ProjectFile[];
+  /**
+   * Set by the engine host only: requests (by source) its cache knows fail, with the converter's message. The
+   * worker writes their placeholder without converting again.
+   */
+  failed?: Record<string, FigureFailure>;
+  /**
+   * Set by the engine host only, on the preamble format's check: figures come from the cache alone and nothing is
+   * converted, so the check's two passes cannot differ because a time limit ran out in one of them.
+   */
+  cacheOnly?: boolean;
+  /**
+   * Set by the engine host only, on a quick pass: requests (by source) that ran out of their time in an earlier quick
+   * pass. They get a placeholder at once, without converting, until a full pass converts them. Not a cached result:
+   * full passes never get this list.
+   */
+  slow?: string[];
+  /**
+   * Set by the engine host only: the converter's notes on the figures `ready` holds, by source, kept in its cache
+   * with the outputs, so a figure from the cache shows the same notes as when it was converted.
+   */
+  notes?: Record<string, FigureFailure[]>;
+}
+
+/** Why a figure could not be converted: a plain message, naming what is not supported, and its line when known. */
+export interface FigureFailure {
+  message: string;
+  line?: number;
+  /**
+   * A note on svg.sty's PDF for inkscapelatex=false alone (the drawing with its text as outlines): shown only when TeX
+   * read that file (FigureOutcome.rawRead).
+   */
+  rawOnly?: boolean;
+}
+
+/** What happened to one requested figure (CompileResult.figures). */
+export interface FigureOutcome {
+  source: string;
+  kind: FigureKind;
+  /** cached: from the host's cache; converted: now; placeholder: a box of the figure's size stands in for it. */
+  status: 'cached' | 'converted' | 'placeholder';
+  /** For a placeholder: why. `limit`: a time or size limit ran out (the next full pass tries again). */
+  failure?: FigureFailure & { limit?: boolean; slow?: boolean };
+  /** The converter's notes on what it left out, each with a line of the source when known. */
+  warnings?: FigureFailure[];
+  /** Time spent on this figure in the worker, ms. */
+  ms?: number;
+  /**
+   * Between the worker and the engine host only: TeX read the figure's PDF for svg.sty's inkscapelatex=false. The
+   * host keeps every note in its cache and hands the extension the `rawOnly` ones only when this is true.
+   */
+  rawRead?: boolean;
+  /**
+   * Between the worker and the engine host only: the outputs of a figure converted now, for the host's cache. The
+   * host takes them off before the result goes to the extension.
+   */
+  outputs?: ProjectFile[];
 }
 
 /**
@@ -99,6 +206,31 @@ export const STATE_FILE = /\.(aux|bbl|toc|lof|lot|loa|out|nav|snm|vrb|idx|ind|bc
  */
 export function carriedState(previous: ProjectFile[] | undefined, result: Pick<CompileResult, 'ok' | 'state'>): ProjectFile[] {
   return result.ok ? result.state : (previous ?? []);
+}
+
+/** epstopdf's name for an .eps or .ps figure's converted PDF: "fig.eps" gives "fig-eps-converted-to.pdf". */
+const CONVERTED_EPS = /^(.*)-(eps|EPS|ps|PS)-converted-to\.pdf$/;
+
+/**
+ * Whether the paths hold a converted .eps or .ps figure beside its source ("fig-eps-converted-to.pdf" and "fig.eps"):
+ * a XeLaTeX job with one gets the graphics rule that includes it (CompileJob.xetexEpsRule).
+ */
+export function hasConvertedEps(paths: readonly string[]): boolean {
+  const all = new Set(paths);
+  return paths.some((p) => {
+    const m = CONVERTED_EPS.exec(p);
+    return m !== null && all.has(`${m[1]}.${m[2]}`);
+  });
+}
+
+/**
+ * Whether a job gets CompileJob.xetexEpsRule: a XeLaTeX job whose files (paths relative to the project) hold a
+ * converted figure beside its source. The one place that decides it: pipeline.ts calls it when it builds the job,
+ * because the early run and the run's fields read the field before the worker runs anything. `paths` holds the
+ * project's files and the outputs of the job's figure requests (CompileJob.figures), which the worker writes later.
+ */
+export function xetexEpsRuleFor(engine: EngineName, paths: readonly string[]): boolean {
+  return engine === 'xelatex' && hasConvertedEps(paths);
 }
 
 /**
@@ -162,6 +294,12 @@ export interface CompileTimings {
    * and mount times were then spent before the job arrived and are not in totalMs).
    */
   warm?: boolean;
+  /**
+   * The compile worker's V8 heap when the job ended, MB: what it uses and what it has taken from the system (its
+   * high-water mark, near enough). Its limit is WORKER_HEAP_MB (core.ts); the engine tests record both.
+   */
+  heapUsedMb?: number;
+  heapTotalMb?: number;
 }
 
 export interface CompileResult {
@@ -215,6 +353,8 @@ export interface CompileResult {
   preambleFallback?: string;
   /** Between the worker and the engine host only: what a preamble dump made (worker.ts, preambleDump). */
   dump?: PreambleDump;
+  /** The job's figures (CompileJob.figures): each one's outcome, in request order. */
+  figures?: FigureOutcome[];
 }
 
 /** A job and the early run of its document (docs/DESIGN.md#live-behaviour). */

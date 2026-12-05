@@ -18,6 +18,7 @@
 
 import { posix } from 'node:path';
 import { imageKey, STATE_FILE, type CompileJob, type EarlyOutcome, type ProjectFile } from '../../shared/engineJobs';
+import { figureOutputPaths } from '../../shared/figureFiles';
 
 // ---- The shared buffer -------------------------------------------------------------------------------------------
 
@@ -122,6 +123,7 @@ export function runFields(job: CompileJob, env: Record<string, string> | undefin
     engine: job.engine,
     synctex: job.synctex,
     shellEscape: job.forceShellEscape === true,
+    xetexEpsRule: job.xetexEpsRule === true,
     maxPasses: job.maxPasses,
     bibtex: job.bibtex,
     steps: job.steps !== undefined,
@@ -135,11 +137,15 @@ export function runFields(job: CompileJob, env: Record<string, string> | undefin
 }
 
 /**
- * The sorted path lists the early run mounted: the project's files and the carried state files (both under the
- * project folder), then the package folder's. Any file added, removed or renamed in either changes it.
+ * The sorted path lists the early run mounted: the project's files, the carried state files and the outputs of the
+ * job's figures (all under the project folder; a figure's outputs are there whether the engine host's cache had them
+ * or the worker made them), then the package folder's. Any file added, removed or renamed in either changes it.
  */
-export function pathList(job: Pick<CompileJob, 'files' | 'state' | 'texmfFiles'>): string {
-  const project = [...job.files, ...(job.state ?? [])].map((f) => posix.normalize(f.path)).sort();
+export function pathList(job: Pick<CompileJob, 'files' | 'state' | 'texmfFiles' | 'figures'>): string {
+  const own = [...job.files, ...(job.state ?? [])].map((f) => posix.normalize(f.path));
+  const have = new Set(own);
+  const outputs = [...new Set(figureOutputPaths(job).map((p) => posix.normalize(p)))].filter((p) => !have.has(p));
+  const project = [...own, ...outputs].sort();
   const texmf = (job.texmfFiles ?? []).map((f) => posix.normalize(f.path)).sort();
   return `${project.join('\n')}\n\u0000\n${texmf.join('\n')}`;
 }
@@ -331,10 +337,22 @@ export interface WakeFS {
 }
 
 /**
- * The job's files by their absolute path in the engine's file system: the project's files and the carried state
- * files under `project`, the package folder's under `texmfHome`.
+ * The project files a worker writes into the project folder, in order: the job's files, then the figure outputs the
+ * engine host's cache gave (CompileJob.figures.ready). A user's file under an output name is in the job's figures only
+ * when it is stale (FigureRequest.replace), so ours is written over it; otherwise the user's file wins and the figure
+ * is not requested at all.
  */
-export function jobFileMap(job: Pick<CompileJob, 'files' | 'state' | 'texmfFiles'>, project: string, texmfHome: string): { files: Map<string, Uint8Array>; state: Set<string> } {
+export function mountedFiles(job: Pick<CompileJob, 'files' | 'figures'>): ProjectFile[] {
+  const ready = job.figures?.ready ?? [];
+  return ready.length === 0 ? job.files : [...job.files, ...ready];
+}
+
+/**
+ * The job's files by their absolute path in the engine's file system: the project's files, the figure outputs the
+ * engine host's cache gave (mountedFiles: after the project's, so a stale file of the user's under an output name
+ * loses) and the carried state files under `project`, the package folder's under `texmfHome`.
+ */
+export function jobFileMap(job: Pick<CompileJob, 'files' | 'state' | 'texmfFiles' | 'figures'>, project: string, texmfHome: string): { files: Map<string, Uint8Array>; state: Set<string> } {
   const files = new Map<string, Uint8Array>();
   const state = new Set<string>();
   const put = (root: string, list: ProjectFile[] | undefined, isState = false) => {
@@ -346,7 +364,7 @@ export function jobFileMap(job: Pick<CompileJob, 'files' | 'state' | 'texmfFiles
       }
     }
   };
-  put(project, job.files);
+  put(project, mountedFiles(job));
   put(project, job.state, true);
   put(texmfHome, job.texmfFiles);
   return { files, state };

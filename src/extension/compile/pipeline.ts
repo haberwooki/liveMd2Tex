@@ -3,11 +3,12 @@
 // Markdown file compiles the same way: its generated LaTeX is the root document (an in-memory file named after
 // the Markdown file), and the diagnostics on that generated file go back to Markdown lines by the line map.
 
-import { carriedState, imageKey, type CompileJob, type CompileResult, type DataImageRef, type EngineName, type ProjectFile } from '../../shared/engineJobs';
+import { carriedState, imageKey, xetexEpsRuleFor, type CompileJob, type CompileResult, type DataImageRef, type EngineName, type FigureRequest, type ProjectFile } from '../../shared/engineJobs';
 import { latexToMarkdownLine } from '../../converter/markdownToLatex';
 import { parseBlg, parseTexLog, type TexDiagnostic } from '../diagnostics/logParser';
 import { collectProject, collectReferenced, fingerprint, type CollectLimits, type ProjectFs } from '../project/collect';
-import { insideProject, scanGraphicsPaths, scanReferences } from '../project/confine';
+import { insideProject, scanGraphicsPaths, scanReferences, type Reference } from '../project/confine';
+import { figureCandidates, figureDiagnostics, onFigureLine, svgImageUses, withUsersOutputs, type FigureSites } from '../project/figures';
 import {
   makeglossariesLine,
   packageRequests,
@@ -65,6 +66,12 @@ export interface PreparedCompile {
   truncated: boolean;
   /** References the project model refused to read (absolute paths, paths that leave the project folder). */
   confinement: TexDiagnostic[];
+  /**
+   * The document's .eps and .svg figures (docs/DESIGN.md, "Figures"): the lines that include each, the user's files a
+   * newer source replaced, and every figure source the scan resolved, requested or not (a user's own PDF copy may
+   * stand in for it).
+   */
+  figures?: { sites: FigureSites; replaced: FigureRequest[]; found: string[]; notes: TexDiagnostic[] };
 }
 
 let nextJobId = 1;
@@ -149,21 +156,26 @@ export async function prepareCompile(options: {
   const confinement: TexDiagnostic[] = [];
   let scan = project.files.filter((f) => /\.(tex|ltx)$/i.test(f.path));
   const graphicsDirs: string[] = [];
+  const svgDirs: string[] = [];
+  /** The \includegraphics and \includesvg references, for the figures to convert. */
+  const figureRefs: Reference[] = [];
   for (let round = 0; round < 4 && scan.length > 0; round++) {
     const wanted: string[][] = [];
     const origins: { candidates: string[]; target: string; file: string; line: number }[] = [];
     const texts = scan.map((file) => ({ file, text: new TextDecoder().decode(file.data) }));
-    // \graphicspath folders first, from every file of this round, so a figure named in any file finds them.
+    // \graphicspath (and \svgpath) folders first, from every file of this round, so a figure named in any file finds them.
     for (const { file, text } of texts) {
       const paths = scanGraphicsPaths(text, file.path, options.mainRel);
       confinement.push(...paths.refused);
       graphicsDirs.push(...paths.dirs.filter((d) => !graphicsDirs.includes(d)));
+      svgDirs.push(...paths.svgDirs.filter((d) => !svgDirs.includes(d)));
     }
     for (const { file, text } of texts) {
-      const refs = scanReferences(text, file.path, options.mainRel, graphicsDirs);
+      const refs = scanReferences(text, file.path, options.mainRel, graphicsDirs, svgDirs);
       confinement.push(...refs.refused);
       wanted.push(...refs.references.map((r) => r.candidates));
       origins.push(...refs.references);
+      figureRefs.push(...refs.references.filter((r) => r.command === 'includegraphics' || r.command === 'includesvg'));
     }
     const before = project.refused?.length ?? 0;
     const added = await collectReferenced(options.fs, project, wanted, options.overrides, options.limits);
@@ -186,6 +198,7 @@ export async function prepareCompile(options: {
     throw new Error(`${options.mainRel} is not in the project folder.`);
   }
   const engine = chooseEngine(new TextDecoder().decode(main.data), options.engineSetting);
+  const figures = await figuresFor(options.fs, project, figureRefs, options.mainRel, engine.engine, options.overrides, options.limits);
   const bibFingerprints = Object.fromEntries(
     project.files.filter((f) => /\.bib$/i.test(f.path)).map((f) => [f.path, fingerprint(f.data)]),
   );
@@ -205,13 +218,77 @@ export async function prepareCompile(options: {
     synctex: true,
     state: previous?.aux,
     bibChanged,
+    // The rule must be set now (the early run and the run's fields read it), so it counts the figures the worker
+    // will write as well as the project's own files.
+    ...(xetexEpsRuleFor(engine.engine, [...project.files.map((f) => f.path), ...figures.requests.flatMap((r) => r.outputs)]) ? { xetexEpsRule: true } : {}),
     ...nextPassField(options.nextPass, quick, engine.engine),
+    ...(figures.requests.length > 0 ? { figures: { requests: figures.requests } } : {}),
   };
-  const prepared: PreparedCompile = { job, engine, bibFingerprints, collectMs, bytes: project.bytes, truncated: project.truncated, confinement };
+  const prepared: PreparedCompile = {
+    job,
+    engine,
+    bibFingerprints,
+    collectMs,
+    bytes: project.bytes,
+    truncated: project.truncated,
+    confinement,
+    ...(figures.found.length > 0 ? { figures: { sites: figures.sites, replaced: figures.replaced, found: figures.found, notes: figures.notes } } : {}),
+  };
   if (options.packages) {
     await scanAndMount(prepared, options.packages, options.mountSets);
   }
   return prepared;
+}
+
+/**
+ * The figures the engine converts for this compile (docs/DESIGN.md, "Figures"; project/figures.ts): the .eps and .svg
+ * files the references resolve to, less those whose outputs the user has (read here, wherever they are in the
+ * project), unless the source is newer on disk. The files' times come from the file system when it can tell them.
+ */
+async function figuresFor(
+  fs: ProjectFs,
+  project: Awaited<ReturnType<typeof collectProject>>,
+  refs: Reference[],
+  mainRel: string,
+  engine: EngineName,
+  overrides?: Map<string, Uint8Array>,
+  limits?: CollectLimits,
+): Promise<{ requests: FigureRequest[]; sites: FigureSites; replaced: FigureRequest[]; found: string[]; notes: TexDiagnostic[] }> {
+  if (refs.length === 0) {
+    return { requests: [], sites: new Map(), replaced: [], found: [], notes: [] };
+  }
+  const candidates = figureCandidates(refs, new Set(project.files.map((f) => f.path)), mainRel, engine);
+  if (candidates.requests.length === 0) {
+    return { requests: [], sites: candidates.sites, replaced: [], found: [], notes: candidates.notes };
+  }
+  // The user's own files under the output names, wherever they are in the project: each is its own reference.
+  await collectReferenced(fs, project, candidates.requests.flatMap((r) => r.outputs.map((o) => [o])), overrides, limits);
+  const have = new Set(project.files.map((f) => f.path));
+  const stat = fs.stat;
+  const mtime = async (rel: string) => (stat ? (await stat(rel).catch(() => undefined))?.mtime : undefined);
+  const { requests, replaced } = await withUsersOutputs(candidates.requests, have, mtime);
+  // The files each SVG's <image> elements name (inside the project only), collected as references; a nested SVG
+  // image can name more, so a few rounds.
+  for (const request of requests.filter((r) => r.kind === 'svg')) {
+    let found = { uses: [] as string[], wanted: [] as string[] };
+    // Four rounds of collecting, and a scan after the last, so the files the last round brought are used.
+    for (let round = 0; round <= 4; round++) {
+      const bytes = new Map(project.files.map((f) => [f.path, f.data]));
+      found = svgImageUses(request.source, (p) => bytes.get(p));
+      if (found.wanted.length === 0 || round === 4) {
+        break;
+      }
+      const before = project.files.length;
+      await collectReferenced(fs, project, found.wanted.map((p) => [p]), overrides, limits);
+      if (project.files.length === before) {
+        break;
+      }
+    }
+    if (found.uses.length > 0) {
+      request.uses = found.uses;
+    }
+  }
+  return { requests, sites: candidates.sites, replaced, found: candidates.requests.map((r) => r.source), notes: candidates.notes };
 }
 
 /**
@@ -419,7 +496,11 @@ function texAndBibDiagnostics(result: CompileResult, prepared: PreparedCompile):
     shown.unshift({ file: prepared.job.main, line: 0, severity: 'error', message: result.damaged ? first : `The engine stopped: ${first}`, source: 'TeX' });
   }
   const scan = prepared.packageScan ? scanDiagnostics(prepared.packageScan, prepared.job.main) : [];
-  return [...prepared.confinement, ...scan, ...shown.map((d) => withPackageHint(d, prepared)), ...bib];
+  // The figures' own problems, and TeX's problems in a figure's generated file moved to the line that includes it.
+  const sites = prepared.figures?.sites ?? new Map();
+  const figures = [...(prepared.figures?.notes ?? []), ...figureDiagnostics(result.figures, sites, prepared.figures?.replaced)];
+  const placed = prepared.job.figures ? shown.map((d) => onFigureLine(d, prepared.job.figures?.requests, sites)) : shown;
+  return [...prepared.confinement, ...scan, ...figures, ...placed.map((d) => withPackageHint(d, prepared)), ...bib];
 }
 
 /**

@@ -275,6 +275,16 @@ describe('the pdfLaTeX preamble format, on the engine', function () {
     assert.ok(comparisons.every((c) => c.pdf));
   });
 
+  it('an .eps figure in the body (converted by the figure step): stored, used and identical', async () => {
+    // The check's passes take the figure from the engine host's cache only (docs/DESIGN.md, "Figures"); the first
+    // compile converted it, so both passes mount the same cached PDF.
+    const eps = '%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 144 72\n%%EndComments\nshowpage\n';
+    const doc = project({ 'main.tex': art('\\usepackage{graphicx}', '\\includegraphics{fig}\n\nHello.'), 'fig.eps': eps });
+    const { comparisons } = await expectUsed('eps-figure', doc, [withBody(doc.text(), '\\includegraphics{fig}\n\nHello again.')]);
+    assert.deepEqual(comparisons[0].cached.figures?.map((f) => f.status), ['cached']);
+    assert.match(comparisons[0].normal.log, /<fig-eps-converted-to\.pdf, id=\d+, 144\.54pt x 72\.27pt>/);
+  });
+
   it('a page that holds a box at the dump (not only whatsits and marks): refused', async () => {
     await expectRefused('page with a box', project({ 'main.tex': art('\\hbox{}') }), /page box/);
   });

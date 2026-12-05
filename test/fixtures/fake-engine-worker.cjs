@@ -35,5 +35,17 @@ parentPort.once('message', ({ job }) => {
     bibtexRan: false,
     timings: { workerBootMs: 0, instantiateMs: 0, mountMs: 0, runMs: 0, totalMs: 0 },
     stubs: null,
+    // A job with figures: the ones the host's cache gave are "cached", the others "converted" here, with outputs
+    // that name the worker; the log's figures line lists the outputs the job brought.
+    ...(job.figures
+      ? {
+          figures: job.figures.requests.map((r) =>
+            (job.figures.ready || []).some((f) => f.path === r.outputs[0])
+              ? { source: r.source, kind: r.kind, status: 'cached' }
+              : { source: r.source, kind: r.kind, status: 'converted', outputs: r.outputs.map((p) => ({ path: p, data: new TextEncoder().encode(`made by worker ${number}`) })) },
+          ),
+          transcript: `ready: ${(job.figures.ready || []).map((f) => f.path).join(', ')}`,
+        }
+      : {}),
   });
 });

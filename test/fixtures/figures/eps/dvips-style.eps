@@ -1,0 +1,56 @@
+%!PS-Adobe-2.0 EPSF-2.0
+%%Title: typeset-formula-like test figure
+%%Creator: hand-written test file (features of a DVI-to-PostScript driver's EPS output)
+%%BoundingBox: 148 659 196 672
+%%EndComments
+%%BeginProlog
+% A dictionary of one-letter procedures; a coordinate system of 600 dpi device pixels with y down, set from the
+% resolution; a bitmap font of Type 3 whose glyphs are [bitmap width height x y advance] arrays painted with
+% imagemask; a rule drawn as a filled rectangle; the page between save and restore.
+/FormulaDict 60 dict def
+FormulaDict begin
+/dpi 600 def
+/setorigin { 72 792 72 sub translate 72 dpi div dup neg scale } def
+/bitfont {
+  /glyphs exch def
+  8 dict begin
+  /FontType 3 def
+  /FontMatrix [1 0 0 1 0 0] def
+  /FontBBox [0 0 0 0] def
+  /Encoding 256 array def 0 1 255 { Encoding exch /.notdef put } for
+  /Glyphs glyphs def
+  /BuildChar {
+    exch begin
+    Glyphs exch 2 copy known not { pop pop 0 0 setcharwidth } {
+      get aload pop
+      /adv exch def /gy exch def /gx exch def /gh exch def /gw exch def /gbits exch def
+      adv 0 gx neg gy gh sub gw gx sub gy setcachedevice
+      gw gh true [1 0 0 -1 gx gy] { gbits } imagemask
+    } ifelse
+    end
+  } def
+  currentdict end
+} def
+/glyphdict 2 dict def
+glyphdict 49 [ <03FF8003FF8003FF8003FF8003E00003E00003E00003E00003E00003E00003E00003E000
+03E00003E00003E00003E00003E00003E00003E00003E00003E000FFFF80FFFF80FFFF80> 17 24 3 24 30 ] put
+glyphdict 50 [ <FFFFF8FFFFF8FFFFF8000078000078000078000078000078000078FFFFF8FFFFF8FFFFF8
+FFFFF8F00000F00000F00000F00000F00000F00000F00000F00000FFFFF8FFFFF8FFFFF8> 21 24 3 24 30 ] put
+/BitFont glyphdict bitfont definefont pop
+/a { moveto } def
+/p { show } def
+/r { gsave newpath 4 2 roll moveto 1 index 0 rlineto 0 exch neg rlineto neg 0 rlineto closepath fill grestore } def
+/pagebegin { /pagesave save def setorigin 0 0 moveto } def
+/pageend { pagesave restore showpage } def
+end
+%%EndProlog
+%%Page: 1 1
+FormulaDict begin
+pagebegin
+/BitFont findfont [1 0 0 -1 0 0] makefont setfont
+639 458 a (12) p
+700 428 117 4 r
+830 458 a (1) p
+pageend
+end
+%%EOF

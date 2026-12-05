@@ -148,13 +148,12 @@ export interface ScanResult {
 
 /**
  * Packages that need a program outside TeX (docs/DESIGN.md#engine-and-data): named with the reason, never run.
- * makeindex is not here: it is part of the engine build.
+ * makeindex is not here: it is part of the engine build. svg and epstopdf are not here either: their figures are
+ * converted before TeX runs (docs/DESIGN.md, "Figures"), so they need no Inkscape and no Ghostscript.
  */
 const OUTSIDE: Record<string, { program: string; advice: string }> = {
   minted: { program: 'Pygments, a Python program', advice: 'use the listings package for code instead' },
-  svg: { program: 'Inkscape', advice: 'put a PDF copy of each .svg figure beside it and include the PDF' },
   gnuplottex: { program: 'gnuplot', advice: 'include the plots as PDF files made beforehand' },
-  epstopdf: { program: 'Ghostscript (to turn .eps figures into PDF)', advice: 'put a PDF copy beside each .eps figure' },
   pythontex: { program: 'Python', advice: 'run the code beforehand and include its output' },
   sagetex: { program: 'SageMath', advice: 'run the code beforehand and include its output' },
   'auto-pst-pdf': { program: 'Ghostscript and a shell (for PSTricks)', advice: 'include the PSTricks figures as PDF files made beforehand' },

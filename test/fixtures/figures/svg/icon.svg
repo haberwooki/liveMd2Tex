@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+  <!-- Written by hand for these tests: a ring with a check mark, in the style of icon sets (currentColor, arcs, relative commands). -->
+  <path fill-rule="evenodd" d="M 8 0.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15zm0 1.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z"/>
+  <path d="M 4.5 8.2l1-1 1.8 1.8 3.7-3.9 1 1-4.7 4.9z"/>
+</svg>

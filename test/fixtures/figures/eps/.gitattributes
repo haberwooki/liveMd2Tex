@@ -1,0 +1,3 @@
+# Raw image and JPEG test data: never convert line endings.
+*.jpg binary
+*.data binary

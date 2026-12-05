@@ -13,7 +13,7 @@ the time to a finished PDF. None includes showing the PDF.
   on for every tool.
 - liveMd2Tex: the code released as 0.2.0, measured with both new settings (`nextPassEarly` and `preambleFormat`) off.
   Later changes to the code were comments, the new default for `nextPassEarly` (see "Experimental: the early start")
-  and the Licences command. v0.1.0 itself was not measured. It was built as the
+  the Licences command and, in 0.3.0, the figure step, which converts nothing for these five documents. v0.1.0 itself was not measured. It was built as the
   measuring build (`node scripts/build.mjs --speed-probe`, see `test/speed/README.md`). The speed
   probe was on, so our times may carry a little extra cost. Core data 2026.10.15 (release `core-data-ae9dbba-2`), engine release
   `engine-6a30018-4`. It ran in VS Code's own Node (Node 24.22.1, Electron 43.8.6).

@@ -100,6 +100,10 @@ describe('plain-words help for TeX errors', () => {
     assert.match(problemMessage(kept), /\nThis extension never runs outside programs/);
     // Without the compile's file list the note is kept, with its help.
     assert.equal(withErrorHelp([note])[0].help?.id, 'eps-needs-pdf-copy');
+    // shellesc's note, which svg.sty brings, goes when the compile converts its .svg figures, and stays otherwise.
+    const shellesc = { file: 'main.tex', line: 73, severity: 'warning' as const, message: 'shellesc: Shell escape disabled on input line 73.', source: 'TeX' as const };
+    assert.deepEqual(withErrorHelp([shellesc], ['main.tex', 'fig.svg'], ['fig.svg']), []);
+    assert.equal(withErrorHelp([shellesc], ['main.tex']).length, 1);
     // A failed conversion of an .eps figure names the figure and the fix.
     const missed = helpFor("Package pdftex.def Error: File `figs/plot-eps-converted-to.pdf' not found: using draft setting.");
     assert.match(missed?.help ?? '', /The \.eps figure figs\/plot\.eps was not turned into PDF/);

@@ -18,14 +18,18 @@
 
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
+import { getHeapStatistics } from 'node:v8';
 import { parentPort, receiveMessageOnPort, workerData, type MessagePort } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
-import { ENGINE_FORMATS, failedResult, STATE_FILE, type CompileJob, type CompileResult, type PreambleDump, type ProjectFile, type StepRecord } from '../../shared/engineJobs';
+import { ENGINE_FORMATS, failedResult, STATE_FILE, type CompileJob, type CompileResult, type FigureOutcome, type PreambleDump, type ProjectFile, type StepRecord } from '../../shared/engineJobs';
+import { FIGURE_FONT_FILES, figureSources, outputRole } from '../../shared/figureFiles';
 import { STUB_STATE_KEY, type StubReport } from '../../shared/engineProtocol';
 import { pdfProblem } from '../../shared/pdfCheck';
 import { t1cUnpack } from './t1c';
 import { loadGlue, type EmscriptenModule } from './glue';
 import { CheckStop, installStopHooks, markReady, stopIfAsked } from './checkStop';
+import { runFigures, type DoneFigure } from './figureStep';
+import { FigureThread } from './figureThread';
 import { CHECK_STOPPED, checkEnvOverrides, FONT_LIST_IN_IMAGE, fontListText, HEADER_BYTES, headerProblem, WORKER_PREPARED } from './layout';
 import { lsR } from './lsR';
 import {
@@ -36,6 +40,7 @@ import {
   installBlockingRead,
   installRecord,
   jobFileMap,
+  mountedFiles,
   STATE,
   TIME,
   waitForHandOver,
@@ -47,6 +52,7 @@ import {
 import { damagedMessage, type ImageIndex } from './packageMeta';
 import { dumpArgv, dumpRefused, formatPath, isErrorLine, MYLATEXFORMAT_PATHS, parseDumpCheck, PREAMBLE_DIR, WRAPPER_AFTER, WRAPPER_AFTER_PATH, WRAPPER_BEFORE, WRAPPER_BEFORE_PATH } from './preambleFormat';
 import * as speed from './speedProbe';
+import { xetexEpsInput } from './xetexEps';
 
 interface FsNode {
   mode: number;
@@ -82,6 +88,11 @@ export interface WorkerSetup {
    */
   env?: Record<string, string>;
   createdAt: number;
+  /**
+   * The figure converter's bundle (dist/engine-figures.js), started in a thread of its own only when a job has a
+   * figure to convert (figureThread.ts). Without it every such figure gets a placeholder.
+   */
+  figuresBundle?: string;
 }
 
 /**
@@ -400,17 +411,83 @@ function mountProject(M: EmscriptenModule, job: CompileJob): void {
     M.FS.mkdirTree(posix.dirname(target));
     M.FS.writeFile(target, file.data);
   }
-  // Project files first, then the previous compile's auxiliary files (never taken from the real folder).
-  for (const file of [...job.files, ...(job.state ?? [])]) {
-    const target = posix.join(PROJECT, posix.normalize(file.path));
-    if (!target.startsWith(`${PROJECT}/`)) {
-      throw new Error(`refused a project path outside the project: ${file.path}`);
-    }
-    M.FS.mkdirTree(posix.dirname(target));
-    M.FS.writeFile(target, file.data);
+  // Project files first, then the figure outputs the engine host's cache gave (mountedFiles), then the previous
+  // compile's auxiliary files (never taken from the real folder).
+  for (const file of [...mountedFiles(job), ...(job.state ?? [])]) {
+    writeProjectFile(M, file.path, file.data);
   }
   M.FS.mkdirTree(posix.join(PROJECT, posix.dirname(job.main)));
   M.FS.chdir(posix.join(PROJECT, posix.dirname(job.main)));
+}
+
+/** Writes one file under the project folder (a project-relative path); a path that leaves it is refused. */
+function writeProjectFile(M: EmscriptenModule, path: string, data: Uint8Array): void {
+  const target = posix.join(PROJECT, posix.normalize(path));
+  if (!target.startsWith(`${PROJECT}/`)) {
+    throw new Error(`refused a project path outside the project: ${path}`);
+  }
+  M.FS.mkdirTree(posix.dirname(target));
+  M.FS.writeFile(target, data);
+}
+
+/** The worker's V8 heap now, MB (CompileTimings.heapUsedMb and heapTotalMb). */
+function heapNow(): { heapUsedMb: number; heapTotalMb: number } {
+  const h = getHeapStatistics();
+  return { heapUsedMb: Math.round(h.used_heap_size / 1048576), heapTotalMb: Math.round(h.total_heap_size / 1048576) };
+}
+
+/** The fonts the SVG converter draws text with, read once from the mounted core data (figureFiles.ts). */
+let figureFonts: Map<string, Uint8Array> | null = null;
+
+/**
+ * The converters' fonts (FIGURE_FONT_FILES), read from this worker's file system: the core data's Type 1 files,
+ * by file name. A file that is not there or cannot be read (a damaged packed font) is left out.
+ */
+function readFigureFonts(M: EmscriptenModule): Map<string, Uint8Array> {
+  if (figureFonts === null) {
+    figureFonts = new Map();
+    for (const path of FIGURE_FONT_FILES) {
+      try {
+        figureFonts.set(posix.basename(path), M.FS.readFile(path, { encoding: 'binary' }) as Uint8Array);
+      } catch {
+        // not in this data, or failed its check
+      }
+    }
+  }
+  return figureFonts;
+}
+
+/** The outcomes of the job's figures (figureStep.ts), for the result; an early run's are replaced at its wake. */
+let figureOutcomes: FigureOutcome[] = [];
+/** What this worker converted, by source, so an early run's wake does not convert the same bytes twice. */
+const figuresDone = new Map<string, DoneFigure>();
+
+/**
+ * The figure step (figureStep.ts): the job's figures that the engine host's cache did not have are converted, or get
+ * a placeholder, and written into the project folder before TeX reads them. Each outcome goes into the transcript.
+ */
+function figureStep(M: EmscriptenModule, setup: WorkerSetup, job: CompileJob): FigureOutcome[] {
+  if (!job.figures || job.figures.requests.length === 0) {
+    return [];
+  }
+  const bundle = setup.figuresBundle;
+  let thread: FigureThread | null = null;
+  const t0 = performance.now();
+  const outcomes = runFigures(job, {
+    converter: () =>
+      bundle
+        ? (thread = new FigureThread(bundle, undefined, undefined, () => readFigureFonts(M)))
+        : { convert: (_k, _s, _b, _t) => ({ seq: 0, ok: false, failure: { message: 'the figure converter is not there', limit: true } }), close: () => undefined },
+    writes: { write: (path, data) => writeProjectFile(M, path, data) },
+    done: figuresDone,
+  });
+  for (const o of outcomes) {
+    push(`[figure] ${o.source}: ${o.status}${o.failure ? ` (${o.failure.message})` : ''}${o.ms ? `, ${o.ms} ms` : ''}`);
+  }
+  // The converter thread's starts (none when every figure came from the cache or is a known failure), and the step's time.
+  const started = (thread as FigureThread | null)?.starts ?? 0;
+  push(`[figures] ${outcomes.length} figures in ${Math.round(performance.now() - t0)} ms; converter thread started ${started} times`);
+  return outcomes;
 }
 
 // The auxiliary files that carry over to the next compile of the same document: STATE_FILE (engineJobs.ts).
@@ -656,7 +733,7 @@ function fileBytesNow(M: EmscriptenModule, path: string): Uint8Array | null {
  * or opened for writing (wakeProblem), writes the job's other files, and serves the job's main file from that line
  * on. False when the main file has no such line (the run then ends at once).
  */
-function setUpEarly(M: EmscriptenModule, job: CompileJob, run: EarlyRun): boolean {
+function setUpEarly(M: EmscriptenModule, setup: WorkerSetup, job: CompileJob, run: EarlyRun): boolean {
   const mainPath = posix.join(PROJECT, posix.normalize(job.main));
   const node = M.FS.lookupPath(mainPath).node as MemNode;
   const blockAt = blockLine(node.contents.subarray(0, node.usedBytes));
@@ -711,6 +788,25 @@ function setUpEarly(M: EmscriptenModule, job: CompileJob, run: EarlyRun): boolea
       M.FS.mkdirTree(posix.dirname(path));
       M.FS.writeFile(path, data);
     }
+    // svg.sty warns when a figure's source is newer than its outputs. A source written again here (the host sends
+    // every file whose bytes are a new array, unchanged or not) would be newer than outputs mounted before it, so
+    // those outputs are written again after it, with the same bytes. A user's own svg.sty pair is not in the request
+    // and is not covered: for its source to be written again here alone, its bytes must be a new array while the
+    // pair's are not, and then the source is newer on disk and ours replace the pair (FigureRequest.replace).
+    const rewritten = new Set(changed);
+    for (const request of handOver.job.figures?.requests ?? []) {
+      if (!rewritten.has(posix.join(PROJECT, posix.normalize(request.source)))) {
+        continue;
+      }
+      for (const output of request.outputs) {
+        const path = posix.join(PROJECT, posix.normalize(output));
+        if (!rewritten.has(path) && exists(M, path)) {
+          M.FS.writeFile(path, M.FS.readFile(path, { encoding: 'binary' }) as Uint8Array);
+        }
+      }
+    }
+    // The job's figures the cache did not give: converted now, or taken from this run's own conversions.
+    figureOutcomes = figureStep(M, setup, handOver.job);
     run.job = handOver.job;
     run.wokeAt = performance.now();
     run.times[TIME.WOKE] = performance.timeOrigin + run.wokeAt;
@@ -720,16 +816,63 @@ function setUpEarly(M: EmscriptenModule, job: CompileJob, run: EarlyRun): boolea
   return true;
 }
 
+/** The project-relative paths TeX opened, from its -recorder list (.fls). */
+function flsInputs(fls: string, mainDir: string): Set<string> {
+  const out = new Set<string>();
+  let pwd = posix.join(PROJECT, mainDir);
+  for (const line of fls.split('\n')) {
+    if (line.startsWith('PWD ')) {
+      pwd = line.slice(4).trim();
+    } else if (line.startsWith('INPUT ')) {
+      const name = line.slice(6).trim();
+      const full = posix.normalize(name.startsWith('/') ? name : posix.join(pwd, name));
+      if (full.startsWith(`${PROJECT}/`)) {
+        out.add(full.slice(PROJECT.length + 1));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The figure outcomes, each marked `rawRead` when TeX read its PDF for svg.sty's inkscapelatex=false: the engine host
+ * then hands on the notes about that drawing, and leaves them out otherwise.
+ */
+function withRawRead(outcomes: FigureOutcome[], fls: string, job: CompileJob): FigureOutcome[] {
+  const read = flsInputs(fls, posix.dirname(job.main));
+  const requests = new Map((job.figures?.requests ?? []).map((r) => [r.source, r]));
+  return outcomes.map((o) => {
+    const raw = requests.get(o.source)?.outputs.find((p) => outputRole(p) === 'raw');
+    return raw !== undefined && read.has(posix.normalize(raw)) ? { ...o, rawRead: true } : o;
+  });
+}
+
 /** Project-relative paths of the job's files that TeX opened (its -recorder list) or that BibTeX read. */
 function filesRead(fls: string, aux: string, job: CompileJob): string[] {
   const provided = new Set(job.files.map((f) => posix.normalize(f.path)));
+  // A figure's outputs are not on disk: reading one counts as reading its source, which is what changes, and the
+  // files its images name (FigureRequest.uses).
+  const generated = figureSources(job.figures?.requests);
+  const uses = new Map((job.figures?.requests ?? []).map((r) => [r.source, r.uses ?? []]));
   const mainDir = posix.dirname(job.main);
   const read = new Set<string>();
   let pwd = posix.join(PROJECT, mainDir);
   const add = (abs: string) => {
     const full = posix.normalize(abs);
-    if (full.startsWith(`${PROJECT}/`) && provided.has(full.slice(PROJECT.length + 1))) {
-      read.add(full.slice(PROJECT.length + 1));
+    if (!full.startsWith(`${PROJECT}/`)) {
+      return;
+    }
+    const rel = full.slice(PROJECT.length + 1);
+    const source = generated.get(rel);
+    if (source !== undefined) {
+      read.add(source);
+      for (const p of uses.get(source) ?? []) {
+        if (provided.has(posix.normalize(p))) {
+          read.add(posix.normalize(p));
+        }
+      }
+    } else if (provided.has(rel)) {
+      read.add(rel);
     }
   };
   for (const line of fls.split('\n')) {
@@ -778,6 +921,8 @@ async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEar
   mountExtras(M, message.extras ?? []);
   fsStep = `writing the project's files into ${PROJECT}`;
   mountProject(M, job);
+  fsStep = 'converting the figures';
+  figureOutcomes = figureStep(M, setup, job);
   fsStep = 'running the job';
   const t2 = performance.now();
   let run: EarlyRun | null = null;
@@ -785,7 +930,7 @@ async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEar
     const { words, times } = earlyViews(early.shared);
     run = { words, times, port: early.port, record: new FileRecord([PROJECT, TEXMFHOME]) };
     earlyRun = run;
-    if (!setUpEarly(M, job, run)) {
+    if (!setUpEarly(M, setup, job, run)) {
       Atomics.store(words, 1, STATE.ENDED);
       notify(run, { kind: 'ended', reason: 'the main file has no line with \\begin{document}', exitCode: null });
       return null;
@@ -897,12 +1042,15 @@ async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEar
   // -file-line-error: errors read "./file.tex:12: message", which the extension's log parser maps to a file
   // and line (docs/DESIGN.md#live-behaviour).
   // -recorder: TeX lists every file it opens in name.fls; the extension watches those files (docs/DESIGN.md#architecture).
+  // XeLaTeX with CompileJob.xetexEpsRule: the input argument carries our .eps graphics rule, then inputs the main file
+  // (xetexEps.ts); -jobname keeps the output names.
+  const xetexInput = job.xetexEpsRule === true ? xetexEpsInput(mainName) : mainName;
   const texArgv = (): string[] => {
     switch (job.engine) {
       case 'pdflatex':
         return ['pdflatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, `-jobname=${base}`, '-fmt', pdflatexFormat, mainName];
       case 'xelatex':
-        return ['xelatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, '-no-pdf', `-jobname=${base}`, '-fmt', FORMATS.xelatex, mainName];
+        return ['xelatex', shell, '-interaction=nonstopmode', '-file-line-error', '-recorder', synctex, '-no-pdf', `-jobname=${base}`, '-fmt', FORMATS.xelatex, xetexInput];
     }
   };
 
@@ -996,6 +1144,7 @@ async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEar
     rerunRequested: !job.steps && RERUN.test(log),
     bibtexNeeded: !job.steps && !bibtexRan && aux.includes('\\bibdata') && bibliographyMayHaveChanged,
     readBack: Object.fromEntries((job.readBack ?? []).map((p) => [p, readText(M, p)]).filter((e): e is [string, string] => e[1] !== null)),
+    ...(job.figures ? { figures: withRawRead(figureOutcomes, readText(M, `${base}.fls`) ?? '', job) } : {}),
     newFiles: job.returnNewFiles ? newProjectFiles(M, job) : undefined,
     transcript: out.join('\n'),
     steps,
@@ -1007,6 +1156,7 @@ async function compile(setup: WorkerSetup, message: WorkerJob, early?: WorkerEar
       runMs: Math.round(t3 - (run?.wokeAt ?? t2)),
       totalMs: 0,
       warm: warm || run !== null,
+      ...heapNow(),
     },
     stubs: stubReport(),
     ...(speed.PROBE
@@ -1076,7 +1226,8 @@ parentPort?.once('message', (message: WorkerJob | WorkerEarly) => {
   compile(setup, job, early).then(
     (result) => {
       if (result) {
-        const transfer = [result.pdf?.buffer, result.synctex?.buffer, result.dump?.format?.buffer].filter((b): b is ArrayBuffer => b instanceof ArrayBuffer);
+        const figureBuffers = (result.figures ?? []).flatMap((f) => (f.outputs ?? []).map((o) => o.data.buffer));
+        const transfer = [...new Set([result.pdf?.buffer, result.synctex?.buffer, result.dump?.format?.buffer, ...figureBuffers])].filter((b): b is ArrayBuffer => b instanceof ArrayBuffer);
         parentPort?.postMessage(result, transfer);
       }
     },

@@ -20,5 +20,5 @@ There are three ways to get a missing package:
   your documents, or put in this document's folder.
 - You can also copy the package's files into the document's folder.
 
-Some packages need a program outside TeX: `minted` needs Python, and `svg` needs Inkscape. The extension never
+Some packages need a program outside TeX: `minted` needs Python, and `gnuplottex` needs gnuplot. The extension never
 runs other programs, so the Problems panel says what to use instead.

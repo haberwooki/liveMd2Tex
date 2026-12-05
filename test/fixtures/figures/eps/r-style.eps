@@ -1,0 +1,56 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%Title: statistics-chart-like test figure
+%%Creator: hand-written test file (features of a statistics package's EPS output)
+%%BoundingBox: 0 0 288 216
+%%EndComments
+%%BeginProlog
+% One-letter procedures; a CIE-based colour space with decode procedures; clip regions set by going back to a
+% saved state and clipping a rectangle; shapes filled in a background colour and then stroked; text placed by
+% its width and rotated; two fonts copied and reencoded to ISO Latin-1 under new names.
+/D { bind def } bind def
+/S { gsave } D
+/U { grestore } D
+/P { moveto } D
+/Q { rlineto } D
+/K { closepath } D
+/O { stroke } D
+/ring { newpath 0 360 arc } D
+/box { 4 2 roll P 1 index 0 Q 0 exch Q neg 0 Q K } D
+/paintfill { S backcolour fill U newpath } D
+/paintboth { S backcolour fill U O } D
+/painteo { S backcolour eofill U newpath } D
+/region { U S newpath /ry1 exch def /rx1 exch def /ry0 exch def /rx0 exch def rx0 ry0 rx1 rx0 sub ry1 ry0 sub box clip newpath } D
+/label { 5 -2 roll P S rotate 1 index stringwidth pop mul neg 0 rmoveto show U } D
+/srgbspace {
+  [ /CIEBasedABC <<
+      /DecodeLMN [ { dup 0.04 le { 12.92 div } { 0.055 add 1.055 div 2.4 exp } ifelse } bind dup dup ]
+      /MatrixLMN [0.4124 0.2126 0.0193 0.3576 0.7152 0.1192 0.1805 0.0722 0.9505]
+      /WhitePoint [0.9505 1.0 1.089]
+  >> ] setcolorspace
+} D
+/col { setcolor } D
+/latin { findfont dup length dict begin { 1 index /FID eq { pop pop } { def } ifelse } forall
+  /Encoding ISOLatin1Encoding def currentdict end definefont pop } D
+/FaceA /Helvetica latin
+/FaceB /Helvetica-Bold latin
+%%EndProlog
+%%Page: 1 1
+S srgbspace S
+0 0 288 216 region
+/backcolour { 1 1 1 col } D
+0 0 288 216 box paintfill
+59 73 271 158 region
+/backcolour { 1 0 0 col } D
+0.75 setlinewidth 1 setlinecap 1 setlinejoin
+0 0 0 col
+newpath 68.64 76.37 P 22.81 25.07 Q 22.81 10.14 Q 22.81 29.33 Q O
+100 100 4 ring paintboth
+120 90 20 30 box painteo
+0 0 288 216 region
+/FaceA findfont 12 scalefont setfont
+0 0 1 col
+165.88 15.84 (AB) 0.5 0 label
+/FaceB findfont 12 scalefont setfont
+15.84 116.88 (B\311) 0.5 90 label
+showpage U U
+%%EOF

@@ -57,6 +57,13 @@ const cases: { name: string; file: string; code: string; expect: string | null }
   { name: 'vscode.tasks', file: 'src/extension/probe.ts', code: "import * as vscode from 'vscode';\nexport const t = vscode.tasks;\n", expect: SYNTAX },
   { name: 'ShellExecution imported by name', file: 'src/extension/probe.ts', code: "import { ShellExecution } from 'vscode';\nexport const s = ShellExecution;\n", expect: SYNTAX },
   { name: 'ordinary code', file: 'src/converter/probe.ts', code: "import * as path from 'node:path';\nexport const j = path.join('a', 'b');\n", expect: null },
+  // The figure converters read only the bytes they are given (docs/DESIGN.md, "Figures").
+  { name: 'node:fs in a figure converter', file: 'src/shared/figures/svg/probe.ts', code: "import { readFileSync } from 'node:fs';\nexport const r = readFileSync;\n", expect: IMPORTS },
+  { name: 'fs/promises in the converter folder', file: 'src/engine-host/figures/probe.ts', code: "import { readFile } from 'fs/promises';\nexport const r = readFile;\n", expect: IMPORTS },
+  { name: 'net in a figure converter', file: 'src/shared/figures/eps/probe.ts', code: "import { connect } from 'node:net';\nexport const c = connect;\n", expect: IMPORTS },
+  { name: 'worker_threads in a figure converter', file: 'src/shared/figures/probe.ts', code: "import { Worker } from 'node:worker_threads';\nexport const w = Worker;\n", expect: IMPORTS },
+  { name: 'zlib in a figure converter', file: 'src/shared/figures/probe.ts', code: "import { deflateSync } from 'node:zlib';\nexport const d = deflateSync;\n", expect: null },
+  { name: 'worker_threads in the converter thread entry', file: 'src/engine-host/figures/converterThread.ts', code: "import { workerData } from 'node:worker_threads';\nexport const w = workerData;\n", expect: null },
 ];
 
 describe('ESLint rules', function () {

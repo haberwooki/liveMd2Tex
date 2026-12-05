@@ -5,8 +5,8 @@
 // folder, is refused with a plain message, so `\input{../../.ssh/id_rsa}` gets nothing; a relative path that
 // stays inside the project folder but outside the document's folder is collected. Pure functions, no file access.
 // Named files: \input, \include, graphics and listings commands, bibliographies, the import package, the folders
-// of \graphicspath, and \usepackage, \documentclass and \bibliographystyle when the name holds a path (a plain
-// package name comes from the TeX tree). Not followed: \openin and names built by macros.
+// of \graphicspath and \svgpath, and \usepackage, \documentclass and \bibliographystyle when the name holds a path
+// (a plain package name comes from the TeX tree). Not followed: \openin and names built by macros.
 
 import { posix } from 'node:path';
 import type { TexDiagnostic } from '../diagnostics/logParser';
@@ -19,6 +19,10 @@ export interface Reference {
   target: string;
   file: string;
   line: number;
+  /** The command that names it ("includegraphics", "includesvg"), for the figures a job converts. */
+  command?: string;
+  /** The paths TeX tries the name at, in order (the name itself, then each search folder), before any extension. */
+  bases?: string[];
 }
 
 export interface ReferenceScan {
@@ -33,7 +37,11 @@ const GRAPHICSPATH = /\\graphicspath\s*\{((?:\s*\{[^{}]*\})*)\s*\}/g;
 const PATH_ONLY: Record<string, string> = { usepackage: '.sty', RequirePackage: '.sty', documentclass: '.cls', bibliographystyle: '.bst' };
 const DOUBLE = /\\(import|subimport|inputfrom|subinputfrom|includefrom|subincludefrom)\*?\s*\{([^}]*)\}\s*\{([^}]*)\}/g;
 
-const GRAPHICS = ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps'];
+const GRAPHICS = ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg'];
+/** \includesvg looks for an .svg file only (svg.sty adds the extension when the name has none). */
+const SVG = ['.svg'];
+/** svg.sty's own search folders, tried by \includesvg before those of \graphicspath. */
+const SVGPATH = /\\svgpath\s*\{((?:\s*\{[^{}]*\})*)\s*\}/g;
 
 /** Is `rel` a plain path inside the project folder (no absolute path, no ".." that leaves it)? */
 export function insideProject(rel: string): boolean {
@@ -55,15 +63,23 @@ function lineAt(text: string, index: number): number {
 }
 
 /**
- * The folders named by \graphicspath in one .tex file, relative to the main file's folder (TeX's working
- * folder), as project paths ending in "/". A folder outside the project is refused like any other reference.
+ * The folders named by \graphicspath in one .tex file (and, in `svgDirs`, by svg.sty's \svgpath), relative to the
+ * main file's folder (TeX's working folder), as project paths ending in "/". A folder outside the project is refused
+ * like any other reference.
  */
-export function scanGraphicsPaths(text: string, file: string, mainRel: string): { dirs: string[]; refused: TexDiagnostic[] } {
+export function scanGraphicsPaths(text: string, file: string, mainRel: string): { dirs: string[]; svgDirs: string[]; refused: TexDiagnostic[] } {
   const clean = stripComments(text);
+  const graphics = searchFolders(clean, GRAPHICSPATH, 'graphics', file, mainRel);
+  const svg = searchFolders(clean, SVGPATH, 'svg', file, mainRel);
+  return { dirs: graphics.dirs, svgDirs: svg.dirs, refused: [...graphics.refused, ...svg.refused] };
+}
+
+/** The folders that one search-path command (\graphicspath, \svgpath) names in a file's text without comments. */
+function searchFolders(clean: string, pattern: RegExp, what: string, file: string, mainRel: string): { dirs: string[]; refused: TexDiagnostic[] } {
   const cwd = posix.dirname(mainRel) === '.' ? '' : posix.dirname(mainRel);
   const dirs: string[] = [];
   const refused: TexDiagnostic[] = [];
-  for (const m of clean.matchAll(GRAPHICSPATH)) {
+  for (const m of clean.matchAll(pattern)) {
     for (const d of m[1].matchAll(/\{([^{}]*)\}/g)) {
       const dir = d[1].trim();
       if (!dir) {
@@ -72,7 +88,7 @@ export function scanGraphicsPaths(text: string, file: string, mainRel: string): 
       const where = { file, line: lineAt(clean, m.index ?? 0), severity: 'error' as const, source: 'liveMd2Tex' as const };
       const rel = posix.normalize(posix.join(cwd, dir));
       if (/^([\\/]|[A-Za-z]:|~)/.test(dir) || !insideProject(rel)) {
-        refused.push({ ...where, message: `Not read: the graphics folder "${dir}" is outside the project folder. The preview reads only files inside the open folder.` });
+        refused.push({ ...where, message: `Not read: the ${what} folder "${dir}" is outside the project folder. The preview reads only files inside the open folder.` });
       } else if (rel !== '.' && rel !== './') {
         dirs.push(`${rel.replace(/\/$/, '')}/`);
       }
@@ -85,14 +101,14 @@ export function scanGraphicsPaths(text: string, file: string, mainRel: string): 
  * The references of one .tex file. `file` and `mainRel` are project-relative; TeX resolves \input and graphics
  * paths against the main file's folder (its working folder), \subimport against the including file's folder.
  */
-export function scanReferences(text: string, file: string, mainRel: string, graphicsDirs: string[] = []): ReferenceScan {
+export function scanReferences(text: string, file: string, mainRel: string, graphicsDirs: string[] = [], svgDirs: string[] = []): ReferenceScan {
   const clean = stripComments(text);
   const cwd = posix.dirname(mainRel) === '.' ? '' : posix.dirname(mainRel);
   const here = posix.dirname(file) === '.' ? '' : posix.dirname(file);
   const references: Reference[] = [];
   const refused: TexDiagnostic[] = [];
 
-  const consider = (target: string, base: string, extensions: string[], index: number, alsoIn: string[] = []) => {
+  const consider = (target: string, base: string, extensions: string[], index: number, alsoIn: string[] = [], command?: string) => {
     const t = target.trim();
     if (!t || t.includes('#')) {
       return;
@@ -116,6 +132,7 @@ export function scanReferences(text: string, file: string, mainRel: string, grap
       target: t,
       file: where.file,
       line: where.line,
+      ...(command ? { command, bases } : {}),
     });
   };
 
@@ -128,8 +145,11 @@ export function scanReferences(text: string, file: string, mainRel: string, grap
       }
     } else if (command === 'addbibresource') {
       consider(m[2], cwd, [''], index);
-    } else if (command === 'includegraphics' || command === 'includepdf' || command === 'includesvg') {
-      consider(m[2], cwd, GRAPHICS, index, graphicsDirs);
+    } else if (command === 'includesvg') {
+      // svg.sty tries its own \svgpath folders, then those of \graphicspath.
+      consider(m[2], cwd, SVG, index, [...svgDirs, ...graphicsDirs.filter((d) => !svgDirs.includes(d))], command);
+    } else if (command === 'includegraphics' || command === 'includepdf') {
+      consider(m[2], cwd, GRAPHICS, index, graphicsDirs, command);
     } else if (command in PATH_ONLY) {
       for (const name of m[2].split(',').map((n) => n.trim())) {
         if (name.includes('/')) {
