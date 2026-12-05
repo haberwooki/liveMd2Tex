@@ -347,15 +347,22 @@ document and probe was measured on both sides, and that the reference ran withou
 A check that fails makes the report fail, and its shares do not count until every check passes. The probes and
 the canaries are never part of a share.
 
-## Where it can run (checked 2026-11-24)
+## Where it can run (checked 2026-12-04)
 
-It cannot run on a laptop. It ran once on GitHub, on 2026-11-24 (run 45481033369, job `measure-local`, commit
-99dc014, the 0.1.0 code), with the data packages `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 c40d97d7...) and
-`livemd2tex-extra-data-2026.10.15.vsix` (SHA-256 8cdf45c3...) from `bundle` run 45472762023. All 52 checks passed and
-no document was left unmeasured. The reference needs a full TeX Live (scheme-full, about 4 GB
-download, 2 GB cached) from TeX Live's Perl installer, a Linux network namespace (`unshare --net`, with sudo) and
-Ghostscript. The data packages come from an artifact of a `bundle` workflow run, which lasts 3 days. All of this is in
-`.github/workflows/coverage.yml` and runs on GitHub only. The laptop's disk also had only 3.6 GB free that day.
+It cannot run on a laptop. It has run twice on GitHub, both times as job `measure-local`:
+
+- 2026-11-24, run 45481033369, commit 99dc014 (the 0.1.0 code), with the data packages
+  `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 c40d97d7...) and `livemd2tex-extra-data-2026.10.15.vsix`
+  (SHA-256 8cdf45c3...) from `bundle` run 45472762023. All 52 checks passed and no document was left unmeasured.
+- 2026-12-04, run 47408767076, commit 82e7472 (the rule 1 change of 2026-12-03), with the data packages
+  `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 aceb333b...) and `livemd2tex-extra-data-2026.10.15.vsix`
+  (SHA-256 97709b98...) from `bundle` run 47273942417. All 52 checks passed and no document was left unmeasured.
+  Its report is `docs/coverage-report.json`, with each shard's records in `docs/coverage-shards/`.
+
+The reference needs a full TeX Live (scheme-full, about 4 GB download, 2 GB cached) from TeX Live's Perl
+installer, a Linux network namespace (`unshare --net`, with sudo) and Ghostscript. The data packages come from an
+artifact of a `bundle` workflow run, which lasts 3 days. All of this is in `.github/workflows/coverage.yml` and runs
+on GitHub only. The laptop's disk also had only 3.6 GB free on 2026-11-24.
 
 Plan for the maintainer:
 
@@ -427,7 +434,7 @@ made before any run on CI. The last came after the first run:
 | 2026-10-27 | A failed start or load is tried once more for the document, on a fresh service, before the document is "not measured". | Can turn a "not measured" into a measurement, either way |
 | 2026-10-27 | The tlpdb is fetched in the same three rounds as an archive, and an earlier run's sample is removed before the stage can stop. | Moves no number |
 | 2026-10-27 | Rule 4's loose ends. A document rule 4 cannot judge (an error count missing on one side) now counts in the bound on "not measured", as every other cause does; it had been left out of the count. The reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across lines on one side only. The method says what the shard check can and cannot catch. | None of these can raise a share |
-| 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement is to be run again. | Can only raise the shares |
+| 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement was run again on 2026-12-04 (run 47408767076): 92 add-on and 12 core verdicts turned to compiling, and none turned the other way. 17 add-on and 2 core compiles counted as compiling have more TeX errors than TeX Live on the same engine, which rule 4 does not count. Whether rule 4 applies on every engine is an open question for the next run; the README gives both readings. | Can only raise the shares |
 
 ## The arXiv frame (disabled: it waits for arXiv's permission)
 

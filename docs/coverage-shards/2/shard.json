@@ -1,0 +1,538 @@
+{
+  "shard": "2/10",
+  "commit": "82e7472ff57f76e9928bd0fa3a7632829595699b",
+  "documents": [
+    {
+      "key": "beamer:beamertheme-trigon",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_beamertheme-trigon",
+      "main": "trigon_demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "beamer:beamerthemecelestia",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_beamerthemecelestia",
+      "main": "celestia-demo-fr.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:fduthesis",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_fduthesis",
+      "main": "fdulogo-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:polski",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_polski",
+      "main": "sample-polski.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:cjkpunct",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_cjkpunct",
+      "main": "example-gb.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:fontsetup",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_fontsetup",
+      "main": "fspsample-withsans.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:sidecap",
+      "kind": "example",
+      "stratum": "tables-lists-boxes",
+      "folder": "/home/runner/work/_temp/work/docs/example_sidecap",
+      "main": "scraggeddemo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:datetime2-english",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_datetime2-english",
+      "main": "datetime2-english-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:iaria",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_iaria",
+      "main": "iaria-example-ctan.tex",
+      "engine": "pdflatex",
+      "bbl": false
+    },
+    {
+      "key": "beamer:beamerswitch",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_beamerswitch",
+      "main": "beamerswitch-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:mfpic4ode",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_mfpic4ode",
+      "main": "demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:amscls",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_amscls",
+      "main": "amsart-template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:mercatormap",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_mercatormap",
+      "main": "mercatormap-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:biblatex-realauthor",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_biblatex-realauthor",
+      "main": "example-realauthor.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:pdfmarginpar",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_pdfmarginpar",
+      "main": "pdfmarginparexample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:ucalgmthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_ucalgmthesis",
+      "main": "sample-thesis.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:paratype",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_paratype",
+      "main": "paratype-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:lion-msc",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_lion-msc",
+      "main": "minimal.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:hfutthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_hfutthesis",
+      "main": "hfutthesis-example.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:arabluatex",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_arabluatex",
+      "main": "template-01.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "example:bibtopic",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_bibtopic",
+      "main": "sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "beamer:beamertheme-bilkent-econ",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_beamertheme-bilkent-econ",
+      "main": "BilkentEconTemplateGuide.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:tikzphysics",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_tikzphysics",
+      "main": "debug-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:tuda-ci",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_tuda-ci",
+      "main": "DEMO-TUDaReport.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "template:ejpecp",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_ejpecp",
+      "main": "sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:exam-zh",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_exam-zh",
+      "main": "example-single.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:charissil",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_charissil",
+      "main": "CharisSIL-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:businesscard-qrcode",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_businesscard-qrcode",
+      "main": "peter-muster-example-company-zuerich.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:sidenotes",
+      "kind": "example",
+      "stratum": "tables-lists-boxes",
+      "folder": "/home/runner/work/_temp/work/docs/example_sidenotes",
+      "main": "caesar_example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:rub-kunstgeschichte",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_rub-kunstgeschichte",
+      "main": "rub-kunstgeschichte-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:autoarea",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_autoarea",
+      "main": "autodemo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:ksp-thesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_ksp-thesis",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:libris",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_libris",
+      "main": "librisadf-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:thuthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_thuthesis",
+      "main": "thuthesis-example.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:dickimaw",
+      "kind": "example",
+      "stratum": "layout-programming",
+      "folder": "/home/runner/work/_temp/work/docs/example_dickimaw",
+      "main": "dickimaw-minexample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:luabreakurl",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_luabreakurl",
+      "main": "demo.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "example:translation-europecv-de",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_translation-europecv-de",
+      "main": "cv_template_en.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:lua-visual-debug",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_lua-visual-debug",
+      "main": "sample.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "example:examplep",
+      "kind": "example",
+      "stratum": "tables-lists-boxes",
+      "folder": "/home/runner/work/_temp/work/docs/example_examplep",
+      "main": "eurotex_2005_examplep.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:apalike-ejor",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_apalike-ejor",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:erdc",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_erdc",
+      "main": "sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:hindmadurai",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_hindmadurai",
+      "main": "HindMadurai-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:mcmthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_mcmthesis",
+      "main": "mcmthesis-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:malagasy-numberwords",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_malagasy-numberwords",
+      "main": "malagasy-numberwords-example-fmtcount.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:tablefootnote",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_tablefootnote",
+      "main": "tablefootnote-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:blochsphere",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_blochsphere",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:quantumcubemodel",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_quantumcubemodel",
+      "main": "example-change-main-color.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:lua-typo",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_lua-typo",
+      "main": "lua-typo-demo.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "example:scalebar",
+      "kind": "example",
+      "stratum": "layout-programming",
+      "folder": "/home/runner/work/_temp/work/docs/example_scalebar",
+      "main": "scalebar_examples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:achemso",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_achemso",
+      "main": "achemso-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:univie-ling",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_univie-ling",
+      "main": "template-handout-english.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:overlock",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_overlock",
+      "main": "overlock-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:sduthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_sduthesis",
+      "main": "sduthesis-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:urcls",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_urcls",
+      "main": "URbeamer-DEMO.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "beamer:beamertheme-simpleplus",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_beamertheme-simpleplus",
+      "main": "beamertheme-simpleplus-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:alfaslabone",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_alfaslabone",
+      "main": "alfaslabone-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:apa",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_apa",
+      "main": "apaexample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:japanese-otf",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_japanese-otf",
+      "main": "koreanexample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:memoir",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_memoir",
+      "main": "trims-example.tex",
+      "engine": null,
+      "bbl": false
+    }
+  ],
+  "unreadable": []
+}

@@ -88,10 +88,10 @@ The "Install Extra Packages" button and the Extensions search will not find the 
 it is in no store yet. Use the steps above instead.
 
 **What does not work yet.** It is not in the VS Code Marketplace or Open VSX, so VS Code does not update it:
-install the next preview by hand. Of TeX Live's own package examples, 2 % compile with the built-in data and at
-least 36 % with the add-on; that measures which packages the data holds, not papers (see "How many documents
-compile"). Remote windows are untested, VS Code 1.123 or later is needed (see "VS Code version"), and the list
-under "What does not work" applies.
+install the next preview by hand. Of TeX Live's own package examples, 5 % compile with the built-in data and
+52 % with the add-on (50 % if a document with more TeX errors than TeX Live counts as failing). That measures
+which packages the data holds, not papers (see "How many documents compile"). Remote windows are untested, VS
+Code 1.123 or later is needed (see "VS Code version"), and the list under "What does not work" applies.
 
 **Report a problem or a missing package** at https://github.com/haberwooki/liveMd2Tex/issues ("Report a missing
 package" in the Command Palette opens it). Say what you did, what you expected and
@@ -218,23 +218,36 @@ Biber) get their own message, with what to use instead.
 
 ## How many documents compile
 
-First measurement, 2026-11-24, on the 0.1.0 code with the 2026-10-15 data. The table gives the share
-of TeX Live's own example and template documents that compile, one document per package (2026-10-15 snapshot,
-seed 20261026), with the built-in data alone and with the Extra Packages add-on added.
+Measured on 2026-12-04, on the 0.2.0 code with the 2026-10-15 data. The table gives the share
+of TeX Live's own example and template documents that compile. There is one document per package (2026-10-15
+snapshot, seed 20261026). Each share is given with the built-in data alone and with the Extra Packages add-on.
 
-| Part | Documents measured | Built-in data alone | With the add-on (at least) | Left out: fail on TeX Live too / broken as submitted |
+| Part | Documents measured | Built-in data alone | With the add-on | Left out: fail on TeX Live too / broken as submitted |
 |---|---|---|---|---|
-| Package examples | 334 | 2 % (95 % interval 1-4 %) | 36 % (31-41 %) | 36 / 30 |
-| Journal, conference and thesis templates | 106 | 1 % (0-5 %) | 51 % (42-60 %) | 24 / 18 |
-| Beamer packages | 27 | 4 % (1-18 %) | 44 % (28-63 %) | 1 / 4 |
+| Package examples | 334 | 5 % (95 % interval 3-8 %) | 52 % (47-58 %) | 36 / 30 |
+| Journal, conference and thesis templates | 106 | 2 % (1-7 %) | 79 % (71-86 %) | 24 / 18 |
+| Beamer packages | 27 | 11 % (4-28 %) | 67 % (48-81 %) | 1 / 4 |
 
 No document was left unmeasured, so each share's worst and best case equal the share.
 
+In short: most documents that fail ask for a package or font the data does not hold; with the built-in data alone,
+most of those are in the add-on. With the add-on, about 1 failure in 10 has nothing missing but ends in a TeX error
+or a short PDF, some because the extension has no LuaTeX or Biber.
+
 Each document shows off one package, and the built-in data holds few of them. So these shares measure how many of
-TeX Live's packages the data sets cover. They do not say how often a real paper compiles. The add-on shares are
-"at least": in 82 more documents the PDF matched TeX Live's, but the check failed them for a file that TeX never
-loaded. That is being fixed, and the measurement will be run again. LuaTeX-only, pTeX/CJK and PSTricks documents
-cannot be fixed by adding data. The method is in `docs/coverage-method.md`.
+TeX Live's packages the data sets cover. They do not say how often a real paper compiles.
+
+A document counts as compiling when nothing is reported missing and its PDF is within one page of TeX Live's.
+Some documents pass this test with visible faults, such as a missing font. Suppose a document fails whenever its
+log has more TeX errors than TeX Live's. Then the package examples give 4 % (14 of 334) with the built-in data
+and 50 % (167 of 334) with the add-on. The templates give 73 % (77 of 106) and the Beamer packages 59 % (16 of
+27) with the add-on. The other shares do not change. Three package examples also pass without their
+bibliography style, which neither data set holds, so their bibliography is empty.
+
+Fonts are the largest gap. With the add-on, 18 % of the font packages' examples compile (12 of 67). Biber does
+not run, so a biblatex bibliography can come out empty. LuaTeX-only, pTeX/CJK and PSTricks documents cannot be
+fixed by adding data. The method is in `docs/coverage-method.md`, and every document's result is in
+`docs/coverage-report.json`. The page and error counts behind the stricter count are in `docs/coverage-shards/`.
 
 ## Speed compared with other TeX tools
 

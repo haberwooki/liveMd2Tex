@@ -1,0 +1,2905 @@
+{
+  "packages": [
+    "livemd2tex-core-data-2026.10.15.vsix aceb333b3bc6332e1e1613c3d9fe5cb0b63414ddf19b059d4dfc4e9126ac7d36",
+    "livemd2tex-extra-data-2026.10.15.vsix 97709b98b7dd49e5a1292a69f4ed8cd06951869f358a9e9a2dc48d4ffa3bbb20"
+  ],
+  "stubs": {
+    "checked": true,
+    "role": "unit-test",
+    "blocked": [],
+    "workers": {
+      "compiles": 115,
+      "withoutRecord": 0,
+      "blocked": 0,
+      "rejected": 0,
+      "startRetried": 0,
+      "died": 0,
+      "restartFailed": 0
+    }
+  },
+  "stopped": null,
+  "canary": {
+    "before": {
+      "pdflatex": true,
+      "xelatex": true
+    },
+    "after": {
+      "pdflatex": true,
+      "xelatex": true
+    }
+  },
+  "documents": {
+    "example:linkedthm": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "linkedthm.sty"
+        ],
+        "scanMissing": [
+          "linkedthm.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "linkedthm.sty",
+          "package": "linkedthm",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:thermodynamics": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "thermodynamics.sty"
+        ],
+        "scanMissing": [
+          "thermodynamics.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 4,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "thermodynamics.sty",
+          "package": "thermodynamics",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:toptesi": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "toptesi.cls"
+        ],
+        "scanMissing": [
+          "FramedSyntax.sty",
+          "curve2e.sty",
+          "fontsetup.sty",
+          "frontespizio.sty",
+          "guit.sty",
+          "imakeidx.sty",
+          "iwona.sty",
+          "lipsum.sty",
+          "metalogo.sty",
+          "pdfx.sty",
+          "pict2e.sty",
+          "ragged2e.sty",
+          "textalpha.sty",
+          "topcoman.sty",
+          "topfront.sty",
+          "toptesi.cls",
+          "wrapfig2.sty"
+        ],
+        "scanMayNeed": [
+          "fourier-otf.sty",
+          "libertinus-otf.sty",
+          "luatex85.sty",
+          "ucharclasses.sty",
+          "xcharter-otf.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 19,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "frontespizio.sty"
+        ],
+        "scanMayNeed": [
+          "fourier-otf.sty",
+          "libertinus-otf.sty",
+          "luatex85.sty",
+          "pdfmetadata.sty",
+          "ucharclasses.sty",
+          "xcharter-otf.sty"
+        ],
+        "errors": 0,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "FramedSyntax.sty",
+          "package": "framedsyntax",
+          "inExtra": true
+        },
+        {
+          "file": "curve2e.sty",
+          "package": "curve2e",
+          "inExtra": true
+        },
+        {
+          "file": "fontsetup.sty",
+          "package": "fontsetup",
+          "inExtra": true
+        },
+        {
+          "file": "frontespizio.sty",
+          "package": "frontespizio",
+          "inExtra": false
+        },
+        {
+          "file": "guit.sty",
+          "package": "guitlogo",
+          "inExtra": true
+        },
+        {
+          "file": "imakeidx.sty",
+          "package": "imakeidx",
+          "inExtra": true
+        },
+        {
+          "file": "iwona.sty",
+          "package": "iwona",
+          "inExtra": true
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        },
+        {
+          "file": "metalogo.sty",
+          "package": "metalogo",
+          "inExtra": true
+        },
+        {
+          "file": "pdfx.sty",
+          "package": "pdfx",
+          "inExtra": true
+        },
+        {
+          "file": "pict2e.sty",
+          "package": "pict2e",
+          "inExtra": true
+        },
+        {
+          "file": "ragged2e.sty",
+          "package": "ragged2e",
+          "inExtra": true
+        },
+        {
+          "file": "textalpha.sty",
+          "package": "greek-fontenc",
+          "inExtra": true
+        },
+        {
+          "file": "topcoman.sty",
+          "package": "toptesi",
+          "inExtra": true
+        },
+        {
+          "file": "topfront.sty",
+          "package": "toptesi",
+          "inExtra": true
+        },
+        {
+          "file": "toptesi.cls",
+          "package": "toptesi",
+          "inExtra": true
+        },
+        {
+          "file": "wrapfig2.sty",
+          "package": "wrapfig2",
+          "inExtra": true
+        }
+      ]
+    },
+    "beamer:beamertheme-csh": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "beamerthemecsh.sty"
+        ],
+        "scanMissing": [
+          "beamerthemecsh.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 14,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "beamerthemecsh.sty",
+          "package": "beamertheme-csh",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:keycommand": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "keycommand.sty"
+        ],
+        "scanMissing": [
+          "keycommand.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "keycommand.sty",
+          "package": "keycommand",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:zootaxa-bst": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "zootaxa.bst"
+        ],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "zootaxa.bst"
+        ],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "zootaxa.bst",
+          "package": "zootaxa",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:parsinevis": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "xepersian.sty"
+        ],
+        "scanMissing": [
+          "ptext.sty",
+          "xepersian.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "xepersian.sty"
+        ],
+        "scanMissing": [
+          "ptext.sty",
+          "xepersian.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "ptext.sty",
+          "package": "ptext",
+          "inExtra": false
+        },
+        {
+          "file": "xepersian.sty",
+          "package": "xepersian",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:tex-label": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "tex-label.sty"
+        ],
+        "scanMissing": [
+          "tex-label.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "tex-label.sty",
+          "package": "tex-label",
+          "inExtra": true
+        }
+      ]
+    },
+    "corpus-P5": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": true,
+        "pages": 2,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": []
+    },
+    "template:topletter": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "TOPletter.cls"
+        ],
+        "scanMissing": [
+          "TOPletter.cls",
+          "lipsum.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 2,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "TOPletter.cls",
+          "package": "topletter",
+          "inExtra": true
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:jmlr": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "jmlr.cls"
+        ],
+        "scanMissing": [
+          "jmlr.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 11,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "luatex85.sty"
+        ],
+        "errors": 0,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "jmlr.cls",
+          "package": "jmlr",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:oberdiek": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "embedfile.sty"
+        ],
+        "scanMissing": [
+          "scrartcl.cls",
+          "scrbook.cls"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 2,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "embedfile.sty",
+          "package": "embedfile",
+          "inExtra": true
+        },
+        {
+          "file": "scrartcl.cls",
+          "package": "koma-script",
+          "inExtra": true
+        },
+        {
+          "file": "scrbook.cls",
+          "package": "koma-script",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:ndsu-thesis-2022": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "ndsu-thesis-2022.cls"
+        ],
+        "scanMissing": [
+          "biblatex.sty",
+          "imakeidx.sty",
+          "ndsu-thesis-2022.cls",
+          "tocloft.sty"
+        ],
+        "scanMayNeed": [
+          "gentium.sty",
+          "kpfonts.sty",
+          "mathdesign.sty",
+          "zlmtt.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "mathdesign.sty"
+        ],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "gentium.sty",
+          "kpfonts.sty",
+          "mathdesign.sty",
+          "zlmtt.sty"
+        ],
+        "errors": 3,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "biblatex.sty",
+          "package": "biblatex",
+          "inExtra": true
+        },
+        {
+          "file": "imakeidx.sty",
+          "package": "imakeidx",
+          "inExtra": true
+        },
+        {
+          "file": "ndsu-thesis-2022.cls",
+          "package": "ndsu-thesis-2022",
+          "inExtra": true
+        },
+        {
+          "file": "tocloft.sty",
+          "package": "tocloft",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:thubeamer": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "beamerthemethubeamer.sty"
+        ],
+        "scanMissing": [
+          "beamerthemethubeamer.sty",
+          "thubeamer.bst"
+        ],
+        "scanMayNeed": [
+          "ctex.sty",
+          "pstricks.sty"
+        ],
+        "errors": 3,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "pstricks.sty"
+        ],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "ctex.sty",
+          "pstricks.sty"
+        ],
+        "errors": 3,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "beamerthemethubeamer.sty",
+          "package": "thubeamer",
+          "inExtra": true
+        },
+        {
+          "file": "thubeamer.bst",
+          "package": "thubeamer",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:handin": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "handin.sty"
+        ],
+        "scanMissing": [
+          "handin.sty",
+          "needspace.sty"
+        ],
+        "scanMayNeed": [
+          "cfr-lm.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "cfr-lm.sty"
+        ],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "cfr-lm.sty",
+          "pdfmetadata.sty"
+        ],
+        "errors": 3,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "handin.sty",
+          "package": "handin",
+          "inExtra": true
+        },
+        {
+          "file": "needspace.sty",
+          "package": "needspace",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:lua-regression": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "luacode.sty"
+        ],
+        "scanMissing": [
+          "arevmath.sty",
+          "lua-regression.sty",
+          "luacode.sty",
+          "pgfplotslibraryfillbetween.code.tex"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "luacode.sty"
+        ],
+        "scanMissing": [
+          "arevmath.sty",
+          "luacode.sty",
+          "pgfplotslibraryfillbetween.code.tex"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "arevmath.sty",
+          "package": "arevmath",
+          "inExtra": false
+        },
+        {
+          "file": "lua-regression.sty",
+          "package": "lua-regression",
+          "inExtra": true
+        },
+        {
+          "file": "luacode.sty",
+          "package": "luacode",
+          "inExtra": false
+        },
+        {
+          "file": "pgfplotslibraryfillbetween.code.tex",
+          "package": "pgfplotslibraryfillbetween",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:versonotes": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "scrartcl.cls"
+        ],
+        "scanMissing": [
+          "scrartcl.cls",
+          "versonotes.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 2,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 7,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 12,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "scrartcl.cls",
+          "package": "koma-script",
+          "inExtra": true
+        },
+        {
+          "file": "versonotes.sty",
+          "package": "versonotes",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:pst-pdf": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "#1.#2",
+          "pst-pdf.sty"
+        ],
+        "scanMissing": [
+          "psfrag.sty",
+          "pst-node.sty",
+          "pst-pdf.sty",
+          "pst-tree.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 4,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "#1.#2",
+          "pst-pdf.sty"
+        ],
+        "scanMissing": [
+          "pst-node.sty",
+          "pst-pdf.sty",
+          "pst-tree.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 4,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "#1.#2",
+          "package": "#1.#2",
+          "inExtra": false
+        },
+        {
+          "file": "psfrag.sty",
+          "package": "psfrag",
+          "inExtra": true
+        },
+        {
+          "file": "pst-node.sty",
+          "package": "pst-node",
+          "inExtra": false
+        },
+        {
+          "file": "pst-pdf.sty",
+          "package": "pst-pdf",
+          "inExtra": false
+        },
+        {
+          "file": "pst-tree.sty",
+          "package": "pst-tree",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:bondgraph": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "bondgraph.sty"
+        ],
+        "scanMissing": [
+          "bondgraph.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "bondgraph.sty"
+        ],
+        "scanMissing": [
+          "bondgraph.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "bondgraph.sty",
+          "package": "bondgraph",
+          "inExtra": false
+        }
+      ]
+    },
+    "template:confproc": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "confproc.cls"
+        ],
+        "scanMissing": [
+          "confproc.cls",
+          "dafx_06.sty",
+          "manfnt.sty",
+          "newapave.bst",
+          "newapave.sty",
+          "nth.sty",
+          "supertabular.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "dafx_06.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 52,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "confproc.cls",
+          "package": "confproc",
+          "inExtra": true
+        },
+        {
+          "file": "dafx_06.sty",
+          "package": "dafx_06",
+          "inExtra": false
+        },
+        {
+          "file": "manfnt.sty",
+          "package": "manfnt",
+          "inExtra": true
+        },
+        {
+          "file": "newapave.bst",
+          "package": "confproc",
+          "inExtra": true
+        },
+        {
+          "file": "newapave.sty",
+          "package": "confproc",
+          "inExtra": true
+        },
+        {
+          "file": "nth.sty",
+          "package": "nth",
+          "inExtra": true
+        },
+        {
+          "file": "supertabular.sty",
+          "package": "supertabular",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:datatool": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "datatool-base.sty"
+        ],
+        "scanMissing": [
+          "databar.sty",
+          "databib.sty",
+          "datagidx.sty",
+          "datapie.sty",
+          "dataplot.sty",
+          "datatool-base.sty",
+          "datatool.sty",
+          "datetime2.sty",
+          "person.sty",
+          "scontents.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "databar.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "databib.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "datagidx.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "datapie.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "dataplot.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "datatool-base.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "datatool.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "datetime2.sty",
+          "package": "datetime2",
+          "inExtra": true
+        },
+        {
+          "file": "person.sty",
+          "package": "datatool",
+          "inExtra": true
+        },
+        {
+          "file": "scontents.sty",
+          "package": "scontents",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:sslides": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "sslides.cls"
+        ],
+        "scanMissing": [
+          "sslides.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "sslides.cls",
+          "package": "sslides",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:librecaslon": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "librecaslon.sty"
+        ],
+        "scanMissing": [
+          "librecaslon.sty",
+          "lipsum.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "librecaslon.sty"
+        ],
+        "scanMissing": [
+          "librecaslon.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "librecaslon.sty",
+          "package": "librecaslon",
+          "inExtra": false
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:ucdavisthesis": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "ucdavisthesis.cls"
+        ],
+        "scanMissing": [
+          "datetime.sty",
+          "ucdavisthesis.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 23,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "fmtprefix.sty"
+        ],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "datetime.sty",
+          "package": "datetime",
+          "inExtra": true
+        },
+        {
+          "file": "ucdavisthesis.cls",
+          "package": "ucdavisthesis",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:ibarra": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "ibarra.sty"
+        ],
+        "scanMissing": [
+          "ibarra.sty",
+          "lipsum.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "ibarra.sty"
+        ],
+        "scanMissing": [
+          "ibarra.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "ibarra.sty",
+          "package": "ibarra",
+          "inExtra": false
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:plantuml": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "scrartcl.cls"
+        ],
+        "scanMissing": [
+          "beamerthememoloch.sty",
+          "plantuml.sty",
+          "scrartcl.cls"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 2,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "plantuml.sty"
+        ],
+        "scanMissing": [
+          "plantuml.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 2,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "beamerthememoloch.sty",
+          "package": "moloch",
+          "inExtra": true
+        },
+        {
+          "file": "plantuml.sty",
+          "package": "plantuml",
+          "inExtra": false
+        },
+        {
+          "file": "scrartcl.cls",
+          "package": "koma-script",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:eskdx": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "eskdtext.cls"
+        ],
+        "scanMissing": [
+          "eskdtext.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "eskdtext.cls"
+        ],
+        "scanMissing": [
+          "eskdtext.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "eskdtext.cls",
+          "package": "eskdtext",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:tikz-palattice": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "tikz-palattice.sty"
+        ],
+        "scanMissing": [
+          "marvosym.sty",
+          "scrartcl.cls",
+          "tikz-palattice.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "tikz-palattice.sty"
+        ],
+        "scanMissing": [
+          "tikz-palattice.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "marvosym.sty",
+          "package": "marvosym",
+          "inExtra": true
+        },
+        {
+          "file": "scrartcl.cls",
+          "package": "koma-script",
+          "inExtra": true
+        },
+        {
+          "file": "tikz-palattice.sty",
+          "package": "tikz-palattice",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:pdfextra": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "pdfextra.sty"
+        ],
+        "scanMissing": [
+          "pdfextra.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "pdfextra.sty"
+        ],
+        "scanMissing": [
+          "pdfextra.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "pdfextra.sty",
+          "package": "pdfextra",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:normalcolor": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "normalcolor.sty"
+        ],
+        "scanMissing": [
+          "blindtext.sty",
+          "normalcolor.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 9,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "blindtext.sty",
+          "package": "blindtext",
+          "inExtra": true
+        },
+        {
+          "file": "normalcolor.sty",
+          "package": "normalcolor",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:typog": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "typog.sty"
+        ],
+        "scanMissing": [
+          "cabin.sty",
+          "erewhon.sty",
+          "hyphenat.sty",
+          "ragged2e.sty",
+          "typog.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "cabin.sty",
+          "erewhon.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "cabin.sty",
+          "package": "cabin",
+          "inExtra": false
+        },
+        {
+          "file": "erewhon.sty",
+          "package": "erewhon",
+          "inExtra": false
+        },
+        {
+          "file": "hyphenat.sty",
+          "package": "hyphenat",
+          "inExtra": true
+        },
+        {
+          "file": "ragged2e.sty",
+          "package": "ragged2e",
+          "inExtra": true
+        },
+        {
+          "file": "typog.sty",
+          "package": "typog",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:guide-to-latex": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "europs.sty",
+          "eurosym.sty",
+          "german.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "europs.sty",
+          "german.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "europs.sty",
+          "package": "europs",
+          "inExtra": false
+        },
+        {
+          "file": "eurosym.sty",
+          "package": "eurosym",
+          "inExtra": true
+        },
+        {
+          "file": "german.sty",
+          "package": "german",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:biblatex-true-citepages-omit": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "biblatex.sty"
+        ],
+        "scanMissing": [
+          "biblatex-source-division.sty",
+          "biblatex-true-citepages-omit.sty",
+          "biblatex.sty",
+          "btxdockit.sty",
+          "ltxdockit.cls",
+          "minted.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "biblatex-source-division.sty"
+        ],
+        "scanMissing": [
+          "biblatex-source-division.sty",
+          "biblatex-true-citepages-omit.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "biblatex-source-division.sty",
+          "package": "biblatex-source-division",
+          "inExtra": false
+        },
+        {
+          "file": "biblatex-true-citepages-omit.sty",
+          "package": "biblatex-true-citepages-omit",
+          "inExtra": false
+        },
+        {
+          "file": "biblatex.sty",
+          "package": "biblatex",
+          "inExtra": true
+        },
+        {
+          "file": "btxdockit.sty",
+          "package": "ltxdockit",
+          "inExtra": true
+        },
+        {
+          "file": "ltxdockit.cls",
+          "package": "ltxdockit",
+          "inExtra": true
+        },
+        {
+          "file": "minted.sty",
+          "package": "minted",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:articleingud": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "articleingud.cls"
+        ],
+        "scanMissing": [
+          "articleingud.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 11,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "articleingud.cls",
+          "package": "articleingud",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:circuit-macros": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "boxdims.sty"
+        ],
+        "scanMissing": [
+          "boxdims.sty",
+          "psfrag.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "boxdims.sty"
+        ],
+        "scanMissing": [
+          "boxdims.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "boxdims.sty",
+          "package": "boxdims",
+          "inExtra": false
+        },
+        {
+          "file": "psfrag.sty",
+          "package": "psfrag",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:user-persona": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "user-persona.sty"
+        ],
+        "scanMissing": [
+          "user-persona.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "luatexbase.sty"
+        ],
+        "errors": 1,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "user-persona.sty",
+          "package": "user-persona",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:bewerbung": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "argetabelle.cls"
+        ],
+        "scanMissing": [
+          "argetabelle.cls",
+          "bewerbung.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 0,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "argetabelle.cls",
+          "package": "bewerbung",
+          "inExtra": true
+        },
+        {
+          "file": "bewerbung.cls",
+          "package": "bewerbung",
+          "inExtra": true
+        }
+      ]
+    },
+    "beamer:beamer": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": true,
+        "pages": 31,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 6
+      },
+      "missingCore": []
+    },
+    "template:tiet-question-paper": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "tiet-question-paper.cls"
+        ],
+        "scanMissing": [
+          "libertinus.sty",
+          "tiet-question-paper.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 2,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [
+          "images/tiet-logo.pdf"
+        ],
+        "scanMissing": [
+          "libertinus.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "libertinus.sty",
+          "package": "libertinus",
+          "inExtra": false
+        },
+        {
+          "file": "tiet-question-paper.cls",
+          "package": "tiet-question-paper",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:vruler": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "vruler.sty"
+        ],
+        "scanMissing": [
+          "luximono.sty",
+          "underscore.sty",
+          "vruler.sty"
+        ],
+        "scanMayNeed": [
+          "chicago.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 5,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "luximono.sty"
+        ],
+        "scanMayNeed": [
+          "chicago.sty"
+        ],
+        "errors": 0,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "luximono.sty",
+          "package": "luximono",
+          "inExtra": false
+        },
+        {
+          "file": "underscore.sty",
+          "package": "underscore",
+          "inExtra": true
+        },
+        {
+          "file": "vruler.sty",
+          "package": "vruler",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:interchar": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "interchar.sty"
+        ],
+        "scanMissing": [
+          "interchar.sty",
+          "makedoc.sty",
+          "niceverb.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "interchar.sty"
+        ],
+        "scanMissing": [
+          "interchar.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "interchar.sty",
+          "package": "interchar",
+          "inExtra": false
+        },
+        {
+          "file": "makedoc.sty",
+          "package": "nicetext",
+          "inExtra": true
+        },
+        {
+          "file": "niceverb.sty",
+          "package": "nicetext",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:rotfloat": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "rotfloat.sty"
+        ],
+        "scanMissing": [
+          "rotfloat.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 9,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "rotfloat.sty",
+          "package": "rotfloat",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:recipebook": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "RecipeBook.cls"
+        ],
+        "scanMissing": [
+          "RecipeBook.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 4,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [
+          "images/sample_image.jpg"
+        ],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "fmtprefix.sty",
+          "pdfmetadata.sty"
+        ],
+        "errors": 6,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "RecipeBook.cls",
+          "package": "recipebook",
+          "inExtra": true
+        }
+      ]
+    },
+    "probe-dvi": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "pstricks.sty"
+        ],
+        "scanMissing": [
+          "pstricks.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "pstricks.sty"
+        ],
+        "scanMissing": [
+          "pstricks.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "pstricks.sty",
+          "package": "pstricks",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:junicode": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "lipsum.sty"
+        ],
+        "scanMissing": [
+          "junicode.sty",
+          "junicodevf.sty",
+          "lipsum.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 4,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "junicode.sty"
+        ],
+        "scanMissing": [
+          "junicode.sty",
+          "junicodevf.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "junicode.sty",
+          "package": "junicode",
+          "inExtra": false
+        },
+        {
+          "file": "junicodevf.sty",
+          "package": "junicodevf",
+          "inExtra": false
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:regulatory": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "regulatory.sty"
+        ],
+        "scanMissing": [
+          "lipsum.sty",
+          "regulatory.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "fmtprefix.sty",
+          "lua-ul.sty",
+          "luacolor.sty",
+          "pdfmetadata.sty",
+          "verse.sty"
+        ],
+        "errors": 0,
+        "seconds": 5
+      },
+      "missingCore": [
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        },
+        {
+          "file": "regulatory.sty",
+          "package": "regulatory",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:l3packages": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "l3keys2e-class.cls",
+          "l3keys2e-package.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 1,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "l3keys2e-class.cls",
+          "l3keys2e-package.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 1,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "l3keys2e-class.cls",
+          "package": "l3keys2e-class",
+          "inExtra": false
+        },
+        {
+          "file": "l3keys2e-package.sty",
+          "package": "l3keys2e-package",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:biblatex-chicago": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "biblatex-chicago.sty"
+        ],
+        "scanMissing": [
+          "biblatex-chicago.sty",
+          "biblatex.sty",
+          "cmsdocs.sty",
+          "cmsendnotes.sty",
+          "endnotes.sty",
+          "ragged2e.sty",
+          "typearea.sty",
+          "vmargin.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 2,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 50,
+        "seconds": 4
+      },
+      "missingCore": [
+        {
+          "file": "biblatex-chicago.sty",
+          "package": "biblatex-chicago",
+          "inExtra": true
+        },
+        {
+          "file": "biblatex.sty",
+          "package": "biblatex",
+          "inExtra": true
+        },
+        {
+          "file": "cmsdocs.sty",
+          "package": "biblatex-chicago",
+          "inExtra": true
+        },
+        {
+          "file": "cmsendnotes.sty",
+          "package": "biblatex-chicago",
+          "inExtra": true
+        },
+        {
+          "file": "endnotes.sty",
+          "package": "endnotes",
+          "inExtra": true
+        },
+        {
+          "file": "ragged2e.sty",
+          "package": "ragged2e",
+          "inExtra": true
+        },
+        {
+          "file": "typearea.sty",
+          "package": "koma-script",
+          "inExtra": true
+        },
+        {
+          "file": "vmargin.sty",
+          "package": "vmargin",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:playfair": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "PlayfairDisplay.sty"
+        ],
+        "scanMissing": [
+          "PlayfairDisplay.sty",
+          "lipsum.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "PlayfairDisplay.sty"
+        ],
+        "scanMissing": [
+          "PlayfairDisplay.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "PlayfairDisplay.sty",
+          "package": "PlayfairDisplay",
+          "inExtra": false
+        },
+        {
+          "file": "lipsum.sty",
+          "package": "lipsum",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:mlacls": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "mla.cls"
+        ],
+        "scanMissing": [
+          "mla.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 5,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 2
+      },
+      "missingCore": [
+        {
+          "file": "mla.cls",
+          "package": "mlacls",
+          "inExtra": true
+        }
+      ]
+    },
+    "template:abntexto-ufc": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "abntexto-ufc.cls"
+        ],
+        "scanMissing": [
+          "abntexto-ufc.cls"
+        ],
+        "scanMayNeed": [
+          "tabularray-abnt.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 3,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [
+          "tabularray-abnt.sty"
+        ],
+        "errors": 7,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "abntexto-ufc.cls",
+          "package": "abntexto-ufc",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:hausarbeit-jura": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "hausarbeit-jura.cls"
+        ],
+        "scanMissing": [
+          "blindtext.sty",
+          "hausarbeit-jura.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "hausarbeit-jura.cls"
+        ],
+        "scanMissing": [
+          "hausarbeit-jura.cls"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "blindtext.sty",
+          "package": "blindtext",
+          "inExtra": true
+        },
+        {
+          "file": "hausarbeit-jura.cls",
+          "package": "hausarbeit-jura",
+          "inExtra": false
+        }
+      ]
+    },
+    "example:drawstack": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "drawstack.sty"
+        ],
+        "scanMissing": [
+          "drawstack.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 6,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "drawstack.sty",
+          "package": "drawstack",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:biblatex-mla": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "biblatex.sty"
+        ],
+        "scanMissing": [
+          "biblatex.sty",
+          "ltxdockit.cls",
+          "ragged2e.sty",
+          "shorttoc.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 6,
+        "seconds": 1
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 7,
+        "seconds": 3
+      },
+      "missingCore": [
+        {
+          "file": "biblatex.sty",
+          "package": "biblatex",
+          "inExtra": true
+        },
+        {
+          "file": "ltxdockit.cls",
+          "package": "ltxdockit",
+          "inExtra": true
+        },
+        {
+          "file": "ragged2e.sty",
+          "package": "ragged2e",
+          "inExtra": true
+        },
+        {
+          "file": "shorttoc.sty",
+          "package": "shorttoc",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:assoccnt": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "blindtext.sty"
+        ],
+        "scanMissing": [
+          "assoccnt.sty",
+          "bbding.sty",
+          "bclogo.sty",
+          "blindtext.sty",
+          "datetime.sty",
+          "forloop.sty",
+          "imakeidx.sty",
+          "marginnote.sty",
+          "savesym.sty",
+          "scrlayer-scrpage.sty",
+          "totcount.sty"
+        ],
+        "scanMayNeed": [
+          "pdfmetadata.sty"
+        ],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 29,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [
+          "bclogo.sty"
+        ],
+        "scanMayNeed": [
+          "fmtprefix.sty",
+          "pdfmetadata.sty"
+        ],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "assoccnt.sty",
+          "package": "assoccnt",
+          "inExtra": true
+        },
+        {
+          "file": "bbding.sty",
+          "package": "bbding",
+          "inExtra": true
+        },
+        {
+          "file": "bclogo.sty",
+          "package": "bclogo",
+          "inExtra": false
+        },
+        {
+          "file": "blindtext.sty",
+          "package": "blindtext",
+          "inExtra": true
+        },
+        {
+          "file": "datetime.sty",
+          "package": "datetime",
+          "inExtra": true
+        },
+        {
+          "file": "forloop.sty",
+          "package": "forloop",
+          "inExtra": true
+        },
+        {
+          "file": "imakeidx.sty",
+          "package": "imakeidx",
+          "inExtra": true
+        },
+        {
+          "file": "marginnote.sty",
+          "package": "marginnote",
+          "inExtra": true
+        },
+        {
+          "file": "savesym.sty",
+          "package": "savesym",
+          "inExtra": true
+        },
+        {
+          "file": "scrlayer-scrpage.sty",
+          "package": "koma-script",
+          "inExtra": true
+        },
+        {
+          "file": "totcount.sty",
+          "package": "totcount",
+          "inExtra": true
+        }
+      ]
+    },
+    "example:tikz-nef": {
+      "engine": "xelatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "luatex85.sty"
+        ],
+        "scanMissing": [
+          "biblatex.sty",
+          "luatex85.sty",
+          "tikzlibrarynef.code.tex"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "luatex85.sty"
+        ],
+        "scanMissing": [
+          "luatex85.sty",
+          "tikzlibrarynef.code.tex"
+        ],
+        "scanMayNeed": [],
+        "errors": 2,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "biblatex.sty",
+          "package": "biblatex",
+          "inExtra": true
+        },
+        {
+          "file": "luatex85.sty",
+          "package": "luatex85",
+          "inExtra": false
+        },
+        {
+          "file": "tikzlibrarynef.code.tex",
+          "package": "tikzlibrarynef",
+          "inExtra": false
+        }
+      ]
+    },
+    "corpus-P8": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": true,
+        "pages": 1,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": []
+    },
+    "example:nanumtype1": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "kotex.sty"
+        ],
+        "scanMissing": [
+          "kotex.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "kotex.sty"
+        ],
+        "scanMissing": [
+          "kotex.sty"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "missingCore": [
+        {
+          "file": "kotex.sty",
+          "package": "kotex",
+          "inExtra": false
+        }
+      ]
+    },
+    "template:nature": {
+      "engine": "pdflatex",
+      "core": {
+        "pdf": false,
+        "pages": null,
+        "fatal": true,
+        "timedOut": false,
+        "missing": [
+          "nature.cls"
+        ],
+        "scanMissing": [
+          "nature.cls",
+          "naturemag.bst"
+        ],
+        "scanMayNeed": [],
+        "errors": 3,
+        "seconds": 0
+      },
+      "extra": {
+        "pdf": true,
+        "pages": 4,
+        "fatal": false,
+        "timedOut": false,
+        "missing": [],
+        "scanMissing": [],
+        "scanMayNeed": [],
+        "errors": 0,
+        "seconds": 1
+      },
+      "missingCore": [
+        {
+          "file": "nature.cls",
+          "package": "nature",
+          "inExtra": true
+        },
+        {
+          "file": "naturemag.bst",
+          "package": "nature",
+          "inExtra": true
+        }
+      ]
+    }
+  }
+}

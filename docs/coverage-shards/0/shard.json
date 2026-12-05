@@ -1,0 +1,538 @@
+{
+  "shard": "0/10",
+  "commit": "82e7472ff57f76e9928bd0fa3a7632829595699b",
+  "documents": [
+    {
+      "key": "example:roboto",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_roboto",
+      "main": "roboto-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:moderncv",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_moderncv",
+      "main": "template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:sectionbox",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_sectionbox",
+      "main": "sectionboxexample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:circularglyphs",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_circularglyphs",
+      "main": "circularglyphs-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:minutes",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_minutes",
+      "main": "Sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:icite",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_icite",
+      "main": "icite-minimal.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:eskd",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_eskd",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:othelloboard",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_othelloboard",
+      "main": "example-rose-chps1-2.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:scientific-thesis-cover",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_scientific-thesis-cover",
+      "main": "demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "beamer:notebeamer",
+      "kind": "beamer",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/beamer_notebeamer",
+      "main": "notebeamer-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:boustrophedon",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_boustrophedon",
+      "main": "boustrophedon_demos.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:flowfram",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_flowfram",
+      "main": "sample-rot.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:zxjatype",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_zxjatype",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:chemstyle",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_chemstyle",
+      "main": "chemstyle-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:uwa-pif",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_uwa-pif",
+      "main": "uwa-pif-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:els-cas-templates",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_els-cas-templates",
+      "main": "cas-dc-template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:exam-ltr",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_exam-ltr",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:llncsconf",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_llncsconf",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:lps",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_lps",
+      "main": "lpstemplate.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:powerdot",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_powerdot",
+      "main": "powerdot-example3.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:plantslabels",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_plantslabels",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:talk",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_talk",
+      "main": "sidebars-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:chuushaku",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_chuushaku",
+      "main": "chuushaku-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:awami",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_awami",
+      "main": "awami-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:ekaia",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_ekaia",
+      "main": "ekaia_example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:tagpdf",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_tagpdf",
+      "main": "ex-tagpdf-template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:xfor",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_xfor",
+      "main": "sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:unicodefonttable",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_unicodefonttable",
+      "main": "unicodefonttable-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:bfh-ci",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_bfh-ci",
+      "main": "DEMO-BFHThesis.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:libertinus-type1",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_libertinus-type1",
+      "main": "libertinus-samples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:arabtex-granada",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_arabtex-granada",
+      "main": "arabtex-granada-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "probe-biber",
+      "kind": "probe",
+      "stratum": "probe",
+      "folder": "/home/runner/work/_temp/work/docs/probe-biber",
+      "main": "main.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:uvaletter",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_uvaletter",
+      "main": "uvaletter-demo.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:datetime2-italian",
+      "kind": "example",
+      "stratum": "languages",
+      "folder": "/home/runner/work/_temp/work/docs/example_datetime2-italian",
+      "main": "datetime2-sample-styles.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:libertinust1math",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_libertinust1math",
+      "main": "sample3.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:inspirehep",
+      "kind": "example",
+      "stratum": "other",
+      "folder": "/home/runner/work/_temp/work/docs/example_inspirehep",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:uafthesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_uafthesis",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:skb",
+      "kind": "example",
+      "stratum": "layout-programming",
+      "folder": "/home/runner/work/_temp/work/docs/example_skb",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:feynmf",
+      "kind": "example",
+      "stratum": "maths-science",
+      "folder": "/home/runner/work/_temp/work/docs/example_feynmf",
+      "main": "template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:cjs-rcs-article",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_cjs-rcs-article",
+      "main": "cjs-template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:xindex",
+      "kind": "example",
+      "stratum": "references",
+      "folder": "/home/runner/work/_temp/work/docs/example_xindex",
+      "main": "demo-hyperref.tex",
+      "engine": "lualatex",
+      "bbl": false
+    },
+    {
+      "key": "template:bmstu",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_bmstu",
+      "main": "bmstu-examples.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:contract",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_contract",
+      "main": "contract-example-de.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:nihbiosketch",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_nihbiosketch",
+      "main": "example-nihbiosketch.tex",
+      "engine": "xelatex",
+      "bbl": false
+    },
+    {
+      "key": "example:eurion",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_eurion",
+      "main": "example-corner.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:uwa-pcf",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_uwa-pcf",
+      "main": "uwa-pcf-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:rasti-journal",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_rasti-journal",
+      "main": "rasti_template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:dejavu",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_dejavu",
+      "main": "dejavu-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:mensa-tex",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_mensa-tex",
+      "main": "mensa-tex-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:incgraph",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_incgraph",
+      "main": "incgraph-example-a.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:venndiagram",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_venndiagram",
+      "main": "venn-sample.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:screenplay-pkg",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_screenplay-pkg",
+      "main": "screenplay-pkg-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:figput",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_figput",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:pdfcomment",
+      "kind": "example",
+      "stratum": "engines-pdf",
+      "folder": "/home/runner/work/_temp/work/docs/example_pdfcomment",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:msu-thesis",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_msu-thesis",
+      "main": "MSU-thesis-template.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:lcd",
+      "kind": "example",
+      "stratum": "graphics",
+      "folder": "/home/runner/work/_temp/work/docs/example_lcd",
+      "main": "example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:exercisesheets",
+      "kind": "example",
+      "stratum": "document-types",
+      "folder": "/home/runner/work/_temp/work/docs/example_exercisesheets",
+      "main": "exshexample-embedded.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "template:uwa-letterhead",
+      "kind": "template",
+      "stratum": null,
+      "folder": "/home/runner/work/_temp/work/docs/template_uwa-letterhead",
+      "main": "uwa-letterhead-example.tex",
+      "engine": null,
+      "bbl": false
+    },
+    {
+      "key": "example:merriweather",
+      "kind": "example",
+      "stratum": "fonts",
+      "folder": "/home/runner/work/_temp/work/docs/example_merriweather",
+      "main": "merriweather-samples.tex",
+      "engine": null,
+      "bbl": false
+    }
+  ],
+  "unreadable": []
+}

@@ -1,0 +1,615 @@
+{
+  "texLive": "pdfTeX 3.141592653-2.6-1.40.29 (TeX Live 2026)",
+  "ghostscript": "10.02.1",
+  "offline": true,
+  "stopped": null,
+  "canary": {
+    "before": {
+      "pdflatex": true,
+      "xelatex": true
+    },
+    "after": {
+      "pdflatex": true,
+      "xelatex": true
+    }
+  },
+  "documents": {
+    "example:infufrgs": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 14,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "example:gofonts": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 5,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:gamebook": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:chordbars": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 3,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "template:prtec": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 6,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 5
+    },
+    "example:bookcover": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "template:mitthesis": {
+      "engine": "pdflatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [
+        "abstract.tex"
+      ],
+      "errors": 4,
+      "seconds": 4
+    },
+    "template:unbtex": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 48,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 6
+    },
+    "beamer:beamerthemeconcrete": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 45,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 10
+    },
+    "example:dinbrief": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 1,
+      "seconds": 1
+    },
+    "example:semioneside": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 5,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:chemobabel": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 112,
+      "seconds": 1
+    },
+    "example:snaptodo": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:dottex": {
+      "engine": "pdflatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 34,
+      "seconds": 0
+    },
+    "example:xdoc": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 27,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 14,
+      "seconds": 0
+    },
+    "example:semproc": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 8,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 9
+    },
+    "example:hang": {
+      "engine": "xelatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "example:prosper": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 20,
+      "seconds": 1
+    },
+    "example:alterqcm": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 1,
+      "seconds": 1
+    },
+    "template:seuthesix": {
+      "engine": "pdflatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 104,
+      "seconds": 8
+    },
+    "example:data-driven-visualization": {
+      "engine": "xelatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 6,
+      "seconds": 3
+    },
+    "example:quotmark": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 0
+    },
+    "template:emisa": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 3
+    },
+    "example:secretx": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "corpus-P1": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "template:ftc-notebook": {
+      "engine": "pdflatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 8,
+      "seconds": 1
+    },
+    "example:program": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 6,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:andika": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:bitter": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:storecmd": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 22,
+      "seconds": 1
+    },
+    "example:pyluatex": {
+      "engine": "lualatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 14,
+      "seconds": 10
+    },
+    "template:aastex": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 8,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 7
+    },
+    "example:pdfx": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:tikzposter": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "template:revtex4-1": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:onedown": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 42,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 12,
+      "seconds": 20
+    },
+    "example:monoref": {
+      "engine": "lualatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "beamer:beamer-reveal": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 20,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 3
+    },
+    "example:matrix-skeleton": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "beamer:beamerauxtheme": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 7,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "template:aiaa": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 4,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [
+        "dropping.sty"
+      ],
+      "errors": 3,
+      "seconds": 1
+    },
+    "example:alpha-persian": {
+      "engine": "pdflatex",
+      "pdf": false,
+      "pages": null,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 3,
+      "seconds": 1
+    },
+    "example:tex-locale": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 3,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 5,
+      "seconds": 7
+    },
+    "example:fontspec": {
+      "engine": "xelatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 37,
+      "seconds": 31
+    },
+    "example:boites": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 9,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "example:crimson": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:lcyw": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "template:beilstein": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 6,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "template:ryethesis": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 33,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 2
+    },
+    "example:carlito": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 3,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "template:ucph-revy": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 2,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:fira": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 10,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:cartonaugh": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": true,
+      "timedOut": false,
+      "missing": [],
+      "errors": 2,
+      "seconds": 0
+    },
+    "template:york-thesis": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 9,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:probsoln": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 1,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "example:lstbayes": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 3,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 1
+    },
+    "template:bmstu-iu8": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 9,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [
+        "inc/bmstu.png"
+      ],
+      "errors": 1,
+      "seconds": 15
+    },
+    "template:apa6": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 15,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 16,
+      "seconds": 4
+    },
+    "template:cmpj": {
+      "engine": "pdflatex",
+      "pdf": true,
+      "pages": 10,
+      "fatal": false,
+      "timedOut": false,
+      "missing": [],
+      "errors": 0,
+      "seconds": 3
+    }
+  },
+  "unmeasured": {}
+}

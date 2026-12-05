@@ -1445,6 +1445,8 @@ first, then a change to the method, to that file and to the workflow, and a gate
      SHA-256 of the method's files.
 5. **Keep the result.** Commit `coverage-report.json` (package names, file names, outcomes; no document text)
    beside the method, as `docs/coverage-report.json`: the run's artifacts expire after 7 days.
+   Keep each shard's `ours.json`, `reference.json` and `shard.json` as `docs/coverage-shards/<n>/`: a re-score needs
+   their page and error counts.
 6. **The caches.** Until a measurement runs, the repository's caches hold only npm and VS Code downloads. A
    measurement without arXiv adds public files only: TeX Live's documentation archives from the pinned snapshot
    (`coverage-docarchives-*`); the sample, that is the pinned tlpdb, the documents taken from those archives and
