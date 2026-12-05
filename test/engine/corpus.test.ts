@@ -84,7 +84,7 @@ describe('pass tests on the public corpus P1 to P8', function () {
     assert.equal(r.analysis.undefinedRefs, 0);
   });
 
-  it('P2: REVTeX 4.2 sample (apssamp.tex) with apsrev4-2.bst and BibTeX; its .eps figures cannot be shown', async () => {
+  it('P2: REVTeX 4.2 sample (apssamp.tex) with apsrev4-2.bst and BibTeX; the engine alone, without the figure step, cannot include its .eps figures', async () => {
     const { readZip } = await importScript<{ readZip(b: Buffer): Map<string, Buffer> }>('scripts/lib/zip.mjs');
     const zip = readZip(readFileSync(path.join(ctan('ctan-revtex'), 'revtex.tds.zip')));
     const files: ProjectFile[] = [];
@@ -95,7 +95,8 @@ describe('pass tests on the public corpus P1 to P8', function () {
     }
     const r = await compileAndRecord('P2', job({ main: 'apssamp.tex', files, engine: 'pdflatex', bibtex: 'auto', maxPasses: 4, synctex: true }));
     summary('P2', r);
-    // The sample's figures are .eps files, which need Ghostscript (docs/DESIGN.md#engine-and-data): expected errors.
+    // The job has no figure requests (the extension's figure step converts them), so the .eps figures give the
+    // missing-file errors.
     assertPass('P2', r, /eps-converted-to\.pdf' not found|Unknown graphics extension: \.eps/);
     assert.ok(r.result.steps.some((s) => s.argv[0] === 'bibtex8' && s.exitCode <= 1), 'bibtex8 ran');
   });

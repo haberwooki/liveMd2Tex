@@ -13,6 +13,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { CompileRecord } from '../../src/extension/compile/controller';
 import type { TestApi } from '../../src/extension/extension';
+import { DISPLAY_NAME } from '../../src/shared/identity';
 import type { CorpusProject } from '../support/corpusProjects';
 import { missingInput } from '../support/missingData';
 import { activateExtension, engineStubArgs, installAddOn, ownAttempts, reportBlocked, stubState, uninstallAddOn } from './support';
@@ -127,16 +128,23 @@ describe('compile on save in VS Code', function () {
     console.log(`      P1 second save: save to PDF ${record.saveToDoneMs} ms, save to preview ${record.saveToPreviewMs} ms`);
   });
 
-  it('P2: the errors reach the Problems panel with their line, and the PDF is still made', async function () {
+  it('P2: the four .eps figures are converted (no placeholder), with no error in the Problems panel', async function () {
     const p = projects.find((x) => x.id === 'P2');
     if (!p) {
       this.skip();
     }
     const main = vscode.Uri.file(path.join((p as CorpusProject).folder, (p as CorpusProject).main));
-    const errors = vscode.languages.getDiagnostics(main).filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
-    // REVTeX's sample includes .eps figures, which need Ghostscript; the engine has none.
-    assert.ok(errors.length >= 1, 'no error in the Problems panel');
-    assert.ok(errors.every((d) => d.range.start.line > 0 && /eps-converted-to\.pdf/.test(d.message)), errors.map((d) => d.message).join('\n'));
+    // REVTeX's sample includes four .eps figures. The extension converts each before TeX runs, inside the engine (the
+    // converted PDFs are never written to the project folder); a figure it cannot convert gets a placeholder and a
+    // warning of ours on its \includegraphics line.
+    const lines = readFileSync(main.fsPath, 'utf8').split(/\r?\n/);
+    const figureLines = lines.flatMap((l, i) => (/^[^%]*\\includegraphics\s*(?:\[[^\]]*\])?\s*\{(fig_1|fig_2|vid_1a|vid_1b)\}/.test(l) ? [i] : []));
+    assert.equal(figureLines.length, 4, 'the sample no longer names its four .eps figures');
+    const all = vscode.languages.getDiagnostics(main);
+    const onFigures = all.filter((d) => d.source === DISPLAY_NAME && (figureLines.includes(d.range.start.line) || /\.eps\b/i.test(d.message)));
+    assert.deepEqual(onFigures.map((d) => `${d.range.start.line + 1}: ${d.message}`), [], 'a figure got a placeholder or a note');
+    const errors = all.filter((d) => d.severity === vscode.DiagnosticSeverity.Error);
+    assert.deepEqual(errors.map((d) => d.message), [], 'errors in the Problems panel');
     assert.ok(existsSync(main.fsPath.replace(/\.tex$/i, '.pdf')));
   });
 
