@@ -2,6 +2,9 @@
 // and the matrix is the one docs/DESIGN.md#store-and-packaging sets for the private phase (Linux x64 and arm64 and Windows x64 on
 // every push; Windows arm64 and Apple Silicon on release candidates), with the floor test on VS Code 1.123 and
 // the marker scan over the whole history.
+// Also: each workflow's jobs and their order, the data release job's steps, the test-inputs job, and the coverage
+// workflow's rules: the arXiv jobs never run and no choice names them; no document in an artifact; no token in a
+// checkout; no cache saved by the compile job; sudo in two lines only, the reference's without network.
 
 import * as assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

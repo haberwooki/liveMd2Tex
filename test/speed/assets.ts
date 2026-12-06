@@ -22,8 +22,8 @@ export const FIXED_DATES: Readonly<Record<string, string>> = Object.freeze({ SOU
  * The frozen clock of a run (fix 1c): 12:00 UTC on the local calendar date of `now`, in seconds since the epoch, as
  * text. Its UTC day is the run's local date whatever the time zone, so P's key and day check, which reads the UTC day
  * of SOURCE_DATE_EPOCH under FORCE_SOURCE_DATE=1 and compares it with the dump's local day, never refuses a check
- * because the run started in the evening (west of UTC, at UTC-6 for example, an epoch set to a start after 18:00
- * would otherwise name tomorrow).
+ * because the run started in the evening (west of UTC, an epoch set to a start late in the evening would otherwise
+ * name tomorrow).
  */
 export function epochForRun(now: Date = new Date()): string {
   return String(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12) / 1000);

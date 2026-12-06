@@ -5,9 +5,8 @@ type. The TeX engines run inside the extension, so you need no TeX installation.
 for our own code; the TeX engine's parts keep their own terms (see Licence below, `LICENSE` and
 `THIRD_PARTY_NOTICES.md`).
 
-Status: a preview. It is not in any store yet; you install it from a file on GitHub (see Preview, below).
-`.tex` files compile as you type and on save, Markdown files are converted and typeset when asked, and a click
-in the PDF goes to the source line.
+Status: a preview for testers. It is not in any store yet; you install it from a file on GitHub (see Preview,
+below).
 
 ## What it does
 
@@ -63,10 +62,8 @@ that exists. They are public domain (CC0 1.0), so you can use them for anything.
 
 ## Preview
 
-This is a preview release for testers. Please try it and tell us what breaks.
-
-**How it is looked after.** It is a Preview: issues are answered as time allows, and the TeX package set is
-rebuilt once a year with TeX Live.
+Please try it and tell us what breaks. Issues are answered as time allows, and the TeX package set is rebuilt once
+a year with TeX Live.
 
 **Install it.**
 
@@ -95,10 +92,8 @@ The "Install Extra Packages" button and the Extensions search will not find the 
 it is in no store yet. Use the steps above instead.
 
 **What does not work yet.** It is not in the VS Code Marketplace or Open VSX, so VS Code does not update it:
-install the next preview by hand. Of TeX Live's own package examples, 5 % compile with the built-in data and
-52 % with the add-on (50 % if a document with more TeX errors than TeX Live counts as failing). That measures
-which packages the data holds, not papers (see "How many documents compile"). Remote windows are untested, VS
-Code 1.123 or later is needed (see "VS Code version"), and the list under "What does not work" applies.
+install the next preview by hand. The data holds only part of TeX Live's packages ("How many documents compile"),
+remote windows are untested, VS Code 1.123 or later is needed, and the list under "What does not work" applies.
 
 **Report a problem or a missing package** at https://github.com/haberwooki/liveMd2Tex/issues ("Report a missing
 package" in the Command Palette opens it). Say what you did, what you expected and
@@ -133,9 +128,8 @@ What the converter does not support gives one plain warning each (see What does 
 ## The preview
 
 - The PDF updates after a short pause in typing (1 second; the setting `livemd2tex.pauseMilliseconds`). The
-  status bar switches between **Live** and **On save**.
-- Two experimental settings can make the preview come sooner: the early start of the next pass, which is on for
-  pdfLaTeX documents, and the saved preamble, which is off (see Settings).
+  status bar switches between **Live** and **On save**. Two experimental settings can make the preview come
+  sooner (see Settings).
 - A double-click or a Ctrl+click (Cmd+click on macOS) in the PDF opens the source line, with the word selected;
   for Markdown, the Markdown line. Shift+Alt+J in the editor shows the cursor's line in the PDF.
 - Several documents in one folder each get their own preview, and the preview follows the editor you work in.
@@ -165,23 +159,21 @@ Two settings are experimental:
 - `nextPassEarly` (`pdflatex`, `all` or `off`; the default is `pdflatex`). After each preview, a copy of the
   engine prepares the next preview: it runs everything before `\begin{document}` in advance. When you next stop
   typing, only the rest is typeset, so the preview comes sooner. The cost: while you edit in live mode, that
-  copy holds memory and a copy of the project's files until the engine's idle stop, and it uses CPU time to run the
-  preamble after each preview. The date
-  and time printed in the preview can be up to 5 minutes old. `pdflatex` turns it on for pdfLaTeX documents,
-  Markdown included. `all` adds XeLaTeX documents. `off` turns it off. It never runs in Restricted Mode or in "On
-  save" mode. Versions before 0.2.0 had it off by default.
-- `preambleFormat` (off by default). Saves the start of a pdfLaTeX document, everything before `\begin{document}`, in memory
-  only, so later previews skip it. Before it uses a saved start, the extension checks in the background that a
-  preview made with it is identical to one made without it. One effect the check cannot always see: if the
-  document's preamble records the time of day, or seeds random numbers from it, the preview shows the time the
-  saved start was made, earlier the same day. docs/DESIGN.md, "The preamble format", lists the other limits. It
-  does nothing for a document that `nextPassEarly` already covers.
+  copy holds memory and a copy of the project's files until the engine's idle stop, and it uses CPU time to run
+  the preamble after each preview. The date and time printed in the preview can be up to 5 minutes old.
+  `pdflatex` turns it on for pdfLaTeX documents, Markdown included. `all` adds XeLaTeX documents. `off` turns it
+  off. It never runs in Restricted Mode or in "On save" mode.
+- `preambleFormat` (off by default). Saves the start of a pdfLaTeX document, everything before
+  `\begin{document}`, in memory only, so later previews skip it. Before it uses a saved start, the extension
+  checks in the background that a preview made with it is identical to one made without it. One effect the check
+  cannot always see: if the document's preamble records the time of day, or seeds random numbers from it, the
+  preview shows the time the saved start was made, earlier the same day. docs/DESIGN.md, "The preamble format",
+  lists the other limits. It does nothing for a document that `nextPassEarly` already covers.
 
 ## What you install
 
-The first store release will have three items. The two data packages are built and released on GitHub
-(`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`, each a `.vsix` with its sources). The preview is a single
-`.vsix` that holds the extension and the core data together (see Preview).
+The first store release will have three items. The two data packages are already released on GitHub
+(`core-data-ae9dbba-2` and `extra-data-ae9dbba-2`, each a `.vsix` with its sources).
 
 | Item | What it holds | Size |
 |---|---|---|
@@ -189,10 +181,10 @@ The first store release will have three items. The two data packages are built a
 | liveMd2Tex core data (`haberwooki.livemd2tex-core-data`) | The packages and fonts most documents use, the prebuilt formats | 131.7 MB |
 | Extra Packages (`haberwooki.livemd2tex-extra-data`) | Optional: many more packages and fonts, publishers' classes among them | 239.9 MB |
 
-The TeX engines are part of the extension itself. The two data items hold TeX's files only, and no code. Today
-the extension reads the core data from inside its own package, and the preview `.vsix` holds it, so it needs
-nothing else. For the store release, the core data is planned as a separate item that VS Code installs with the
-extension; that link is not built yet.
+The TeX engines are part of the extension itself. The two data items hold TeX's files only, and no code. The
+preview `.vsix` holds the extension and the core data, and the extension reads the core data from inside its own
+package, so it needs nothing else. For the store release, the core data is planned as a separate item that VS
+Code installs with the extension; that link is not built yet.
 
 ## Beside LaTeX Workshop
 
@@ -226,9 +218,9 @@ own message, with what to use instead. The svg and epstopdf packages are not amo
 
 ## How many documents compile
 
-Measured on 2026-12-04, on the 0.2.0 code with the 2026-10-15 data. The table gives the share
-of TeX Live's own example and template documents that compile. There is one document per package (2026-10-15
-snapshot, seed 20261026). Each share is given with the built-in data alone and with the Extra Packages add-on.
+Measured on 2026-12-04, on the 0.2.0 code plus the coverage counting fix, with the 2026-10-15 data: the share
+of TeX Live's own example and template documents that compile, one document per package (2026-10-15 snapshot,
+seed 20261026), with the built-in data alone and with the Extra Packages add-on.
 
 | Part | Documents measured | Built-in data alone | With the add-on | Left out: fail on TeX Live too / broken as submitted |
 |---|---|---|---|---|
@@ -238,19 +230,18 @@ snapshot, seed 20261026). Each share is given with the built-in data alone and w
 
 No document was left unmeasured, so each share's worst and best case equal the share.
 
-In short: most documents that fail ask for a package or font the data does not hold; with the built-in data alone,
-most of those are in the add-on. With the add-on, about 1 failure in 10 has nothing missing but ends in a TeX error
-or a short PDF, some because the extension has no LuaTeX or Biber.
-
 Each document shows off one package, and the built-in data holds few of them. So these shares measure how many of
-TeX Live's packages the data sets cover. They do not say how often a real paper compiles.
+TeX Live's packages the data sets cover, not how often a real paper compiles. Most documents that fail ask for a
+package or font the data does not hold; with the built-in data alone, most of those are in the add-on. With the
+add-on, about 1 failure in 10 has nothing missing but ends in a TeX error or a short PDF, some because the
+extension has no LuaTeX or Biber.
 
 A document counts as compiling when nothing is reported missing and its PDF is within one page of TeX Live's.
-Some documents pass this test with visible faults, such as a missing font. Suppose a document fails whenever its
-log has more TeX errors than TeX Live's. Then the package examples give 4 % (14 of 334) with the built-in data
-and 50 % (167 of 334) with the add-on. The templates give 73 % (77 of 106) and the Beamer packages 59 % (16 of
-27) with the add-on. The other shares do not change. Three package examples also pass without their
-bibliography style, which neither data set holds, so their bibliography is empty.
+Some documents pass this test with visible faults, such as a missing font. If a document also fails whenever its
+log has more TeX errors than TeX Live's, the package examples give 4 % (14 of 334) with the built-in data and
+50 % (167 of 334) with the add-on, the templates 73 % (77 of 106) and the Beamer packages 59 % (16 of 27) with the
+add-on. The other shares do not change. Three package examples also pass without their bibliography style, which
+neither data set holds, so their bibliography is empty.
 
 Fonts are the largest gap. With the add-on, 18 % of the font packages' examples compile (12 of 67). Biber does
 not run, so a biblatex bibliography can come out empty. LuaTeX-only, pTeX/CJK and PSTricks documents cannot be
@@ -261,9 +252,8 @@ fixed by adding data. The method is in `docs/coverage-method.md`, and every docu
 
 On five test documents, on one laptop (AMD Ryzen 7 5825U, 15.7 GB, Windows 11), compared with TeX Live 2026 with
 latexmk 4.89, Tectonic 0.17.0 and TeXlyre's BusyTeX build 46ebb62 (run by our own driver), 12 repetitions each.
-Our side was the code released as 0.2.0, measured with `preambleFormat` off and `nextPassEarly` off. Later changes
-to the code were comments, the new default for `nextPassEarly` (0.2.0 turns it on for pdfLaTeX), the Licences
-command and, in 0.3.0, the figure step, which converts nothing for these five documents. v0.1.0 itself was not measured. Each time is a compile to a finished PDF, with nothing displayed, from a measuring build.
+Our side was the code released as 0.2.0, measured with `preambleFormat` and `nextPassEarly` off;
+`docs/COMPARISON.md` lists what changed since. Each time is a compile to a finished PDF, with nothing displayed.
 Ours leaves out the package scan and writing the PDF. Ours and latexmk reuse the previous run's files; Tectonic and
 BusyTeX recompile from the sources.
 
@@ -274,9 +264,11 @@ BusyTeX recompile from the sources.
   closer match to TeX Live and Tectonic, which start a process for every compile, it is also faster on the article
   (556 ms versus 627 ms) and slightly faster on the BibTeX document (1526 ms versus 1544 ms). On the long article
   the two are about the same (1501 ms versus 1523 ms).
-- Tectonic does not compile two of the five documents as written: the Beamer talk is in Latin-1, and Tectonic finds
-  the XeTeX document's fonts only among those installed in Windows. It was timed on edited copies of both. TeX Live
-  and BusyTeX needed a hand-chosen XeTeX setting for the XeTeX document. The tables, the method, the one-time costs and every per-document number are in `docs/COMPARISON.md`.
+- Tectonic was timed on edited copies of the Beamer talk (in Latin-1) and the XeTeX document (fonts it finds only
+  among those installed in Windows), which it does not compile as written. TeX Live and BusyTeX needed a
+  hand-chosen XeTeX setting for the XeTeX document.
+
+The tables, the method, the one-time costs and every per-document number are in `docs/COMPARISON.md`.
 
 ## What does not work
 
@@ -289,15 +281,14 @@ BusyTeX recompile from the sources.
   found, and TeX then stops with a missing `...-eps-converted-to.pdf`. A figure over 50 MB, or one that needs
   more than 10 seconds or more memory than the converter allows, gets the gray box. The PDF goes under epstopdf's
   default name beside the figure, so epstopdf's `outdir` and `suffix` options are not followed.
-- Parts of `.svg` figures: filters, masks, blend modes, scripts, animation, flowed text and text on a path are left
-  out, with a note on the figure. Text set by LaTeX always sits above the drawing, and it ignores a clip or a
-  transparency around it. Text in the SVG may use only common formatting, maths and symbol commands; text with
-  any other command is shown as plain text. With `inkscapelatex=false`, text in ZapfDingbats is drawn only from
-  the font's own codes, not from the Unicode dingbat characters (U+2700 to U+27BF).
-  The svg package's `inkscapearea=page` gets the drawing's own box, and its `inkscapeformat=png` or `eps` and a
-  changed `inkscapepath` are not supported. A figure that cannot be
-  converted gets a gray box of its size and a warning on its line, and so does one over 20 MB, or one that needs
-  more than 10 seconds or more memory than the converter allows.
+- Parts of `.svg` figures: filters, masks, blend modes, scripts, HTML (`foreignObject`), animation, flowed text and
+  text on a path are left out, with a note on the figure. Text set by LaTeX always sits above the drawing, and it
+  ignores a clip or a transparency around it. Text in the SVG may use only common formatting, maths and symbol
+  commands; text with any other command is shown as plain text. With `inkscapelatex=false`, text in ZapfDingbats is
+  drawn only from the font's own codes, not from the Unicode dingbat characters (U+2700 to U+27BF). The svg package's
+  `inkscapearea=page` gets the drawing's own box, and its `inkscapeformat=png` or `eps` and a changed `inkscapepath`
+  are not supported. A figure that cannot be converted gets a gray box of its size and a warning on its line, and so
+  does one over 20 MB, or one that needs more than 10 seconds or more memory than the converter allows.
 - Chinese, Japanese and Korean text: their fonts are not included.
 - Packages that need an outside program (listed above), and anything else that needs shell escape.
 - LuaLaTeX: the engines are pdfLaTeX and XeLaTeX. biblatex runs with its bibtex8 backend, since Biber is not
@@ -339,22 +330,19 @@ BusyTeX recompile from the sources.
 
 By default the extension and its engine run on your own computer, and the project's files are read over the
 remote link. To run the engine on the remote machine instead, set `remote.extensionKind` for the extension and, if
-you have it, the Extra Packages add-on to `["workspace"]`. In a browser Codespace, VS Code runs it on the remote side. Remote windows (Remote-SSH, WSL,
-Dev Containers, Codespaces) have not been tested yet (as of 2026-11-24 no automated test can open a remote window
-on a development laptop; `docs/DEVELOPING.md` has a manual check of about 10 minutes), and the download per container and the memory per window
-are not yet measured.
+you have it, the Extra Packages add-on to `["workspace"]`. In a browser Codespace, VS Code runs it on the remote
+side. Remote windows (Remote-SSH, WSL, Dev Containers, Codespaces) have not been tested yet (as of 2026-11-24;
+`docs/DEVELOPING.md` has a manual check), and the download per container and the memory per window are not yet
+measured.
 
 ## VS Code version
 
-VS Code 1.123 or later. This is the measured floor. On 2026-11-24 the `floor` workflow on GitHub (run 45472755729,
-Ubuntu) ran the integration tests on downloaded VS Code builds. 1.123.0 passed every test. 1.122.0 passed the unit tests
-and 52 integration tests (48, and 4 in Restricted Mode), with 10 pending, and failed 21 tests, all of which open the PDF
-viewer (`getOrInsertComputed is not a function`, or "The viewer did not report ready in time"). The viewer uses
-features of the browser engine that first arrive in VS Code 1.123 (Chromium 148). An earlier run on a Windows 11
-laptop saw the same failure on 1.105.0, 1.107.0 and 1.108.0.
+VS Code 1.123 or later. This is the measured floor: on 2026-11-24, 1.123.0 passed every test, and 1.122.0 failed
+21 tests, all of which open the PDF viewer. The viewer uses features of the browser engine that first arrive in VS
+Code 1.123 (Chromium 148). `docs/DEVELOPING.md`, "The oldest VS Code", gives the runs.
 
-The 0.1.0 preview said it needed VS Code 1.105. That was wrong: its PDF viewer did not work before 1.123. Editors built
-on an older VS Code than 1.123 cannot install this version. Whether a given fork has a new enough base is not
+The 0.1.0 preview said it needed VS Code 1.105. That was wrong: its PDF viewer did not work before 1.123. Editors
+built on an older VS Code than 1.123 cannot install this version. Whether a given fork has a new enough base is not
 checked here, so look at the VS Code version in its About box.
 
 ## Licence
@@ -364,20 +352,18 @@ liveMd2Tex is free software. Our own code is GPL-3.0-or-later (`LICENSE`), and `
 allows GPL-2.0 or GPL-3.0 and no later version. Each part of the engine keeps its own terms. No program code under
 the AGPL ships, but some TeX packages in the Extra Packages add-on stay under the AGPL. Copyright (C) 2026 the
 liveMd2Tex authors; `AUTHORS.md` in the repository says who they are. The parts by others and their licences are
-in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The command "liveMd2Tex: Show licences" shows them in VS Code.
+in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The
+command "liveMd2Tex: Show licences" shows them in VS Code.
 
 The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release's page links its tag.
 
-The engine is built by this repository from TeX Live's source at commit `6a300188` with Emscripten 6.0.13.
-`engine/build/` holds the build, and `THIRD_PARTY_NOTICES.md` ("The engine's source") gives each source archive's
-address and SHA-256. Each release that ships the engine carries a copy of these archives, attached before the
-release is published, so they stay available. In the same way, each data package's release (`core-data-ae9dbba-2`,
-`extra-data-ae9dbba-2`) carries the TeX Live archives of its packages under the GPL, LGPL or AGPL
-(`<tag>-sources.tar`, listed in `sources.json`), the package database they were checked against, and the package's
-licence texts (`<tag>-LICENSES.tar`). The core data stores most of its Type 1 fonts in a packed form that
-compresses better, while the add-on ships its fonts unchanged. So only the core data's release also carries the
-archives of the GPL fonts it packs.
+The engine is built by this repository (`engine/build/`) from TeX Live's source at commit `6a300188` with
+Emscripten 6.0.13. Each release that ships the engine carries a copy of its source archives, and each data
+package's release (`core-data-ae9dbba-2`, `extra-data-ae9dbba-2`) carries the TeX Live archives of its packages
+under the GPL, LGPL or AGPL (for the core data, also of the GPL fonts it packs), the package database they were
+checked against, and the package's licence texts. Each copy is attached before the release is published, so the
+sources stay available. `THIRD_PARTY_NOTICES.md` ("The engine's source", "The data packages") gives the details.
 
 liveMd2Tex's engine and data packages are built from TeX Live 2026 with changes of our own. The engine's programs
 are linked with our own stubs for `system()` and `popen()` and our own stand-in for fontconfig, and without

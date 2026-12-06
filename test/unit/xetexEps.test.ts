@@ -1,6 +1,7 @@
 // .eps figures under XeLaTeX: the plumbing (src/engine-host/engine/xetexEps.ts; docs/DESIGN.md, "EPS figures under
 // XeLaTeX"). The rule's command line, which jobs carry the field, and the early run's match. The rule itself runs in
 // test/engine/xetexEps.test.ts.
+// The jobs that carry the field include those whose figures the worker writes.
 
 import * as assert from 'node:assert/strict';
 import { prepareCompile } from '../../src/extension/compile/pipeline';

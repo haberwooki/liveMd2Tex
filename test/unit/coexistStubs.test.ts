@@ -4,6 +4,7 @@
 // on another address, any other file on the loopback address, a fork of its MathJax worker from anywhere but its
 // workerpool, and the crossed pairs (its workerpool starting our engine host, our fork file starting its MathJax
 // worker) stay blocked.
+// The forks are allowed as exact (target, caller) pairs (allowForkPairs in test/stubs/stub-state.cjs).
 
 import * as assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

@@ -2,6 +2,7 @@
 // look for, the placeholder and its size, the svg.sty LaTeX file, the worker's figure step with a stand-in converter,
 // the engine host's cache, the converter thread's client (with a stand-in thread, and the real bundle when built), the
 // early start's file lists, the scan that finds the figures, and the pipeline's job field.
+// The cache's "too slow" set is marked only after a figure's whole quick-pass time.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';

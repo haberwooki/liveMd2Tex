@@ -2,6 +2,7 @@
 // bytes; the file is a whole PDF 1.4 with a classic cross-reference table (test/support/pdfStructure.ts reads it);
 // the page has no /Group; each kind of operation becomes the PDF operators it should; and pdf.js and pdf-lib both
 // read the result.
+// Also: numbers a PDF cannot hold, an empty clip path, and the size cap that stops the writer early.
 
 import * as assert from 'node:assert/strict';
 import * as path from 'node:path';

@@ -130,7 +130,7 @@ describe('fix 1c: the frozen clock of a run', () => {
     }
   };
 
-  it('names the run\'s local date at 12:00 UTC, also for an evening start at UTC-6', () => {
+  it('names the run\'s local date at 12:00 UTC, also for an evening start west of UTC', () => {
     const evening = inZone('Etc/GMT+6', [2026, 10, 4, 20, 30]);
     assert.equal(evening.localDay, '2026-11-04');
     assert.equal(evening.epochDay, '2026-11-04');

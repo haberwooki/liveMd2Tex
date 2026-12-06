@@ -1,6 +1,7 @@
 // Plain-words help for the 20 most common TeX errors, on the engine (docs/DESIGN.md#help-for-new-users): each fixture
 // in test/fixtures/tex-errors/ makes its error happen with pdfLaTeX; the log goes through the extension's log
 // parser, and the first error must get the help the fixture is named after.
+// In variants/, an undefined command inside a macro and inside an argument gets help that names it.
 
 import * as assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

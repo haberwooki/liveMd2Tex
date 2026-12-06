@@ -4,6 +4,7 @@
 // PDF, in the document's font and size), inkscapelatex=false draws it as outlines from the core data's fonts; an
 // image beside the SVG is drawn and is among the files read. Under XeLaTeX an .eps figure gets its placeholder through
 // the rule, and an SVG works as under pdfLaTeX. Jobs are made by the extension's own pipeline; dates are fixed.
+// Both of svg.sty's modes are also tested in one document and on one cached figure.
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

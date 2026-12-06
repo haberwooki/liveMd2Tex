@@ -1,6 +1,7 @@
 // Package help, without the engine (docs/DESIGN.md#architecture, #engine-and-data): the preamble scan's reading of a
 // document, its resolution through the data sets' package indexes, the plain messages, the data-set checks, and the
 // preparation of picked package files (ZIP, .dtx with .ins, single files).
+// Also: an add-on from another TeX Live snapshot is refused.
 
 import * as assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

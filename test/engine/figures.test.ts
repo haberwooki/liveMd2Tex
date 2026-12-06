@@ -6,6 +6,7 @@
 // compiles again; the placeholder's warning is on the line that includes the figure. With early start on, the next
 // quick pass takes the early run (a job with figures is still a plain quick pass) and its outputs equal a fresh
 // worker's. Jobs are made by the extension's own pipeline from a project folder. Dates are fixed (FIXED_DATES).
+// The converted route also runs through the cache with a stand-in converter bundle.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

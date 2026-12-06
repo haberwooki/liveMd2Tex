@@ -2,6 +2,9 @@
 // the part the build's link check gives it, and every part of the link map the build recorded is a component; every
 // notice file is pinned and present; THIRD_PARTY_NOTICES.md's table is the one the manifest gives; and the VSIX scan
 // requires each file wherever the engine ships.
+// Also: the link check's patterns are LINK_PARTS in engine/build/tools/link-report.mjs; the recorded map passed;
+// LICENSES/engine/ holds nothing but the pinned files; and the manifest names the commits and the scripts' tree
+// hash of engine/engine-build.json.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

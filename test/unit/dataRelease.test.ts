@@ -1,6 +1,8 @@
 // The data releases: the data packages' releases (scripts/data-release.mjs, run by .github/workflows/bundle.yml's
 // release job) and their pins (scripts/lib/data-pins.mjs, checkedDataPackage), which scripts/stage-engine.mjs, the
 // engine tests and scripts/run-integration.mjs use once engine/pins.json pins the two packages.
+// Also: the releases' tags, plan and notes, the sources' list against the tlpdb, the pins' rule (both pins or
+// neither), and mylatexformat's place in core-data.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

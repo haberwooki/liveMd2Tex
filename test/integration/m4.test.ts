@@ -3,6 +3,7 @@
 // preset); each of the 20 TeX error fixtures (test/fixtures/tex-errors/, CC0) shows its plain-words help in the
 // Problems panel; the walkthrough opens. The new folders and the fixtures' copies go into the test workspace, which
 // scripts/run-integration.mjs deletes afterwards.
+// The LaTeX article is made twice (article, then article-2). VS Code's create-only write is checked on a real file.
 
 import * as assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

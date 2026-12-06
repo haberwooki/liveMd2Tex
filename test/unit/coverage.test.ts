@@ -2,6 +2,8 @@
 // reader, the frame and its strata, the draw (order, quotas and shards), the pacer under arXiv's terms, a source's
 // version, main file and engine, what "compiles" means for both sides, the Wilson interval, every document's
 // outcome and the report. No network and no process here; the report stage's test writes only a temp folder.
+// Also: the rehearsal's probes and checks, the arXiv frame's endpoints, and the local stage end to end on a
+// made-up snapshot behind a made-up mirror.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

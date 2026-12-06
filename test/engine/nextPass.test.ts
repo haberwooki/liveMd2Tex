@@ -8,6 +8,10 @@
 //
 // One engine host for the file, with the engine-host stubs; a few cases drive the compile core in this process
 // instead, with a clock of their own (the age limit) or the worker alone (terminate() and the cancel word).
+// The two cases that print the main file's own date (embedfile, \pdffilemoddate) compare with that date masked:
+// a project file's date is the moment its run mounted it, which two normal runs need not share to the second. A
+// preamble barred from early runs is checked by seeing that no early run starts after its next pass, before any
+// other compile could end one.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

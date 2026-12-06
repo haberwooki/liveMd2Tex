@@ -3,6 +3,7 @@
 // of common producers. Each figure gets its %%BoundingBox's size; text in standard fonts is drawn from the core
 // data's fonts; the next quick pass takes the early run and equals a fresh worker; a compile from the cache shows the
 // same notes. Jobs are made by the extension's own pipeline; dates are fixed.
+// A figure whose box does not start at 0 0 lands where its twin at 0 0 does.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

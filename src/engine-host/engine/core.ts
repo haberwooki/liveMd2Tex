@@ -71,7 +71,7 @@ export const WORKER_STACK_MB = 16;
  */
 export const WORKER_HEAP_MB = 1024;
 
-/** The figure converter's own bundle, beside the worker's (docs/DESIGN.md, "Figures"). */
+/** The figure converter's own bundle, beside the worker's (docs/DEVELOPING.md, "Figures (.eps and .svg)"). */
 export const FIGURES_BUNDLE = 'engine-figures.js';
 
 export interface LoadedEngine {

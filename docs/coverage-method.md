@@ -192,8 +192,9 @@ error.
   kpathsea lets TeX read any file, whatever `openin_any` says (`texk/kpathsea/tex-file.c`, "As of 2026", at TeX
   Live's commit 6a300188). The extension reads only the document's folder and its data packages. So a document
   that reads a file outside its folder can compile on the reference and fail on the extension: the difference
-  counts only against the extension. The reference has no network, and only names and counts leave the runner.
-- It runs as the runner's user, without network, in a copy of the document's folder.
+  counts only against the extension.
+- It runs as the runner's user, without network, in a copy of the document's folder. Only names and counts leave
+  the runner.
 - TeX writes its log with the extension's line lengths (`max_print_line`, `error_line` and `half_error_line`,
   read from `engine/texmf-override.cnf`), not TeX Live's default of 79 columns, so both logs are written the
   same way and rule 4 counts the same errors on both sides: at 79 columns a long path can break an error's
@@ -312,14 +313,14 @@ a document is not compiled twice; its core result stands for both.
 - **The shares.** For core, and for core with extra: the documents that compile, over those that are neither left
   out nor not measured. For each part on its own, and per stratum of (a).
 - **The interval.** The 95 % Wilson score interval (z = 1.96), which stays inside 0 to 100 % and behaves at small
-  counts (E. B. Wilson, "Probable inference, the law of succession, and statistical inference", J. Am. Stat.
-  Assoc. 22 (1927) 209–212). The pooled share of (a) weights each stratum by its counted documents. Proportional allocation would make
-  it self-weighted for the frame, but skips and left-out documents vary by stratum, so the weights drift; the
-  report therefore also gives the share stratified by the frame's stratum sizes, as a point estimate beside the
-  pooled one. The pooled interval treats the sample as a simple random one. The frame of (a) is finite (665
-  packages, 400 drawn), and the interval leaves out the finite-population
-  correction, so it is wider than it needs to be. The templates are a census, and their interval describes the
-  process that made them, not a sampling error. The per-stratum intervals are wide where a stratum is small.
+  counts (E. B. Wilson, "Probable inference, the law of succession, and statistical inference", J. Am. Stat. Assoc. 22
+  (1927) 209–212). The pooled share of (a) weights each stratum by its counted documents. Proportional allocation
+  would make it self-weighted for the frame, but skips and left-out documents vary by stratum, so the weights drift;
+  the report therefore also gives the share stratified by the frame's stratum sizes, as a point estimate beside the
+  pooled one. The pooled interval treats the sample as a simple random one. The frame of (a) is finite (665 packages,
+  400 drawn), and the interval leaves out the finite-population correction, so it is wider than it needs to be. The
+  templates are a census, and their interval describes the process that made them, not a sampling error. The
+  per-stratum intervals are wide where a stratum is small.
 - **Missing packages.** For the documents that fail with core alone because of a missing file: each missing
   package, the number of documents it stopped, and where it is (extra-data, or neither set). These feed the
   extra-set choices.
@@ -354,7 +355,8 @@ It cannot run on a laptop. It has run twice on GitHub, both times as job `measur
 - 2026-11-24, run 45481033369, commit 99dc014 (the 0.1.0 code), with the data packages
   `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 c40d97d7...) and `livemd2tex-extra-data-2026.10.15.vsix`
   (SHA-256 8cdf45c3...) from `bundle` run 45472762023. All 52 checks passed and no document was left unmeasured.
-- 2026-12-04, run 47408767076, commit 82e7472 (the rule 1 change of 2026-12-03), with the data packages
+- 2026-12-04, run 47408767076, commit 82e7472 (the 0.2.0 code plus the counting fix
+  of 2026-12-03, the rule 1 change), with the data packages
   `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 aceb333b...) and `livemd2tex-extra-data-2026.10.15.vsix`
   (SHA-256 97709b98...) from `bundle` run 47273942417. All 52 checks passed and no document was left unmeasured.
   Its report is `docs/coverage-report.json`, with each shard's records in `docs/coverage-shards/`.
@@ -362,17 +364,7 @@ It cannot run on a laptop. It has run twice on GitHub, both times as job `measur
 The reference needs a full TeX Live (scheme-full, about 4 GB download, 2 GB cached) from TeX Live's Perl
 installer, a Linux network namespace (`unshare --net`, with sudo) and Ghostscript. The data packages come from an
 artifact of a `bundle` workflow run, which lasts 3 days. All of this is in `.github/workflows/coverage.yml` and runs
-on GitHub only. The laptop's disk also had only 3.6 GB free on 2026-11-24.
-
-Plan for the maintainer:
-
-1. Run the `bundle` workflow (about 25 minutes on the first run's numbers) and note its run id.
-2. Run `coverage` with job `rehearse` and that id. Expect about 1 hour (reference install 40 to 80 minutes the first
-   time, then a few minutes from the cache, then the rehearsal's compiles).
-3. If every check passes, run `coverage` with job `measure-local`. The workflow's own estimate: about 1 hour to
-   fetch about 590 archives, 10 shards of 60 to 120 minutes each, and 3 minutes for the report. That is about 12 to
-   22 runner hours in all, about 3 hours on the clock. The runners are free on a public repository.
-4. Commit the report's JSON within 7 days, then fill "How many documents compile" in the README.
+on GitHub only. The steps of a run, with their times, are in docs/DEVELOPING.md, "How many documents compile".
 
 ## Holding the method still
 
@@ -383,8 +375,8 @@ Plan for the maintainer:
 
 ## What lands in the README
 
-When the measurement passes, "How many documents compile" gives, for core alone and for core with extra, the share **of TeX
-Live's own example and template documents** that compile, never "of papers":
+When the measurement passes, "How many documents compile" gives, for core alone and for core with extra, the share
+**of TeX Live's own example and template documents** that compile, never "of papers":
 
 - each part's share on its own, never one pooled share: the package examples, with the 95 % interval and the
   sample size, the journal, conference and thesis templates, and the Beamer packages;
@@ -400,62 +392,32 @@ It links this note.
 
 ## Changes since the method was first written down
 
-The method was first committed in 845b14b (2026-10-26). These changes came after that commit. All but the last were
-made before any run on CI. The last came after the first run:
+The method was first committed in 845b14b (2026-10-26). Every change since, with its effect on the shares, is in
+docs/HISTORY.md, "The coverage method's changes". The latest change of a rule:
 
 | Date | Change | Effect on the shares |
 |---|---|---|
-| 2026-10-26 | The documentation tree names the engine: an example under `doc/lualatex/` or `doc/xelatex/` asks for that engine. It came after an offline trial on 32 real documents, where such an example would otherwise have run pdfLaTeX on both sides and been left out. | Can only lower the shares |
-| 2026-10-26 | The corpus must also compile on the extension, with core-data alone, so a broken engine or data set fails a check instead of showing as failing documents. | Can only stop a run |
-| 2026-10-26 | The "measured" check covers the corpus and the probes, where the first text said every document. Each part is bounded instead: more than 5 % not measured fails a check. | Can only stop a run |
-| 2026-10-26 | `% !TEX program = latex` runs the DVI route on the reference. The first text already said "the reference runs that engine"; the code had ignored `latex`. | Can only raise the shares |
-| 2026-10-26 | An archive that cannot be fetched is kept as "not measured" after three rounds, instead of being replaced by the next package, so the sample does not depend on the network. | Not stated |
-| 2026-10-26 | A document in flight counts: a document during which a side's process stops counts as failing on that side, not as not measured. | Not stated |
-| 2026-10-26 | The folder rule: the code skips the package, as the first text said, when its document's folder cannot be used (it had tried the package's next example file). "Cannot be one folder" was added to the size rule, and the path in the file order was made explicit (texmf-relative). | Not stated |
-| 2026-10-26 | Two more biases stated: an example that needs the DVI route without asking for it, and the Beamer part's helper packages. | Text only |
-| 2026-10-26 | The downloads are curl's, and every failed download counts as one. The snapshot's host answers Node's fetch with an HTML page. A wrong SHA-512 is now a failed download too (kept as not measured), where it had been a skip. The pins' second mirror is the same server; the method says so. | No reply of the host can change which packages are drawn |
-| 2026-10-26 | A compile the engine rejects is not measured, and every shard runs a canary. A shard whose engine stopped working had counted its documents against the extension, with every check passing. | Not stated |
-| 2026-10-26 | `doc/luatex/` asks for LuaLaTeX too (five packages keep their examples there), and the two `doc/platex/` packages are said to be left out when pdfLaTeX fails. | Not stated |
-| 2026-10-26 | The frame is held by the SHA-256 of its members as well as its counts. The report gives each part's accounting and the share stratified by the frame's stratum sizes. The corpus gains a XeLaTeX document. | Not stated |
-| 2026-10-26 | What lands in the README is each part's share on its own and, for each part, how many documents were left out and why (failing on TeX Live too, broken as submitted, not measured). The first text named the package examples' share and "how many documents were left out". | Reporting only |
-| 2026-10-26 | curl's own User-Agent for the snapshot's host, whose bot check decides by the User-Agent and answered the project's with its HTML page. The measurement now checks the host first (the tlpdb's signed checksum) and waits out a 429 or 503. The project's User-Agent stays for the arXiv frame. | Not stated |
-| 2026-10-26 | Ten failed downloads in a row stop the measurement. A new rule, not in the first text: ten packages in a row whose downloads fail (after three rounds each) end the run with an error, an incomplete sample and a report that gives no share, instead of a finished run with those packages as "not measured". | Can only stop a run, never change a share |
-| 2026-10-26 | A LuaLaTeX request runs as the extension runs it, on XeTeX, judged against TeX Live's LuaLaTeX compile, where the first text counted it as failing without trying it. For a `% !TEX program` line this is the extension's own rule; for a request by the documentation tree it is the measurement's setting (2026-10-27). | Not stated |
-| 2026-10-26 | An engine host that dies on a document is retried once, and a second death is the document's failure; only an engine that cannot start or load stays "not measured". A reference process that stops during a document makes it "not measured" (inside the bound) instead of left out. The skips name the 1 GiB limit on an archive, and "the sample depends on the snapshot and the seed only" is said exactly. | Not stated |
-| 2026-10-26 | A rejected compile with the add-on keeps the core result; only the add-on side is not measured, with its own count in the bound. Before, the whole document became "not measured", which threw away a core failure. | Not stated |
-| 2026-10-26 | TeX Live runs the canaries too, in every shard, and a check bounds what fails on TeX Live at 20 % of a part. Beside each share, the report gives the worst and the best case of what is not measured, and splits "not measured" by cause. | Can only stop a run; the rest is reporting |
-| 2026-10-26 | Text and files that move no number: the note on where the compile rules live, "151 packages of its 358", the storage paragraph (the archives' own cache), and, in `engine/coverage-frame.json`, the arXiv frame's `harvest.enabled: false` with its `waitsFor`. The XeLaTeX corpus document lost its two Greek letters, which Latin Modern does not have, so its log has no "Missing character" warning. | Moves no number |
-| 2026-10-27 | The in-flight mark holds the extension's engine. It had held the engine the document asks for, else pdfLaTeX. So for a fontspec document the measuring process stopped on, TeX Live ran pdfLaTeX, failed, and the document was left out with the extension's crash. Such a document now counts as the extension's failure. | Can only lower the shares |
-| 2026-10-27 | A fresh engine that cannot start right after a death makes the document fail, with its own reason, where it had been "not measured". | Can only lower the shares |
-| 2026-10-27 | What TeX Live leaves out is bounded in full. Broken as submitted gets its own 20 % bound, and each shard's left-out documents are checked against the other shards'. When a bound fails, the run does not count and the reference is examined first. | Can only stop a run, never change a share |
-| 2026-10-27 | The README gives each share's worst and best case beside it. | Reporting only |
-| 2026-10-27 | Text that moves no number. For an example that asks for LuaLaTeX only by its documentation tree, the XeLaTeX setting is said to be the measurement's choice; the 2026-10-26 entry had called it the extension's own rule for every request. The canaries' note says that none exercises a font fallback, and why none is needed here. | Moves no number |
-| 2026-10-27 | Rule 4: on another engine, no more TeX errors than the reference. Decided before the first run. A LuaLaTeX request runs on XeTeX and the DVI route on pdfTeX, and rule 2 ignores errors TeX recovers from, so an example whose package does not work on the other engine could count as compiling with its function missing. Both sides now record TeX's error count, and the report gives how many documents ran on another engine and how many of them compile. A document without both counts is not measured. | Can only lower the shares |
-| 2026-10-27 | A failed start or load is tried once more for the document, on a fresh service, before the document is "not measured". | Can turn a "not measured" into a measurement, either way |
-| 2026-10-27 | The tlpdb is fetched in the same three rounds as an archive, and an earlier run's sample is removed before the stage can stop. | Moves no number |
-| 2026-10-27 | Rule 4's loose ends. A document rule 4 cannot judge (an error count missing on one side) now counts in the bound on "not measured", as every other cause does; it had been left out of the count. The reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across lines on one side only. The method says what the shard check can and cannot catch. | None of these can raise a share |
 | 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement was run again on 2026-12-04 (run 47408767076): 92 add-on and 12 core verdicts turned to compiling, and none turned the other way. 17 add-on and 2 core compiles counted as compiling have more TeX errors than TeX Live on the same engine, which rule 4 does not count. Whether rule 4 applies on every engine is an open question for the next run; the README gives both readings. | Can only raise the shares |
 
 ## The arXiv frame (disabled: it waits for arXiv's permission)
 
-This frame is kept in the code and in this note, unchanged, but nothing runs it. `engine/coverage-frame.json` sets
-`harvest.enabled` to false, so its sample and fetch stages refuse to start, and the workflow has no job that
-reaches them. It runs only after arXiv's administrators agree, and after this note and that file say so.
-
-### The sampling frame
+This frame is kept in the code (`scripts/lib/coverage.mjs`, `scripts/coverage.mjs`) and in
+`engine/coverage-frame.json`, but nothing runs it. That file sets `harvest.enabled` to false, so its sample and fetch
+stages refuse to start, and the workflow has no job that reaches them. It runs only after arXiv's administrators
+agree, and after this note and that file say so. That change also writes down again the parts the code holds and
+this note no longer spells out: how a paper's main file, engine and bibliography are chosen (as for the frame without
+arXiv, with arXiv's `00README.json` first), the thesis and Beamer templates from CTAN (`engine/coverage-templates.json`,
+each pinned by its SHA-256 and reported as shares of their own), and a sensitivity figure for the CI report only.
+The rules as first written down, with the details of the draw, the harvest and the fetch, are in this file at the
+tag `v0.3.0`.
 
 - **Source.** arXiv e-prints whose first version was submitted from **2026-07-01 to 2026-09-30** (UTC), as the
-  `created` date of arXiv's OAI-PMH `arXiv` metadata format gives it. The window ends before the TeX Live snapshot
-  of 2026-10-15, so every paper was first written for a TeX Live no newer than the reference.
+  `created` date of arXiv's OAI-PMH `arXiv` metadata format gives it, with TeX sources (a PDF or HTML submission, or
+  a source that is not LaTeX, is skipped and counted). The window ends before the TeX Live snapshot of 2026-10-15.
 - **Licence.** Only papers whose licence in that record is **CC BY 4.0**
   (`http://creativecommons.org/licenses/by/4.0/`) or **CC0 1.0** (`http://creativecommons.org/publicdomain/zero/1.0/`).
-  This keeps any later use of the sources simple: the papers may be shown and shared, with credit for CC BY. It
-  also skews the sample. Authors choose these licences more often in some fields than in others (where funders
-  or publishers ask for open licences), so the sample stands for CC BY and CC0 papers, not for all of arXiv. The
-  report gives, for each stratum, how many papers of the window carry these licences, so a reader can see the
-  skew.
-- **TeX sources only.** A paper whose source is not TeX (a PDF or HTML submission) cannot be compiled and is not
-  in the frame. It is skipped and counted, and the next paper of its stratum is taken.
+  This keeps any later use of the sources simple, and skews the sample toward the fields whose authors choose these
+  licences; the report gives, for each stratum, how many papers of the window carry them.
 - **Strata.** By the first category listed in the record's `categories`:
 
   | Stratum | Categories |
@@ -471,79 +433,22 @@ reaches them. It runs only after arXiv's administrators agree, and after this no
   | eess | `eess.*` |
   | other | `q-bio.*`, `q-fin.*`, `econ.*` |
 
-### The sample
-
 - **Size.** 400 papers with TeX sources, allocated to the strata in proportion to the number of eligible papers in
-  each (largest remainders; at least one for a stratum that has any).
-- **Seed and order.** Within each stratum the eligible papers are ordered by the SHA-256 of `20261022:<arXiv id>`
-  (the seed is **20261022**), and taken in that order until the stratum's quota of TeX sources is met. The order
-  depends only on the seed and the ids, so anyone with the same metadata draws the same sample.
-- **The harvest.** The metadata comes from arXiv's OAI-PMH interface (`ListRecords`, `metadataPrefix=arXiv`,
-  `from=2026-07-01`, no `until`, so a paper revised after the window is still seen). The sources come from
-  arXiv's source address on its export site. Under arXiv's API terms:
-  **no more than one request every three seconds, one connection at a time, across every machine**. One CI job
-  does all of it, one request after another, and a concurrency group keeps two runs from fetching at once. A `503`
-  with `Retry-After` is waited out.
-  A harvest stopped by a time limit goes on from its last saved page in the next run; arXiv's resumption tokens
-  expire daily, and an expired one starts the harvest again from its first page.
-- **Where the requests go.** Only to the two endpoints arXiv sets aside for programmatic access, and nowhere else:
-  - `https://oaipmh.arxiv.org/oai`, arXiv's OAI-PMH base URL since March 2025 (it replaced
-    `export.arxiv.org/oai2`);
-  - `https://export.arxiv.org/src/<id>`, the source address (`/src/<id>`) on export.arxiv.org, the site arXiv's
-    bulk-data page names as "specifically set aside for programmatic access".
-
-  Nothing is asked of arxiv.org itself, whose robots.txt disallows `/src`, `/e-print`, `/api` and `/oai2`. No
-  redirect is followed: a redirect is recorded as the answer, so every request is one of the two kinds above.
-  export.arxiv.org's own robots.txt disallows every path to every agent. That file asks crawlers to stay away,
-  and the bulk-data page asks harvesters to come to that site. This is why the frame waits for arXiv's
-  administrators to agree before any request.
+  each (largest remainders; at least one for a stratum that has any). Within each stratum the eligible papers are
+  ordered by the SHA-256 of `20261022:<arXiv id>` (the seed is **20261022**) and taken in that order.
+- **The harvest.** Under arXiv's API terms:
+  **no more than one request every three seconds, one connection at a time, across every machine**. One CI job does
+  all of it, a concurrency group keeps two runs from fetching at once,
+  and a `503` with `Retry-After` is waited out. The requests go only to the two endpoints arXiv sets aside for
+  programmatic access: `https://oaipmh.arxiv.org/oai` (OAI-PMH, `ListRecords`, `metadataPrefix=arXiv`,
+  `from=2026-07-01`) and `https://export.arxiv.org/src/<id>`. No redirect is followed. Nothing is asked of arxiv.org
+  itself, whose robots.txt disallows `/src`, `/e-print`, `/api` and `/oai2`. export.arxiv.org's own robots.txt
+  disallows every path to every agent, while arXiv's bulk-data page asks harvesters to come to that site; this is why
+  the frame waits for arXiv's administrators to agree before any request.
 - **The User-Agent.** Every request names the project, its version and its repository, with no personal e-mail
   address: `liveMd2Tex-coverage/<version> (+https://github.com/haberwooki/liveMd2Tex)`, where `<version>` is the
   extension's version in `package.json`.
-- **The version.** The source is the latest version arXiv serves at the fetch, which may be newer than the
-  snapshot. Its version (`<id>v<N>`, from the answer's file name) and its SHA-256 are recorded in `papers.json`,
-  so a later run can tell when a source changed. arXiv offers no TeX source for a withdrawn version, so a paper
-  withdrawn by then is skipped and counted like one without TeX source.
-- **Storage.** The sources would go into the repository's GitHub Actions cache, which the compile jobs read. They
-  are never committed, never uploaded as artifacts, and never shipped. arXiv's terms allow storing and using
-  e-prints for research. The reports hold only arXiv ids, categories, versions, page counts, file and package
-  names, and the kind of each error, never the papers' text. Pull requests can restore the caches of the branch
-  they target, so in a public repository the measurement is run from a branch of its own, and its cache entries
-  are deleted after the report (docs/DEVELOPING.md).
-
-### Thesis and Beamer templates from CTAN
-
-Measured the same way, separately from the papers: public thesis templates and Beamer templates from CTAN
-(`engine/coverage-templates.json`), each pinned by its SHA-256 (a `pin` run records the hashes and the chosen main
-files; an unpinned template is not measured). Each main file is one document. They are reported as two more
-shares, with their intervals, not mixed into the papers' share.
-
-### Preparing a paper
-
-- **The archive.** A gzipped tar is unpacked; a single gzipped file is a lone `.tex` file. A source is
-  **unreadable** when it cannot be unpacked, when a path in it would leave the folder, when a path in it is both a
-  file and a folder, or when its files come to more than 1 GiB unpacked. An unreadable source is skipped and
-  counted, and the next paper of its stratum is taken.
-- **The main file.** The one `00README.json` names as `toplevel` (arXiv's own instruction file), else the single
-  `.tex` file at the top level that has `\documentclass` (outside comments) and `\begin{document}`, else, of
-  several, the one named `main`, `ms`, `paper`, `article` or `manuscript`, else the largest. The choice is recorded.
-  A source with no such file (plain TeX, for one) is not LaTeX: it is skipped and counted, like a PDF submission.
-- **The engine.** The one the paper asks for. First `00README.json`'s compiler, which arXiv builds with:
-  `pdflatex` means pdfLaTeX, `xelatex` means XeLaTeX, and `latex` means the DVI route. Else a `% !TEX program`
-  line. Else the extension's own rule (fontspec, unicode-math or polyglossia mean XeLaTeX). Else pdfLaTeX.
-  - The reference runs that engine. For the DVI route it runs `latex`, then `dvips`, then Ghostscript's `ps2pdf`.
-  - The extension runs that engine too, except for two. It has no DVI route, so a `latex` paper gets pdfLaTeX, as
-    it would for a user; a paper that needs the DVI route (PSTricks, say) then counts against the extension. It
-    has no LuaLaTeX, and runs a paper that asks for it on XeTeX, as it would for a user.
-- **The bibliography.** As on arXiv, when the source ships the main file's `.bbl`, no BibTeX runs and the shipped
-  `.bbl` is used, in all three compiles. Otherwise the reference runs `bibtex` (or `biber`, when biblatex asks for
-  it), and the extension runs bibtex8 as it always does.
-
-### Its statistics and README
-
-The same as above, per stratum and for the CTAN templates, plus a sensitivity figure in the CI report only: each
-stratum's share weighted by its number of papers in the window, all licences included. It assumes that within a
-stratum, CC BY and CC0 papers compile as often as the others, which this sample cannot test. It has no interval
-and does not go into the README. If this frame is ever run, the README gives the share of the sample that
-compiles, its interval and size, and the frame in one sentence (arXiv, the window, CC BY and CC0, stratified, the
-seed), with the skew stated.
+- **Storage.** The sources would go only into the repository's GitHub Actions cache, never into a commit, an
+  artifact or a package, and the reports would hold only ids, categories, versions, counts, file and package names
+  and the kind of each error. In a public repository the measurement runs from a branch of its own, and its cache
+  entries are deleted after the report (docs/DEVELOPING.md, "How many documents compile").

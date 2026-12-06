@@ -1,22 +1,23 @@
 # Measuring speed
 
-The speed tools of liveMd2Tex, moved here from `docs/DEVELOPING.md`. Most contributors never time anything; the
-build, test and release notes are in `docs/DEVELOPING.md`.
+The speed tools of liveMd2Tex. Most contributors never time anything; the build, test and release notes are in
+`docs/DEVELOPING.md`.
 
-A few names used below. A and B are the two sides of a comparison: A is the base build, B the changed one.
-*N* is the early start of the next quick pass (the setting `livemd2tex.nextPassEarly`, `pdflatex` by default from 0.2.0, `off` before) and *P* is the preamble
-format (`livemd2tex.preambleFormat`); the code and the result files keep the letters (`--data-n`, `--data-p`, the
-worktrees `n` and `p`, the judgments `n-quick`, `n-full`, `p-quick` and `p-full`). A *window* is one stretch of quiet
-machine time given to one plan of runs.
+A few names used below. A and B are the two sides of a comparison: A is the base build, B the changed one. *N* is
+the early start of the next quick pass (the setting `livemd2tex.nextPassEarly`) and *P* is the preamble format
+(`livemd2tex.preambleFormat`); the code and the result files keep the letters (`--data-n`, `--data-p`, the
+worktrees `n` and `p`, the judgments `n-quick`, `n-full`, `p-quick` and `p-full`). A *window* is one stretch of
+quiet machine time given to one plan of runs.
 
 The speed tools are in `test/speed/`: the benchmark (`bench.ts`, six documents in five modes, `docs.ts`), a script
-that runs it on a quiet machine (`measure.sh`), the pass rule (`compare.ts`), the shape of the result files (`samples.ts`), focused experiments (`experiments.ts`), CPU
-profiles (`profile.ts`) and a data package unpacker (`unpackData.ts`); `benchArgs.ts` reads the benchmark's options
-and its start-load report, and `common.ts` holds the measuring lock and small helpers. `assets.ts` is the only one
-that knows the engine's file names (`engine.js`, `engine.wasm` and `texmf-override.cnf` in `dist/engine`, and the
-image and index that a core-data manifest names); when they change, it changes with them, and so do the two tools
-that start an engine (`bench.ts`, `experiments.ts`). `compare.ts` reads result files only. The tools that start an
-engine need a worker built with the speed probe, and the engine and the core data staged:
+that runs it on a quiet machine (`measure.sh`), the pass rule (`compare.ts`), the shape of the result files
+(`samples.ts`), focused experiments (`experiments.ts`), CPU profiles (`profile.ts`) and a data package unpacker
+(`unpackData.ts`); `benchArgs.ts` reads the benchmark's options and its start-load report, and `common.ts` holds the
+measuring lock and small helpers. `assets.ts` is the only one that knows the engine's file names (`engine.js`,
+`engine.wasm` and `texmf-override.cnf` in `dist/engine`, and the image and index that a core-data manifest names);
+when they change, it changes with them, and so do the two tools that start an engine (`bench.ts`, `experiments.ts`).
+`compare.ts` reads result files only. The tools that start an engine need a worker built with the speed probe, and the
+engine and the core data staged:
 
 ```sh
 node scripts/build.mjs --speed-probe && node scripts/stage-engine.mjs --data && npx tsc -p tsconfig.json
@@ -26,20 +27,20 @@ node out/test/speed/compare.js --paired ../speed_runs/NAME-<time>.json --aim art
 node out/test/speed/experiments.js fmt   # or xefont, map --map FILE, rerun, restore
 ```
 
-`stage-engine.mjs --data` stages the core-data package that `LIVEMD2TEX_CORE_DATA` or `--data-package` names (`docs/DEVELOPING.md`, "The
-TeX engine"). The benchmark can also take a package's `data/` folder with `--data` (`unpackData.js` unpacks a
-`.vsix` outside the repository). Every speed tool fixes the dates: `assets.ts` gives the engine host
-`SOURCE_DATE_EPOCH=1700000000` and `FORCE_SOURCE_DATE=1` through its override of the engine's environment
+`stage-engine.mjs --data` stages the core-data package that `LIVEMD2TEX_CORE_DATA` or `--data-package` names
+(`docs/DEVELOPING.md`, "The TeX engine"). The benchmark can also take a package's `data/` folder with `--data`
+(`unpackData.js` unpacks a `.vsix` outside the repository). Every speed tool fixes the dates: `assets.ts` gives the
+engine host `SOURCE_DATE_EPOCH=1700000000` and `FORCE_SOURCE_DATE=1` through its override of the engine's environment
 (`EngineAssetPaths.env`, which wins over every other variable the worker sets), so the same text gives the same PDF
 bytes in every run, with the probe on or off.
 
 - The probe (`src/engine-host/engine/speedProbe.ts`) is built into the worker and the engine host only by
-  `--speed-probe`, which cannot be combined with `--production`. Every other build bundles `speedProbeOff.ts` in its place, in every bundle and for any import
-  path that ends in `speedProbe`; the stand-in does nothing and reads no variable. `test/unit/speedProbe.test.ts`
-  fails if any built script in `dist/` holds the probe, and checks the stand-in's values; the VSIX scan refuses a
-  package whose scripts hold the text `LIVEMD2TEX_SPEED_`. By hand,
-  `node scripts/build.mjs && grep -c LIVEMD2TEX_SPEED dist/engine-worker.js` prints 0. Run `node scripts/build.mjs`
-  again before packaging or before the other tests.
+  `--speed-probe`, which cannot be combined with `--production`. Every other build bundles `speedProbeOff.ts` in its
+  place, in every bundle and for any import path that ends in `speedProbe`; the stand-in does nothing and reads no
+  variable. `test/unit/speedProbe.test.ts` fails if any built script in `dist/` holds the probe, and checks the
+  stand-in's values; the VSIX scan refuses a package whose scripts hold the text `LIVEMD2TEX_SPEED_`. By hand, `node
+  scripts/build.mjs && grep -c LIVEMD2TEX_SPEED dist/engine-worker.js` prints 0. Run `node scripts/build.mjs` again
+  before packaging or before the other tests.
 - In the measuring build the probe still does nothing unless the engine host's environment sets
   `LIVEMD2TEX_SPEED_PROBE=1` (the benchmark sets it). Its switches (`LIVEMD2TEX_SPEED_RESTORE`, `_SYNCTEX`,
   `_STACKLIMIT`, `_LZ4SLOTS`, `_FILES`, and a job's `.speed.json` file; the engine host's `_STANDBY` and `_EARLY`)
@@ -67,51 +68,52 @@ bytes in every run, with the probe on or off.
   worker switch) the row is one block.
 - A pair is set aside and run again (`--retries`, default 3) when the machine's CPU use passed `--max-busy` (40 %)
   during it or its free memory was below `--min-free-mb` (1000) before it; the last try is kept and marked noisy.
-  `compare.js` applies 40 % and 1000 MB to every pair itself, whatever the run was told. The result file records
-  each try, and the load at the start: the CPU use over two seconds, the free memory, and what a calling script
-  reports in `LIVEMD2TEX_SPEED_START_LOAD`, read at that moment (JSON: `wslLoad`, WSL's one-minute load average;
-  `windowsCpuPct`; `power`). `test/speed/measure.sh LABEL [options]` does it: it waits up to `WAIT_MINUTES` (40) for
-  WSL's load below 1 and Windows' CPU below 30 %, reads the three values, reporting a WSL load of 0 when WSL is not
-  running (reading it would start WSL's virtual machine and take memory the run needs), and runs `bench.js` with
-  them, its output also in `<out>/LABEL.log`. A field of the wrong type stops the benchmark. It does not start with less than `--min-start-free-mb` free (3,000).
-  On Windows its power watcher reads the battery status at the start, about every 30 s and at the end, and the
-  result file keeps every reading with its time. The watcher (`power.ts`) ends with the run, also when the run fails, and by its own check ends when the
-  `bench.js` process is gone, also when that is killed from outside. `bench.js` and `measure.sh` refuse to start on
-  battery (`measure.sh` before it waits for a quiet machine; `LIVEMD2TEX_SPEED_POWER_OVERRIDE` stands in for the
-  reading, for the dry run), and `bench.js` stops (exit 3) at the first reading that is not mains. On another system the file says that there is no watcher.
-- `compare.js --paired P.json --aim doc:mode,... --band CAL.json` judges a change aimed at a gain. An aimed row
-  passes with at least `--min-pairs` pairs (default 8; 16 to 20 for a gain under 10 %), an even number, B faster in a
-  clear majority (sign test, p at most 0.05, on the untied pairs: a tie counts as neither), and a median change below
-  minus the band, 3 d/√n, where d comes from the calibration's row (10 % for a row it lacks, which the report names).
-  With two hosts the band is the larger of that and 3 d_block/√blocks, where d_block is the median of the
-  calibration row's absolute block medians and blocks is the number of blocks in the run's row; the report shows
-  each block's median. Aim only rows whose expected gain is at least 3 times their band (about 5 % or more at 16
-  pairs on the laptop); rows with smaller expected gains go in as guard rows, or the run uses 24 to 32 pairs. Any
-  other row (a guard row) fails when its wall median is past the band and its sign test, B slower, is clear after
-  Holm's correction over the run's guard rows (0.10 for the family), or when its wall median is past 3 times the
-  band; CPU time is reported but is no witness, and `--no-cpu` does not change this. Every pair,
-  set-aside tries included, must give the same PDF, `.aux`, problems list and SyncTeX text (`--outputs-may-differ`
-  lifts this for an engine or data change, but a pair still fails if either side has no PDF, the page counts differ,
-  or B has more errors). Each sample also records `pdfTail`: whether its PDF ends as a whole file does (`%%EOF` last, `startxref`
-  in the 1,024 bytes before it). A pair fails if either side's `pdfTail` is false, and `bench.js` prints the count in its pair
-  table; a result file made before the field existed has none, which is no finding. `bench.js --keep-pdfs DIR` also writes every
-  compile's PDF to DIR (off by default). The files go to DIR with no cap, and each write falls between timed compiles, so a run with the flag is for looking at the bytes, not for timing claims; mind the disk. A pair is noisy above 40 % machine CPU or below 1,000 MB of free memory, whatever the run
-  was told. `compare.js` also fails a missing CPU time (unless `--no-cpu`), a row with more than half its pairs
-  noisy, a run that started busy, with less than 3,000 MB free, or reported no WSL load (`--no-wsl` on a machine
-  without WSL), a run whose power record has a reading that is not mains, fewer than a start and an end reading, a
-  gap of more than 90 s (a watcher that stopped), or no readings (`--no-power` on a system without the watcher; it
-  is refused for a run made on Windows, where the watcher always runs), a two-host row whose hosts started in one
-  order only, and a calibration that is not A/A, pairs the other way, ran under another runtime, engine, image or
-  host flags than the run's A side, restarted its two hosts at another interval, fails the same start and power
-  checks, is noisy in more than half its pairs, has a row with fewer than 10 pairs (with two hosts, fewer than 4
-  restart blocks outside fresh mode), or has a row that leans: its two-sided sign test on the untied pairs is clear
-  after Holm's correction for the number of rows the run uses (0.10 for the family). The report gives each guard
-  row's band ("unseen below": a slowdown under it passes as "same"), 3 times its band ("caught above", whatever the
-  signs) and its Holm limit beside its p (B slower), says over how many guard rows the correction ran, and names
-  every check that `--no-cpu`, `--outputs-may-differ`, `--no-wsl` or `--no-power` lifted. The worker's CPU time is reported but is no
-  second witness: on a loaded laptop it grows with the load as wall time does. PASS is necessary, not sufficient. A
-  change gets one rerun at most. In the whole-step queue it is a full rerun of every row, with a fresh A/A calibration
-  made in the same quiet window and judged by the same rules; it passes only if the rerun passes every row; both runs are
+  `compare.js` applies 40 % and 1000 MB to every pair itself, whatever the run was told. The result file records each
+  try, and the load at the start: the CPU use over two seconds, the free memory, and what a calling script reports in
+  `LIVEMD2TEX_SPEED_START_LOAD`, read at that moment (JSON: `wslLoad`, WSL's one-minute load average; `windowsCpuPct`;
+  `power`). `test/speed/measure.sh LABEL [options]` does it: it waits up to `WAIT_MINUTES` (40) for WSL's load below 1
+  and Windows' CPU below 30 %, reads the three values, reporting a WSL load of 0 when WSL is not running (reading it
+  would start WSL's virtual machine and take memory the run needs), and runs `bench.js` with them, its output also in
+  `<out>/LABEL.log`. A field of the wrong type stops the benchmark. It does not start with less than
+  `--min-start-free-mb` free (3,000). On Windows its power watcher reads the battery status at the start, about every
+  30 s and at the end, and the result file keeps every reading with its time. The watcher (`power.ts`) ends with the
+  run, also when the run fails, and by its own check ends when the `bench.js` process is gone, also when that is
+  killed from outside. `bench.js` and `measure.sh` refuse to start on battery (`measure.sh` before it waits for a
+  quiet machine; `LIVEMD2TEX_SPEED_POWER_OVERRIDE` stands in for the reading, for the dry run), and `bench.js` stops
+  (exit 3) at the first reading that is not mains. On another system the file says that there is no watcher.
+- `compare.js --paired P.json --aim doc:mode,... --band CAL.json` judges a change aimed at a gain. An aimed row passes
+  with at least `--min-pairs` pairs (default 8; 16 to 20 for a gain under 10 %), an even number, B faster in a clear
+  majority (sign test, p at most 0.05, on the untied pairs: a tie counts as neither), and a median change below minus
+  the band, 3 d/√n, where d comes from the calibration's row (10 % for a row it lacks, which the report names). With
+  two hosts the band is the larger of that and 3 d_block/√blocks, where d_block is the median of the calibration row's
+  absolute block medians and blocks is the number of blocks in the run's row; the report shows each block's median.
+  Aim only rows whose expected gain is at least 3 times their band (about 5 % or more at 16 pairs on the laptop); rows
+  with smaller expected gains go in as guard rows, or the run uses 24 to 32 pairs. Any other row (a guard row) fails
+  when its wall median is past the band and its sign test, B slower, is clear after Holm's correction over the run's
+  guard rows (0.10 for the family), or when its wall median is past 3 times the band. CPU time is reported but is no
+  witness (on a loaded laptop it grows with the load as wall time does), and `--no-cpu` does not change this. Every
+  pair, set-aside tries included, must give the same PDF, `.aux`, problems list and SyncTeX text
+  (`--outputs-may-differ` lifts this for an engine or data change, but a pair still fails if either side has no PDF,
+  the page counts differ, or B has more errors). Each sample also records `pdfTail`: whether its PDF ends as a whole
+  file does (`%%EOF` last, `startxref` in the 1,024 bytes before it). A pair fails if either side's `pdfTail` is
+  false, and `bench.js` prints the count in its pair table; a result file made before the field existed has none,
+  which is no finding. `bench.js --keep-pdfs DIR` also writes every compile's PDF to DIR (off by default), with no
+  cap, between timed compiles: a run with the flag is for looking at the bytes, not for timing claims; mind the disk.
+  `compare.js` also fails a missing CPU time (unless `--no-cpu`), a row with more than half its pairs noisy, a run
+  that started busy, with less than 3,000 MB free, or reported no WSL load (`--no-wsl` on a machine without WSL), a
+  run whose power record has a reading that is not mains, fewer than a start and an end reading, a gap of more than 90
+  s (a watcher that stopped), or no readings (`--no-power` on a system without the watcher; it is refused for a run
+  made on Windows, where the watcher always runs), a two-host row whose hosts started in one order only, and a
+  calibration that is not A/A, pairs the other way, ran under another runtime, engine, image or host flags than the
+  run's A side, restarted its two hosts at another interval, fails the same start and power checks, is noisy in more
+  than half its pairs, has a row with fewer than 10 pairs (with two hosts, fewer than 4 restart blocks outside fresh
+  mode), or has a row that leans: its two-sided sign test on the untied pairs is clear after Holm's correction for the
+  number of rows the run uses (0.10 for the family). The report gives each guard row's band ("unseen below": a
+  slowdown under it passes as "same"), 3 times its band ("caught above", whatever the signs) and its Holm limit beside
+  its p (B slower), says over how many guard rows the correction ran, and names every check that `--no-cpu`,
+  `--outputs-may-differ`, `--no-wsl` or `--no-power` lifted. PASS is necessary, not sufficient. A change gets one
+  rerun at most. In the whole-step queue it is a full rerun of every row, with a fresh A/A calibration made in the
+  same quiet window and judged by the same rules; it passes only if the rerun passes every row; both runs are
   reported. In a ledger (the batches below) it is a rerun of the rows that failed, with fresh blocks and a fresh
   calibration, and a FAIL stands only if a row fails again.
 - `compare.js --paired P.json --guards --band CAL.json` judges a run in which no row can gain: the cost run of a
@@ -128,7 +130,7 @@ bytes in every run, with the probe on or off.
   (`hiddenWaitMs`), which the benchmark's pair table gives for A and B. Also `alternate` (`--alternate N`): a quick
   pass right after an untimed quick pass of another document (article, or bib for the article).
 - The early runs of the next quick pass (`livemd2tex.nextPassEarly`) are paired in two hosts: the calling
-  environment sets `LIVEMD2TEX_SPEED_EARLY=off` (host A starts none: the setting off, as before 0.2.0), and host B gets `--ab-env
+  environment sets `LIVEMD2TEX_SPEED_EARLY=off` (host A starts none, as with the setting off), and host B gets `--ab-env
   LIVEMD2TEX_SPEED_EARLY=on`. `--prepare-next` makes the benchmark's quick passes ask for early runs, as the
   extension does with the setting on (it is refused with `--ab`: an early run reads the expected job's
   `.speed.json`, which the host's match does not cover). Then before each timed compile it waits until neither host
@@ -198,11 +200,12 @@ bytes in every run, with the probe on or off.
   `compare.js` refuses a calibration whose build differs from the run's, or that records one when the run does
   not; two older files that record none pass.
 - The frozen clock: `--epoch fixed|auto|SECONDS` sets TeX's clock in both hosts (`SOURCE_DATE_EPOCH` with
-  `FORCE_SOURCE_DATE=1`). `fixed` (the default) keeps the 2023 dates. `auto` is 12:00 UTC on the run's local date, made
-  fresh for the run, so its UTC day is the local date whatever the time zone (an epoch set to a start after 18:00
-  at UTC-6 would name tomorrow, and the preamble format's day check would refuse every check). A calibration and its
-  test use one epoch: give the test the calibration's (`machine.epoch`); `compare.js` refuses a calibration of
-  another epoch. No pair may cross local midnight (a ledger's batches are cut to fit, for the early start as well as the preamble format). The bench prints a warning when the epoch's UTC day is not today.
+  `FORCE_SOURCE_DATE=1`). `fixed` (the default) keeps the 2023 dates. `auto` is 12:00 UTC on the run's local date,
+  made fresh for the run, so its UTC day is the local date whatever the time zone (west of UTC, an epoch set to a
+  start late in the evening would name tomorrow, and the preamble format's day check would refuse every check). A
+  calibration and its test use one epoch: give the test the calibration's (`machine.epoch`); `compare.js` refuses a
+  calibration of another epoch. No pair may cross local midnight ("Midnight", below). The bench refuses to run (exit
+  4) when the epoch's UTC day is not the run's local date (below).
 - A floor on d: a calibration row's d (wall, CPU and d_block) is at least 0.5 % (`D_FLOOR_PCT`), so no band is 0 when
   most of its pairs are exactly tied. Without it, the check at 3 times the band would fail any slower median whatever
   the signs.
@@ -223,11 +226,21 @@ bytes in every run, with the probe on or off.
   wait is recorded in the sample (`standbyWaitMs`). Without it, an untimed pass right before a timed one lets the
   host that has a ready standby (the early order's B) save a worker start the other host pays. The follow row never
   waits (it measures that wait), and nor does the fresh row (it starts its host on purpose).
+  - In the early-run rows: the alternate row joins the cold, quick and save rows in the wait for a ready
+    standby on both hosts (A included), made after the wait for the early run to be idle. The alternate, cold and save
+    rows put an untimed pass right before the timed one. The engine host ignores the `prepared` message as an answer,
+    for the standby worker and for an early run (otherwise an early run would end at once). A job run in an early run
+    records `standbyEarly` false, since the early run starts no standby, and the order the host used.
+  - In the preamble format's rows: the guard check's two untimed passes come right before the timed cold
+    or save compile; the wait for a ready standby is for the standby, not for the check, because the guard row times a
+    compile that cancels a running check. Every listener for a worker's result (the job's worker, a thrown-away pass's
+    worker, an early run, a check's three workers) skips the `prepared` message.
 - The witness: every result's `probe` and every sample records `standbyEarly` (whether this compile started the next
   standby early), `standbyOrder` (`start` or `settle`, the host's order) and `standbyAtArrival`. `witnessProblems()`
   in `standby.ts` is the check a queue runs before it judges a run. A missing field, or an early start on side A, is a
   bench fault: the run is void. An early start on side B in a row that does not allow it (`earlyOnB` names the rows
-  that do: the follow and flag rows) fails that half, counted per row, and the one rerun that the pass rule allows applies.
+  that do: the follow and flag rows) fails that half, counted per row, and the one rerun that the pass rule allows
+  applies.
 - Live sessions: `session.js` runs the scripted typing session of the live-preview exit criterion
   (`test/support/liveSessionModel.ts`, shared with `test/engine/liveSession.test.ts`) on a new engine host in the
   measuring build, with the measuring lock, the build record and the power watcher (it refuses battery, as
@@ -252,39 +265,39 @@ bytes in every run, with the probe on or off.
   `RESULT.timers.txt` beside each finished run's result file.
 - `readings.js` (`measures m0=FILE m1a=FILE ...` and `flag --paired FILE --band CAL.json`) belongs to one past redesign
   plan; its header says what it prints.
-- `compare.js` exit codes: 0 PASS; 1 a judged FAIL of the change; 2 wrong arguments; 3 run again (a busy start, a power
-  reading, too many noisy pairs, drift, also in the calibration); 4 a tool fault or a refused calibration (another
-  build, epoch, image or engine, a calibration that leans or is short, missing data); 5 open, from `compare.js --ledger`
-  only: no failure, but not every planned block is in, so no verdict and never a PASS. A 4 outranks a 3, which outranks a
+- `compare.js` exit codes: 0 PASS; 1 a judged FAIL of the change; 2 wrong arguments; 3 run again (a busy start, a
+  power reading, too many noisy pairs, drift, also in the calibration); 4 a tool fault or a refused calibration
+  (another build, epoch, image or engine, a calibration that leans or is short, missing data); 5 open, from
+  `compare.js --ledger` only: no failure, but not every planned block is in, so no verdict and never a PASS. A 4
+  outranks a 3, which outranks a
   1. The floor of 0.5 % is on the wall d only; the CPU d and the block spreads are as measured. `--position-check` adds
   the calibration's position check (the first compile of a pair against the second) to a plain `--paired` judgment.
 - `bench.js` refuses to run (exit 4) when `--epoch`'s UTC day is not the run's local date, because the preamble format's
   check would be refused on every job.
-- The queue: `queue.js PLAN.json` runs a window's list of runs as one script behind the hold, with the rules learned in
-  the first window. Each step has a time limit of twice its estimate; on a timeout the queue ends the step and its
+- The queue: `queue.js PLAN.json` runs a window's list of runs as one script behind the hold, with the rules learned
+  in the first window. Each step has a time limit of twice its estimate; on a timeout the queue ends the step and its
   children (the power watcher and an outside helper too) and records it. A measure or an optional run that times out
   is recorded and the queue goes on; a judged run that times out, or that `compare.js` fails (exit 1), gets one rerun
   with a fresh calibration, by itself, and a second timeout stops the queue. An exit 3 measures again with a fresh
-  calibration, at most twice, without using the rerun; an exit 4 (or 2) stops the queue as a tool fault. The witness is
-  read before judging: a missing `standbyEarly`, or an early start on side A, voids the run; an early start on side B
-  where the row does not allow it fails the half. A calibration that the bench refused at its start (no result file)
-  goes back to the hold and starts once more, then the window stops; so does a judged test that the bench refused at its
-  start (once, with a fresh calibration, and without using its rerun). A calibration that the hold waited more than two
-  minutes behind is run again before its test. A step is not started when the plan's epoch is not today's date (make
-  the plan again in the sitting that runs it) or when its worktree stages another data image than the plan names
-  (`expectData`, the start of the index file's hash). A step whose limit ends after local midnight, now or once the hold
-  has waited, is not started and the queue stops there. The hold (memory of at least 3,200 MiB, mains power, no stray `tail -f`,
-  `mocha`, keep-awake, battery watcher or helper, given as case-insensitive patterns, and no other holder of the lock folder
-  or of the benchmark's own lock) comes before every step; the queue's own process, its parents and its children are not
-  strays. When another session takes the benchmark's lock between the hold and the bench's start, the step waits for the
-  hold again and starts again (3 tries; the waits do not count against its time limit). The
-  end steps (plain builds, suites and scans) also run after a stop, so that the measuring builds do not stay; the stop keeps its reason. One heartbeat line per step
-  gives its start, its end and its outcome in the log file next to the results. `queuePlan.js` writes the plan of the early-start and
-  preamble-format runs (`--sitting 1` for the measures and the early start's runs, `--sitting 2` for the preamble
-  format's runs, the sessions and the end); it needs `--data-n` and `--data-p` and refuses when the built bench of
-  either does not read `--epoch`. For a dry run,
-  `LIVEMD2TEX_SPEED_POWER_OVERRIDE=battery` stands in for the battery reading and `LIVEMD2TEX_QUEUE_NOW` (an ISO time)
-  sets the queue's clock, to see the stops without waiting for them.
+  calibration, at most twice, without using the rerun; an exit 4 (or 2) stops the queue as a tool fault. The witness
+  ("The witness", above) is read before judging. A calibration that the bench refused at its start (no result file)
+  goes back to the hold and starts once more, then the window stops; so does a judged test that the bench refused at
+  its start (once, with a fresh calibration, and without using its rerun). A calibration that the hold waited more
+  than two minutes behind is run again before its test. A step is not started when the plan's epoch is not today's
+  date (make the plan again in the sitting that runs it) or when its worktree stages another data image than the plan
+  names (`expectData`, the start of the index file's hash). A step whose limit ends after local midnight, now or once
+  the hold has waited, is not started and the queue stops there. The hold (memory of at least 3,200 MiB, mains power,
+  no stray `tail -f`, `mocha`, keep-awake, battery watcher or helper, given as case-insensitive patterns, and no other
+  holder of the lock folder or of the benchmark's own lock) comes before every step; the queue's own process, its
+  parents and its children are not strays. When another session takes the benchmark's lock between the hold and the
+  bench's start, the step waits for the hold again and starts again (3 tries; the waits do not count against its time
+  limit). The end steps (plain builds, suites and scans) also run after a stop, so that the measuring builds do not
+  stay; the stop keeps its reason. One heartbeat line per step gives its start, its end and its outcome in the log
+  file next to the results. `queuePlan.js` writes the plan of the early-start and preamble-format runs (`--sitting 1`
+  for the measures and the early start's runs, `--sitting 2` for the preamble format's runs, the sessions and the
+  end); it needs `--data-n` and `--data-p` and refuses when the built bench of either does not read `--epoch`. For a
+  dry run, `LIVEMD2TEX_SPEED_POWER_OVERRIDE=battery` stands in for the battery reading and `LIVEMD2TEX_QUEUE_NOW` (an
+  ISO time) sets the queue's clock, to see the stops without waiting for them.
 - The cancelled preamble check (docs/DESIGN.md, "The preamble format"). The measuring build adds probe fields to the
   result of the compile that cancelled a check: `checkCancelled`,
   `checkCancelledMs` (cancel to result), `checkStoppedAtResult` (1: the worker had stopped, finished its step or been
@@ -316,19 +329,10 @@ bytes in every run, with the probe on or off.
 - The wait for a worker on a pass woken in an early run (`hiddenWait.ts`): the TeX step of such a pass also counts the
   early run's preamble (`earlyReachMs`). The sample takes the reach out of the step total, and the live-session test
   takes it out of a quick pass's TeX time, so the sessions with early runs on and off can be compared.
-- A ready standby in the early-run rows: the alternate row joins the cold, quick and save rows in the wait for a ready
-  standby on both hosts (A included), made after the wait for the early run to be idle. The alternate, cold and save rows
-  put an untimed pass right before the timed one. The engine host ignores the `prepared` message as an answer, for the
-  standby worker and for an early run (otherwise an early run would end at once). A job run in an early run records
-  `standbyEarly` false, since the early run starts no standby, and the order the host used.
 - The check's CPU includes the dump: the dump's result carries no `probe` record, so `checkCpuMs()` takes its step's
   `callMainCpuMs` when the result has no job CPU. `compare.js` reports the pay-back as a range: after at least X
   passes (the check's worker CPU, with the dump) and at most Y (the engine host's CPU while it ran, which also holds the
   standby worker's start on this order, so Y is loose); with no worker CPU time only Y.
-- A ready standby in the preamble format's rows: the guard check's two untimed passes come right before the timed cold
-  or save compile; the wait for a ready standby is for the standby, not for the check, because the guard row times a
-  compile that cancels a running check. Every listener for a worker's result (the job's worker, a thrown-away pass's
-  worker, an early run, a check's three workers) skips the `prepared` message.
 
 ## Measuring speed in batches
 
@@ -344,82 +348,87 @@ digest of what each worktree loads), `events.jsonl` (what the queue did), and on
 that a crash could leave wrong: `reconcile` (`shards.ts`) reads the journals and works out which blocks are in. A torn
 last line is dropped; a block counts only if a power reading follows its end within 90 s; a block that a later shard
 also wrote is a duplicate, never counted or merged.
-- Commands (`node out/test/speed/queue.js ...`): `plan --base DIR --n DIR --p DIR --out LEDGER` (the plan is made once;
-  `--pairs` is 16 by default and may be 24, a whole number of blocks of at least 16; `--aimed-pairs` 8; `--cal-fresh`
-  the calibration blocks measured first in each batch, the others in the same batch with them and the test; `--pause`, below;
-  `--rerun rows|whole`); `run LEDGER [--batch-min 20] [--for MIN | --until HH:MM]`; `status LEDGER [--json]
-  [--verify]`; `stop LEDGER` (writes `LEDGER/STOP`); `verify LEDGER`; `close LEDGER`; `pause-check LEDGER --against
-  CAL.json...`. The old `queue.js PLAN.json` still runs old plans.
+- Commands (`node out/test/speed/queue.js ...`): `plan --base DIR --n DIR --p DIR --out LEDGER` (the plan is made
+  once; `--pairs` is 16 by default and may be 24, a whole number of blocks of at least 16; `--aimed-pairs` 8;
+  `--cal-fresh` the calibration blocks measured first in each batch, the others in the same batch with them and the
+  test; `--pause`, below; `--rerun rows|whole`); `run LEDGER [--batch-min 20] [--for MIN | --until HH:MM]`; `status
+  LEDGER [--json] [--verify]`; `stop LEDGER` (writes `LEDGER/STOP`); `verify LEDGER`; `close LEDGER`; `pause-check
+  LEDGER --against CAL.json...`. The old `queue.js PLAN.json` still runs old plans.
 - Stop and resume: a `STOP` file or Ctrl-C makes `run` end the shard's whole process tree within about 2 s (its poll),
   remove the lock folder and the keep-awake, write the stop event and exit, losing the block in progress (0.3 min for
   article, about 1.5 for beamer); a wait for the hold or for midnight ends within a second. The bench itself ends at
   the end of its block with exit 6 when its stop file exists or its parent (`LIVEMD2TEX_SPEED_PARENT_PID`) has gone.
-  The shard's output goes to its own log file (`logs/ID.log`), not through a pipe to the queue, and the bench ignores a
-  write error on its output: a queue killed alone (not its tree) leaves the bench to finish its block and end with
-  exit 6, where a pipe made its next write fail and lost the block.
-  `run` again, on any later day, reads the journals and starts each row from the carried state the journal holds for
-  its last whole block: the `.aux` files, and the partner document's state in the alternate and first-compile rows. A
-  resumed block then starts as an uninterrupted one does (the host restart and the re-warm compile come first), and a
-  calibration is sharded the same way as its test. Rows that carry no state (`fresh`, `follow`) do not take `--blocks`.
-  No end step runs on a stop: `close` runs the plain builds, the unit tests and the marker scans once, when the window
-  is over. A bench left running by a killed queue is ended at its next block by its parent check; the next `run` waits
-  30 s for it, then ends its process tree. When the queue ends a shard itself (a stop, a time limit), or a `run` starts
-  and finds a measuring lock (`../speed_runs/.measuring.lock`) whose process is dead, the queue removes that lock (a lock file that cannot be read is left alone for 30 s: its owner is writing it).
-  A timing lock (`locks/timing`) left by a queue killed from outside is removed by the next `run` when the process in its
-  owner file (`queue.json`) is no longer alive, instead of waited on for 10 minutes. The plan stores the lock and measuring-lock
-  paths as absolute paths (beside the worktrees), so the queue can start in any folder.
+  The shard's output goes to its own log file (`logs/ID.log`), not through a pipe to the queue, and the bench ignores
+  a write error on its output: a queue killed alone (not its tree) leaves the bench to finish its block and end with
+  exit 6, where a pipe made its next write fail and lost the block. `run` again, on any later day, reads the journals
+  and starts each row from the carried state the journal holds for its last whole block: the `.aux` files, and the
+  partner document's state in the alternate and first-compile rows. A resumed block then starts as an uninterrupted
+  one does (the host restart and the re-warm compile come first), and a calibration is sharded the same way as its
+  test. Rows that carry no state (`fresh`, `follow`) do not take `--blocks`. No end step runs on a stop: `close` runs
+  the plain builds, the unit tests and the marker scans once, when the window is over. A bench left running by a
+  killed queue is ended at its next block by its parent check; the next `run` waits 30 s for it, then ends its process
+  tree. When the queue ends a shard itself (a stop, a time limit), or a `run` starts and finds a measuring lock
+  (`../speed_runs/.measuring.lock`) whose process is dead, the queue removes that lock (a lock file that cannot be
+  read is left alone for 30 s: its owner is writing it). A timing lock (`locks/timing`) left by a queue killed from
+  outside is removed by the next `run` when the process in its owner file (`queue.json`) is no longer alive, instead
+  of waited on for 10 minutes. The plan stores the lock and measuring-lock paths as absolute paths (beside the
+  worktrees), so the queue can start in any folder.
 - Build identity: the digest of everything a run loads (every file in `dist/` but the maps, the compiled tools and
   sources in `out/`, `measure.sh`) is in the plan and is checked before every batch and after every shard; this digest
-  binds, and the merge compares the host bundles' hashes, not the git commit or the dirty flag (those are records only); a shard
-  during which it changed is void and the queue stops. Do not edit, rebuild or run the unit tests in a worktree while a
-  ledger is open (the strays rule stops the queue before a test run). `status` shows the queue's last check; `--verify`
-  reads the worktrees now, which takes seconds of disk and CPU, so not while a run is timing.
-- Order: article first, then bib and long, md and xefonts, beamer last (it is 40 to 50 % of a run and has never decided
-  anything for the early runs or the format, but it is the row for a cost that grows with the document). Within a group,
-  the calibration of its documents, then their test, in one batch (the packer takes a calibration and its test as one
-  unit: a batch that cannot hold both ends before them, and the next one starts with them; the extra calibration cells of a plan with `--cal-fresh` below 4 go in the same bundle as their test); beamer is cut into two halves of two blocks that
-  interleave (calibration 0-1, test 0-1, calibration 2-3, test 2-3). Beamer stays at full size (16 pairs): no
-  beamer-lite until it has its own rule and figures. xefonts is not a row of the preamble judgments (a format never
-  applies to XeLaTeX). The quick rows of n-quick and p-quick, the aimed ones, have 8 pairs in the test (their gains are
-  13 % or more against bands under 3.2 %; a gain under 10 % needs 16 to 20) and 16 in the calibration.
-- Judging (`compare.js --ledger LEDGER --judgment NAME`, the same rules as ever): a row is judged only when every planned
-  block of it is in and its calibration has four usable blocks, also in the judgment after each batch, so no row is
-  judged at a size the plan did not set; Holm runs over the planned family, the rows not judged yet at p = 1, so a FAIL
-  on the rows measured is also a FAIL of the complete run (Holm only rejects more when a p-value falls); a judgment with
-  no failure and not every row in exits 5 ("open"), never 0. The queue stops measuring a judgment once a FAIL stands and
-  says "settled FAIL on rows measured k of m"; a PASS is printed only for a complete judgment.
-- The calibration pool: the A/A blocks of a judgment (and of its reruns) from the last 24 hours (`--pool-hours`) pool with
-  this batch's, row by row, when they have the same build, runtime and flags, ran under the same Windows power plan and
-  CPU top clock (both are in each shard's header), and pass a drift check against the batch's own blocks: the fresh
-  blocks do not lean, their block medians lie within the older range widened by half of it (at least a point), d is
-  within 2.5 times, and A's median time within 20 %. Otherwise the row uses its fresh blocks only. A block is fresh for a
-  row only when it ran in the same batch as the row's counted test blocks, so that it saw the machine in the state the
-  test did (a calibration that shares a batch with any one of the row's counted test shards is fresh, even if other test
-  shards of the row ran in other batches); a later measurement of the row's calibration in another batch (a replacement after a void, say) is old
-  like the others, whatever it is called. A rerun's fresh blocks and fresh calibration are its own: the original
-  judgment's calibration is older blocks for it, in whatever batch it ran. The blocks are counted as the journals hold
-  them (a row's block lines, per shard), so a one-host row (the preamble format's) has its four blocks, though its one-host pairs make a
-  single block median. A row whose test is in and that has fewer than four calibration blocks to use (fresh, plus the
-  older ones that pass the drift check) is measured again as a bundle: the queue voids the row's old test blocks (the
-  event says why), plans four new calibration blocks of the row, numbered after the last block it has in any cell
-  (4 to 7, say; the plan's own extra calibration cells of `--cal-fresh` below 4 count as blocks it has), and measures
-  them in one batch with the row's new test blocks, the calibration first. A bundle is one row (a document and a mode),
-  so a document's modes are never in one bundle, and a bundle is never cut: one that does not fit what is left of the
-  batch (before midnight, or before the end of a `--for` or `--until` run) waits for the next batch, or the run ends
-  on its time limit; only a bundle longer than a whole batch is cut. The plan's own cells (and a rule re-measure of them,
-  below) may be cut at the blocks that fit, but never so that a calibration runs with no test block of its row in the
-  batch (it would be fresh for no test): then they wait in the same way. A bundle counts
-  as one of the row's 2 replacements; a row that needs a third ends the run in a fault that names it. A row is left
-  alone while a block that the plan or an earlier bundle has for it is still missing. The calibration also
-  has a standing position check (`compare.js --position-check`; always on in a ledger): the first compile of a pair
-  against the second, a two-sided sign test per row with Holm's correction over rows at 0.10, which a spill-over of work
-  into the next compile would show; a calibration row that leans or has a position effect, and a test row with more than half its pairs noisy, are
-  voided on both sides (calibration and test of that row) and measured again together in one batch, so the new
-  calibration is fresh for the new test. This counts as one of the row's 2 replacements, the same cap as a bundle above
-  (a rule on the blocks' own data, never on the verdict).
-- Void blocks and replacement: a shard that started busy, left mains, ran under another day's epoch (a preamble-format run), whose block has
-  no closing power reading, or whose block has more than half its pairs noisy, has those blocks void. A replacement is a
-  new shard (a new generation, `g1`) for the same block numbers, and `reconcile` counts only one line for each block.
+  binds, and the merge compares the host bundles' hashes, not the git commit or the dirty flag (those are records
+  only); a shard during which it changed is void and the queue stops. Do not edit, rebuild or run the unit tests in a
+  worktree while a ledger is open (the strays rule stops the queue before a test run). `status` shows the queue's last
+  check; `--verify` reads the worktrees now, which takes seconds of disk and CPU, so not while a run is timing.
+- Order: article first, then bib and long, md and xefonts, beamer last (it is 40 to 50 % of a run and has never
+  decided anything for the early runs or the format, but it is the row for a cost that grows with the document).
+  Within a group, the calibration of its documents, then their test, in one batch (the packer takes a calibration and
+  its test as one unit: a batch that cannot hold both ends before them, and the next one starts with them; the extra
+  calibration cells of a plan with `--cal-fresh` below 4 go in the same bundle as their test); beamer is cut into two
+  halves of two blocks that interleave (calibration 0-1, test 0-1, calibration 2-3, test 2-3). Beamer stays at full
+  size (16 pairs): no beamer-lite until it has its own rule and figures. xefonts is not a row of the preamble
+  judgments (a format never applies to XeLaTeX). The quick rows of n-quick and p-quick, the aimed ones, have 8 pairs
+  in the test (their gains are 13 % or more against bands under 3.2 %; a gain under 10 % needs 16 to 20) and 16 in the
+  calibration.
+- Judging (`compare.js --ledger LEDGER --judgment NAME`, the same rules as ever): a row is judged only when every
+  planned block of it is in and its calibration has four usable blocks, also in the judgment after each batch, so no
+  row is judged at a size the plan did not set; Holm runs over the planned family, the rows not judged yet at p = 1,
+  so a FAIL on the rows measured is also a FAIL of the complete run (Holm only rejects more when a p-value falls); a
+  judgment with no failure and not every row in exits 5 ("open"), never 0. The queue stops measuring a judgment once a
+  FAIL stands and says "settled FAIL on rows measured k of m"; a PASS is printed only for a complete judgment.
+- The calibration pool: the A/A blocks of a judgment (and of its reruns) from the last 24 hours (`--pool-hours`) pool
+  with this batch's, row by row, when they have the same build, runtime and flags, ran under the same Windows power
+  plan and CPU top clock (both are in each shard's header), and pass a drift check against the batch's own blocks: the
+  fresh blocks do not lean, their block medians lie within the older range widened by half of it (at least a point), d
+  is within 2.5 times, and A's median time within 20 %. Otherwise the row uses its fresh blocks only. A block is fresh
+  for a row only when it ran in the same batch as the row's counted test blocks, so that it saw the machine in the
+  state the test did (a calibration that shares a batch with any one of the row's counted test shards is fresh, even
+  if other test shards of the row ran in other batches); a later measurement of the row's calibration in another batch
+  (a replacement after a void, say) is old like the others, whatever it is called. A rerun's fresh blocks and fresh
+  calibration are its own: the original judgment's calibration is older blocks for it, in whatever batch it ran. The
+  blocks are counted as the journals hold them (a row's block lines, per shard), so a one-host row (the preamble
+  format's) has its four blocks, though its one-host pairs make a single block median. A row whose test is in and that
+  has fewer than four calibration blocks to use (fresh, plus the older ones that pass the drift check) is measured
+  again as a bundle: the queue voids the row's old test blocks (the event says why), plans four new calibration blocks
+  of the row, numbered after the last block it has in any cell (4 to 7, say; the plan's own extra calibration cells of
+  `--cal-fresh` below 4 count as blocks it has), and measures them in one batch with the row's new test blocks, the
+  calibration first. A bundle is one row (a document and a mode), so a document's modes are never in one bundle, and a
+  bundle is never cut: one that does not fit what is left of the batch (before midnight, or before the end of a
+  `--for` or `--until` run) waits for the next batch, or the run ends on its time limit; only a bundle longer than a
+  whole batch is cut. The plan's own cells (and a rule re-measure of them, below) may be cut at the blocks that fit,
+  but never so that a calibration runs with no test block of its row in the batch (it would be fresh for no test):
+  then they wait in the same way. A bundle counts as one of the row's 2 replacements; a row that needs a third ends
+  the run in a fault that names it. A row is left alone while a block that the plan or an earlier bundle has for it is
+  still missing. The calibration also has a standing position check (`compare.js --position-check`; always on in a
+  ledger): the first compile of a pair against the second, a two-sided sign test per row with Holm's correction over
+  rows at 0.10, which a spill-over of work into the next compile would show; a calibration row that leans or has a
+  position effect, and a test row with more than half its pairs noisy, are voided on both sides (calibration and test
+  of that row) and measured again together in one batch, so the new calibration is fresh for the new test. This counts
+  as one of the row's 2 replacements, the same cap as a bundle above (a rule on the blocks' own data, never on the
+  verdict).
+- Void blocks and replacement: a shard that started busy, left mains, ran under another day's epoch (a preamble-format
+  run), whose block has no closing power reading, or whose block has more than half its pairs noisy, has those blocks
+  void. A replacement is a new shard (a new generation, `g1`) for the same block numbers, and `reconcile` counts only
+  one line for each block.
 - Midnight: no batch crosses local midnight, for the early start as well as for the preamble format: early runs end at
   midnight (`nextPass.ts`), so a pair across it would give B an early run it cannot use, and the preamble format's
   epoch is for one day. A batch is cut to fit the time
@@ -434,11 +443,11 @@ also wrote is a duplicate, never counted or merged.
   The ledger reruns only the failed rows. It can miss a slowdown of about 1 % spread over every row, at or below most
   rows' bands (0.5 to 5 %).
 - One host (preamble format) after a resume: such a row runs in one engine host, and a run of the whole row keeps that
-  host through all its blocks. A shard that resumes a row starts a new host at its first block, so a row measured in shards mixes
-  host lifetimes, which a whole run does not, and `compare.js` (one block, one unit) does not model the difference. The
-  calibration is split into shards the same way, which limits the harm. Watch the first lean of such a row; if it shows, restart its
-  host at every block in whole and sharded runs alike. Rows with two hosts start both hosts again at every block anyway, so a
-  resume changes nothing for them.
+  host through all its blocks. A shard that resumes a row starts a new host at its first block, so a row measured in
+  shards mixes host lifetimes, which a whole run does not, and `compare.js` (one block, one unit) does not model the
+  difference. The calibration is split into shards the same way, which limits the harm. Watch the first lean of such a
+  row; if it shows, restart its host at every block in whole and sharded runs alike. Rows with two hosts start both
+  hosts again at every block anyway, so a resume changes nothing for them.
 - Exit codes: `bench.js` 0 done, 1 error, 3 stopped for power, 4 tool fault (the epoch), 6 stopped at a block.
   `compare.js` adds 5 (open). Both queues read them: a 6 is a stop and is not rerun; a 5 is no verdict and stops the
   whole-step queue.

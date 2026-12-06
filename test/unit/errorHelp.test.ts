@@ -2,6 +2,7 @@
 // parser gives them, including the variants the engine fixtures do not make (an image or an \input file not found,
 // a subscript, a character the log prints as itself). The engine test (test/engine/errorHelp.test.ts) makes each
 // of the 20 errors happen.
+// On a Markdown line the help uses the Markdown wording.
 
 import * as assert from 'node:assert/strict';
 import { FONT_HELP_IDS, helpFor, HELP_IDS, problemMessage, withErrorHelp } from '../../src/extension/diagnostics/errorHelp';

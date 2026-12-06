@@ -1,6 +1,7 @@
 // The example preset (examples/presets/two-column-paper; docs/DESIGN.md#presets) on public CC0 stand-in
 // documents that exercise every rule, with expectations written by hand. Its settings are neutral: plain figure
 // sizes, no table resizing; the tests also set the options that change them (figures.graphics, tables.wrap).
+// Every mode of the preset is covered.
 
 import * as assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

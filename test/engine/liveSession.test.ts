@@ -31,6 +31,9 @@
 // is this. Either way each session reports the engine host's checks: started, cancelled, refused and stored, checks
 // per minute, the host's CPU while they ran (in all and per minute), and the quick passes that ran on a format or
 // were thrown away.
+//
+// Only the latency limit is a pass criterion: the single pass plus 1 s, a fixed figure for T1 and one for P1
+// (S1_T1_SINGLE_PASS_MS and P1_SINGLE_PASS_MS below).
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

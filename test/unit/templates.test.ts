@@ -2,6 +2,7 @@
 // document exists and ships in the VSIX, the new folder gets a free name, a Markdown document opts in to
 // typesetting, and the preset paper's folder config names the preset. test/engine/newDocuments.test.ts typesets
 // each starting document as the command writes it.
+// That every starting document ships is read from vsce's own file list.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

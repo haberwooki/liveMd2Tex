@@ -2,8 +2,9 @@
 
 This file lists every part of other people's work that ships inside the liveMd2Tex extension package
 (`haberwooki.livemd2tex`), with its licence. The package holds the extension, PDF.js and the TeX engine
-(`dist/engine/`). The preview package also holds the core data (`dist/data/`). The data packages hold TeX's files and no code; their own `LICENSE.txt` and `LICENSES/` give
-those files' terms (see "The data packages" below). The package's shape is in docs/DESIGN.md#store-and-packaging.
+(`dist/engine/`). The preview package also holds the core data (`dist/data/`). The data packages hold TeX's files and
+no code; their own `LICENSE.txt` and `LICENSES/` give those files' terms (see "The data packages" below). The
+package's shape is in docs/DESIGN.md#store-and-packaging.
 
 ## This version and its source
 
@@ -45,10 +46,10 @@ The build fills `dist/licenses/` with:
   own source at the version the engine builds ("Inside the engine" below).
 
 `LICENSES/` also holds the AGPL-3.0 text and MakeIndex's notice (from TeX Live's sources), which only the data
-packages ship, for some of their TeX packages; nothing in the extension is under them. The test copy and the
-preview package add `dist/data/LICENSES/`: core-data's licence texts and its `INDEX`, which names each package's
-files ("In the test copy"). The command "liveMd2Tex: Show licences" (`livemd2tex.showLicences`) opens this file and the files
-in `dist/licenses/` and, where the package has it, `dist/data/LICENSES/`, each in a read-only text document. It reads
+packages ship, for some of their TeX packages; nothing in the extension is under them. The test copy and the preview
+package add `dist/data/LICENSES/`: core-data's licence texts and its `INDEX`, which names each package's files ("In
+the test copy"). The command "liveMd2Tex: Show licences" (`livemd2tex.showLicences`) opens this file and the files in
+`dist/licenses/` and, where the package has it, `dist/data/LICENSES/`, each in a read-only text document. It reads
 them from the installed package, with no network.
 
 ## PDF.js
@@ -75,8 +76,9 @@ and its commit's tree, attached as `viewer-sources-<tag>.tar` by `.github/workfl
 
 ## Bundled npm packages
 
-Bundled by esbuild into `dist/extension.js` (and, for the converter, `dist/web/extension.js`) since the Markdown features were added. Each
-row's licence is the `license` field of the package's `package.json` and its `LICENSE` file (read 2026-10-15).
+Bundled by esbuild into `dist/extension.js` (and, for the converter, `dist/web/extension.js`) since the Markdown
+features were added. Each row's licence is the `license` field of the package's `package.json` and its `LICENSE` file
+(read 2026-10-15).
 
 | Part | Version | Licence | Used for | Source |
 |---|---|---|---|---|
@@ -94,8 +96,8 @@ row's licence is the `license` field of the package's `package.json` and its `LI
 | async-lock 1.4.1, pify 4.0.1, diff3 0.0.3, ignore 5.3.2, safe-buffer 5.2.1, to-buffer 1.2.2, inherits 2.0.4 (ISC) | | MIT, ISC | isomorphic-git's helpers | npm |
 | get-intrinsic, call-bind, call-bound, call-bind-apply-helpers, define-data-property, set-function-length, has-property-descriptors, es-define-property, es-errors, es-object-atoms, gopd, hasown, has-symbols, has-tostringtag, get-proto, dunder-proto, math-intrinsics, for-each, is-callable, is-typed-array, which-typed-array, typed-array-buffer, available-typed-arrays, possible-typed-array-names, isarray | (lockfile) | MIT | small helpers pulled in by sha.js and to-buffer (function-bind is replaced by a one-line file of ours, `scripts/shims/function-bind.cjs`, because its fallback builds code from text) | npm |
 
-The licence of each row is the one stated in the file named beside it (read 2026-10-15); the bundle builder's licence scan
-rechecks every row before a release.
+The licence of each row is the one stated in the file named beside it (read 2026-10-15); the build's licence scan
+(`scripts/build.mjs`) rechecks every row before a release.
 
 ## The TeX engine (`dist/engine/`)
 
@@ -133,19 +135,12 @@ patterns: written out ("Permission is hereby granted", "Redistribution and use i
 stated by reference ("Released under", "licensed under", "See Copyright Notice in", SPDX lines), and public-domain
 dedications. What it guarantees is this: every clause that matches one of its patterns, on one line or across two
 adjacent lines, is either covered by one of the library's own licences that may cover that kind of clause, or its
-file is named by a rule a person wrote. A clause is covered when the licence's words are on the clause's own line
-(or, for a licence written out, in its paragraph) and the notices name every holder on the copyright lines up to
-25 lines above the clause; a holder written only as "the authors" names nobody. A licence that is only pointed to,
-or that asks for no list of holders, covers a clause only in its own words on the clause's own line. A public-domain
-line is not taken as a dedication when "not", "n't", "no longer", "never" or "no" comes up to 40 characters
-before "public domain" in the same sentence (the guard stops at "." and ";"). The rules are in
-`engine/engine-notices.json` ("search"): for each file, the notice that ships, or why the shipped notices cover it,
-or why it is not compiled for the engine. What the search does not see is for a person to find: words that none
-of its patterns knows, a clause split over three lines or more, a holder more than 25 lines above its clause, a
-denial of a dedication in other words, and a second author's grant of the same kind with no copyright line of its
-own, which is checked against the first author's holder above it. So whenever the engine is built from new
-sources, a person reads the search's new hits and its rules before a release (docs/DEVELOPING.md). The search
-found these, and their notices ship (its run of 2026-11-01 on the pinned commit found no new hit):
+file is named by a rule a person wrote. The rules are in `engine/engine-notices.json` ("search"): for each file,
+the notice that ships, or why the shipped notices cover it, or why it is not compiled for the engine. When a
+licence covers a clause, and what the search does not see and a person must find, are in docs/DEVELOPING.md,
+"Licences, notices and releases". So whenever the engine is built from new sources, a person reads the search's
+new hits and its rules before a release. The search found these, and their notices ship (its run of 2026-11-01 on
+the pinned commit found no new hit):
 - pplib's SHA-2 code (`util/utilsha.c`, Aaron D. Gifford, BSD-3-Clause) and MD5 code (`util/utilmd5.c`, L. Peter
   Deutsch, Zlib-style);
 - the Mersenne Twister in xdvipdfmx (`mt19937ar.c`, Makoto Matsumoto and Takuji Nishimura, BSD-3-Clause);
@@ -223,8 +218,9 @@ Notes on the table:
 
 ### The engine's source
 
-The engine's corresponding source has three parts. The engine release `engine-6a30018-4` holds all three, and
-each release of liveMd2Tex that ships the engine carries them again:
+The engine's corresponding source has three parts. The engine release `engine-6a30018-4` holds all three. Each
+release of liveMd2Tex that ships the engine carries the two archives again; the scripts' source is the tag, or the
+engine release when the tag's scripts no longer give the build's tree hash (below):
 
 | What | Archive | SHA-256 |
 |---|---|---|
@@ -282,9 +278,9 @@ core-data file has (`engine/bundle-sets.json`, `leaveOut`). The READMEs state lh
 its source archive's README, in lhcyr's `LICENSES` folder, and the add-on's `LICENSE.txt` lists the four files
 with their reasons.
 
-Each package is under its own licence, as `data/licences.json` lists it from the TeX Catalogue. The bundle builder's licence scan
-of the 2026-10-15 snapshot finds: LPPL (1.3c and earlier), GPL, LGPL, AGPL, GNU FDL, SIL OFL, GUST Font License,
-Apache-2.0, BSD, 0BSD, MIT, ISC, X11, Artistic, CC0, CC BY, CC BY-SA, public domain, Knuth's terms, the
+Each package is under its own licence, as `data/licences.json` lists it from the TeX Catalogue. The bundle builder's
+licence scan of the 2026-10-15 snapshot finds: LPPL (1.3c and earlier), GPL, LGPL, AGPL, GNU FDL, SIL OFL, GUST Font
+License, Apache-2.0, BSD, 0BSD, MIT, ISC, X11, Artistic, CC0, CC BY, CC BY-SA, public domain, Knuth's terms, the
 Catalogue's "other-free", and TeX Live's own files. "collection" packages and the publisher classes labelled
 "other-free" are as read in their files (`engine/bundle-sets.json`, `licenceReviews`).
 

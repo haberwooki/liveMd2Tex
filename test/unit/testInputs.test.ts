@@ -1,6 +1,11 @@
 // The test inputs' release (scripts/lib/test-inputs.mjs, scripts/test-inputs.mjs, scripts/pin-test-inputs.mjs) and
 // the fetch of files unpacked from its archives (scripts/engine-assets.mjs). Everything runs on archives made here,
 // with no network: the fetch gets a stand-in for fetch.
+// It covers every pinned file's archive and path; the pins' shape (every ctan-* source on the one release, each
+// file from one of its source's archives, CTAN's zip alone fetched by itself, every address under that release's
+// downloads, none on a CTAN mirror); each package whole; the tag; the fetch of unpacked files (once per archive,
+// nothing when present, and a failure for an archive of other bytes, a missing member, a member that is not its
+// pin, --verify and an unpublished release); the notes; and pin-test-inputs.mjs's refusals.
 
 import * as assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

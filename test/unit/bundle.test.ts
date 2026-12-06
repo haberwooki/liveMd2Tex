@@ -4,6 +4,7 @@
 // files, the two images and their manifests, and that a damaged archive, a wrong pin or a name the tlpdb does not have
 // stops the build. The builder's checks: the pin only on TeX Live's signed checksum and key, the lists of
 // licences, the report kept on an error, the closure test's targets, and the guard against python and perl.
+// Also: leaveOut, the closure rules with their patterns, the engine a file starts on, and --files.
 
 import * as assert from 'node:assert/strict';
 import * as childProcess from 'node:child_process';

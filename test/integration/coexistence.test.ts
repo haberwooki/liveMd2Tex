@@ -5,6 +5,9 @@
 // (test/stubs/coexist.cjs), so it activates.
 // Its build attempts (it runs latexmk) are blocked by the extension-host stubs like any other process start,
 // and recorded: a test sees it build on save beside ours.
+// The tests check that LaTeX Workshop activates, that our compile and PDF write work beside it, that it is not the
+// editor for .pdf files, that no keybinding is shared, and that both extensions build on save until the offer's
+// setting is written, after which only ours does.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

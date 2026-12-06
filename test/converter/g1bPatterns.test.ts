@@ -2,6 +2,9 @@
 // matched by glob.ts (a 12-star glob took 233 s as a RegExp), and the work of the safe matcher is capped: pattern
 // size, number of patterns, text length, and a budget of automaton steps per conversion. The work is checked by
 // the matcher's own step count, which no busy machine changes; each check on the clock is a generous sanity check.
+// Each cap is tested at its worst case. A check on the clock passes under its fixed limit (2 s), or within a
+// multiple of a reference: similar work measured in the same test, under the same load (test/support/clock.ts,
+// which the other timed tests use too). A pattern that backtracks fails both.
 
 import * as assert from 'node:assert/strict';
 import { convertMarkdown } from '../../src/converter/markdownToLatex';

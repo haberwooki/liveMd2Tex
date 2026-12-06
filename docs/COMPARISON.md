@@ -12,11 +12,12 @@ the time to a finished PDF. None includes showing the PDF.
 - Machine: AMD Ryzen 7 5825U, 16 logical CPUs, 15.7 GB RAM, Windows 11 (10.0.26300), on mains power, Windows Defender
   on for every tool.
 - liveMd2Tex: the code released as 0.2.0, measured with both new settings (`nextPassEarly` and `preambleFormat`) off.
-  Later changes to the code were comments, the new default for `nextPassEarly` (see "Experimental: the early start")
-  the Licences command and, in 0.3.0, the figure step, which converts nothing for these five documents. v0.1.0 itself was not measured. It was built as the
-  measuring build (`node scripts/build.mjs --speed-probe`, see `test/speed/README.md`). The speed
-  probe was on, so our times may carry a little extra cost. Core data 2026.10.15 (release `core-data-ae9dbba-2`), engine release
-  `engine-6a30018-4`. It ran in VS Code's own Node (Node 24.22.1, Electron 43.8.6).
+  Later changes to the code were comments, the new default for `nextPassEarly` (see "Experimental: the early start"),
+  the Licences command and, in 0.3.0, the figure step, which converts nothing for these five documents. v0.1.0
+  itself was not measured. It was the measuring build (`node scripts/build.mjs --speed-probe`, see
+  `test/speed/README.md`), so our times may carry a little extra cost from the speed probe. Core data 2026.10.15
+  (release `core-data-ae9dbba-2`), engine release `engine-6a30018-4`, run in VS Code's own Node (Node 24.22.1,
+  Electron 43.8.6).
 - TeX Live 2026, run through latexmk 4.89 with the recipe of LaTeX Workshop 10.20.0.
 - Tectonic 0.17.0.
 - BusyTeX: TeXlyre's WebAssembly build, version 46ebb62, run in the same Node as ours (see "BusyTeX" below).
@@ -58,8 +59,8 @@ Two cases are timed for each tool.
    Tectonic and the BusyTeX pipeline recompile from the sources.
 
 The live preview's own pass while you type starts after a 1 s pause. With the early start off it does the same work
-as our rebuild for this edit, so it takes the same time. The default typing pass in 0.2.0 has the early start on;
-see "Experimental: the early start". We do not show it as a speed-up over the other tools.
+as our rebuild for this edit, so it takes the same time. For the pass with the early start on, see "Experimental:
+the early start".
 
 ## Method
 
@@ -85,10 +86,9 @@ see "Experimental: the early start". We do not show it as a speed-up over the ot
 
 ## Main table
 
-These are the settings as measured: both new settings are off (the defaults before 0.2.0).
-All times are in ms; "range" is minimum to maximum.
-For the case "first compile", liveMd2Tex has two rows: engine running and engine starting.
-Rows marked "edited" or "hand-chosen" are explained in "What each tool needed".
+Both new settings are off. All times are in ms; "range" is minimum to maximum. For the first compile, liveMd2Tex has
+two rows: engine running and engine starting. Rows marked "edited" or "hand-chosen" are explained in "What each tool
+needed".
 
 ### article (1 page)
 
@@ -225,8 +225,7 @@ the next.
   faster in only 2 of 12 blocks.
 - On `beamer`, our rebuild is 1.09 times faster than TeX Live's. That gap is small: 334 ms of about 4 s.
 
-Tectonic's rebuild is as slow as its first compile, because it recompiles from the sources each time. Ours and
-latexmk reuse the files of the previous run.
+Tectonic's rebuild is as slow as its first compile, because it recompiles from the sources each time.
 
 ## What each tool needed
 
@@ -271,11 +270,10 @@ These are not in the timed cells.
 
 ## Experimental: the early start
 
-The setting `livemd2tex.nextPassEarly = pdflatex` is experimental. It was off by default before 0.2.0 and off for the main
-table. Version 0.2.0 turns the early start on by default for pdfLaTeX, so the "early start
-on" group is what 0.2.0 users get for the typing pass.
-This group is for pdfLaTeX documents only (`xefonts` is not covered). Turning `livemd2tex.preambleFormat` on as
-well changes nothing here, because the format is not used for a pass that asks for the early run.
+The setting `livemd2tex.nextPassEarly = pdflatex` is experimental. It was off by default before 0.2.0, and off for
+the main table. From 0.2.0 it is on by default for pdfLaTeX, so the "early start on" column is what users get for
+the typing pass. It covers pdfLaTeX documents only (`xefonts` is not covered). Turning `livemd2tex.preambleFormat`
+on as well changes nothing here, because the format is not used for a pass that asks for the early run.
 
 The typing pass is the live preview's pass after the 1 s pause. The early run was used in 12 of 12 blocks, and the
 timed pass waited 0 to 1 ms for it.

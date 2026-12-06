@@ -2,6 +2,9 @@
 // files an SVG's images name (found by the extension, confined to the project, sent with the request, in the cache
 // key and in the files read), and the conversion itself in this process. The converter's own drawing is tested in
 // test/unit/figures/svg/; the real engine runs it in test/engine/figures.test.ts.
+// Also: which of svg.sty's files a user's own files replace, the image files compared before an early run's
+// conversion is reused, the notes a cached figure keeps, which figures get the fonts, and the conversion for both
+// of svg.sty's modes.
 
 import * as assert from 'node:assert/strict';
 import { prepareCompile } from '../../src/extension/compile/pipeline';
