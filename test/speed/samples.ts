@@ -38,14 +38,14 @@ export interface Sample {
   prepInstantiateMs: number;
   prepMountMs: number;
   /**
-   * The start's parts (fix 1i; absent before it): the thread's boot (new Worker() to the worker's first line), the
+   * The start's parts (absent in older result files): the thread's boot (new Worker() to the worker's first line), the
    * image and font-list mount, and the header copy (prepMountMs is the last two together, with the probe's install).
    */
   workerBootMs?: number;
   prepMountFilesMs?: number;
   prepHeaderCopyMs?: number;
   /**
-   * The witness (fix 1m): whether this compile started the next standby early, which order the host used, and the
+   * The witness: whether this compile started the next standby early, which order the host used, and the
    * state of its standby when the job arrived. A compile run in an early run says "no early standby". Absent in older result files; the queue treats a missing one as a tool fault.
    */
   standbyEarly?: boolean;
@@ -64,12 +64,12 @@ export interface Sample {
   checkStepEnded?: boolean;
   checkStopFellBack?: boolean;
   prevCheckExitMs?: number;
-  /** Fix 1h: the wait for a ready standby before this timed compile (outside its timing), ms. */
+  /** The wait for a ready standby before this timed compile (outside its timing), ms. */
   standbyWaitMs?: number;
   /**
-   * An XeLaTeX job's time from the last TeX pass's end to the PDF in hand, in its parts (fix 1l; absent for pdfLaTeX
-   * and before the fix): the restore before xdvipdfmx, its start-up to its first open of the .xdv, its run and its
-   * CPU, the restore after it, the read of the PDF.
+   * An XeLaTeX job's time from the last TeX pass's end to the PDF in hand, in its parts (absent for pdfLaTeX
+   * and in older result files): the restore before xdvipdfmx, its start-up to its first open of the .xdv, its run
+   * and its CPU, the restore after it, the read of the PDF.
    */
   afterTex?: AfterTex;
   mountProjectMs: number;
@@ -135,8 +135,8 @@ export interface Sample {
   files?: Record<string, number>;
   /**
    * Clock times (milliseconds since the epoch, Date.now()): when the compile was sent to the engine service and when
-   * its result came back. They tie a pair to an event or to a power reading, and give a flagged compile's end
-   * (measuring-tool fix 1a). Absent in result files written before the fix.
+   * its result came back. They tie a pair to an event or to a power reading, and give a flagged compile's end.
+   * Absent in older result files.
    */
   startedAt?: number;
   endedAt?: number;
@@ -176,7 +176,7 @@ export interface AfterTex {
   readPdfMs: number;
 }
 
-/** The untimed pass before a follow row's timed compile (fix 1a). */
+/** The untimed pass before a follow row's timed compile. */
 export interface UntimedPass {
   startedAt: number;
   endedAt: number;
@@ -192,7 +192,7 @@ export interface ReportedLoad {
   power?: string;
 }
 
-/** The build a run measured (fix 1b): the commit, whether the tree had changes, and the two host bundles by hash. */
+/** The build a run measured: the commit, whether the tree had changes, and the two host bundles by hash. */
 export interface BuildRecord {
   /** `git rev-parse HEAD` of the repository, or null when git could not say. */
   commit: string | null;
@@ -239,7 +239,7 @@ export interface RunMachine {
   power?: { readings: PowerReading[]; noWatcher?: string };
   /** The system the run ran on ("win32 10.0.26300"): on Windows the power watcher always runs. */
   platform?: string;
-  /** The build the run measured; absent in result files written before fix 1b. compare.js refuses a calibration of another build. */
+  /** The build the run measured; absent in older result files. compare.js refuses a calibration of another build. */
   build?: BuildRecord;
   /**
    * The step of the CPU timer, ms: the smallest change this machine's CPU-time clock shows (about 15.6 on Windows).

@@ -1,13 +1,13 @@
 // Two readers a window needs beside the pass rule (test/speed/README.md). Neither judges
-// a change through compare.js; both print what the plan's rules say about a result file.
+// a change through compare.js; both print what the rules below say about a result file.
 //
 //   node out/test/speed/readings.js measures m0=FILE m1a=FILE m1b=FILE m1c=FILE [m2=FILE ...]
-//     The measures' reading of the redesign plan, section 2, for the TeX step on article:quick: noise (the larger of
+//     The measures' reading for the TeX step on article:quick: noise (the larger of
 //     m0's band and 4 ms), whether each run costs (median B - A above noise, B slower in a sign test of p <= 0.05, which is
 //     12 of 16 pairs), R for each run (the mean of the two m1 runs on each side of it), whether m1 shows a cost, and
 //     for each variant "about as much as m1", "most of", "part" or "little", or "not read".
 //   node out/test/speed/readings.js flag --paired FILE --band CAL.json
-//     The flag-row verdict of section 7, for each row whose samples carry an untimed pass that ended on its own: B's
+//     The flag-row verdict, for each row whose samples carry an untimed pass that ended on its own: B's
 //     flagged pass slower than A's by at most max(30 ms, the row's band), B's total of the flagged pass and the follow
 //     faster by more than max(30 ms, the row's band), and faster in a sign test of p <= 0.05 (17 of 24 pairs).
 
@@ -77,7 +77,11 @@ export function measureRun(name: string, run: Run, noiseMs: number): MeasureRun 
 
 export type Reading = 'costs' | 'does not cost' | 'not read' | 'about as much as m1' | 'most of m1' | 'part of m1' | 'little';
 
-/** The reading of one variant against R (the plan's bins; "not read" when R is under 3 x noise or the two m1 runs differ by more than 8 ms). */
+/**
+ * The reading of one variant against R: about as much as m1 (within the noise of R), most of m1 (60 % of R or more),
+ * part of m1, or little (under 40 %, or no cost); "not read" when R is under 3 x noise or the two m1 runs differ by
+ * more than 8 ms.
+ */
 export function readVariant(v: MeasureRun, r: number, m1Spread: number, noiseMs: number): Reading {
   if (!Number.isFinite(r) || r < 3 * noiseMs || m1Spread > 2 * noiseMs) {
     return 'not read';
@@ -143,7 +147,10 @@ export interface FlagRowResult {
   why: string[];
 }
 
-/** The flag-row verdict per row (section 7). The flagged pass is the follow sample's untimed pass; it counts only when it ended on its own. */
+/**
+ * The flag-row verdict per row. The flagged pass is the follow sample's untimed pass; it counts only when it ended on
+ * its own.
+ */
 export function flagRowVerdict(run: Run, band: Run): FlagRowResult[] {
   const cal = calibration(band);
   const out: FlagRowResult[] = [];

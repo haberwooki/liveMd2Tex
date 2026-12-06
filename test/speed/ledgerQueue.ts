@@ -556,7 +556,7 @@ export async function runLedger(ledger: string, env: LedgerEnv, opts: LedgerRunO
       shardsRun++;
       recordOutcome(ledger, spec, out);
       log(`shard ${spec.id}: end, exit ${String(out.exitCode)}${out.killed ? `, ended by the queue (${out.killed})` : ''}, ${Math.round(out.seconds)} s`);
-      // The build must be the same at the shard's end as at its start (gate review: change 3).
+      // The build must be the same at the shard's end as at its start.
       const idEnd = await identityProblems(plan, env, new Set([spec.worktree]));
       if (idEnd.length > 0) {
         for (const doc of spec.docs) {
@@ -837,7 +837,7 @@ export interface PauseCheck {
 }
 
 /**
- * The validation of a shorter pause (gate review, change 8): one A/A calibration at that pause, on article, bib, xefonts
+ * The validation of a shorter pause: one A/A calibration at that pause, on article, bib, xefonts
  * and beamer, must show (1) no row that leans, (2) no position effect (the first compile of a pair against the second,
  * Holm over rows), (3) every row's d inside the range of the stored calibrations at 1000 ms, widened by a quarter.
  * Two identical 1000 ms calibrations had d up to 2.2 times apart, so "d no worse" is not a test.
@@ -897,7 +897,7 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
 }
 
 /**
- * The digest of everything a run of the worktree loads (gate review, change 3): every file in dist/ (the bundles, the
+ * The digest of everything a run of the worktree loads: every file in dist/ (the bundles, the
  * engine, the data image and its index; not the source maps), the compiled tools and the compiled sources they import
  * (out/test/speed, out/test/support, out/src), and the scripts that start a run. Checked at the start and at the end of
  * every shard. The runtime's versions are recorded in each shard and must match too (shards.ts, identityDiff).

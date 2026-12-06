@@ -29,7 +29,7 @@
 //    - a word, branch name or hash in the message (above);
 //    - a run of 8 words that a changed file shares with the private texts (the private fixtures, the reference
 //      pairs and the private test folder) and that neither the allow-list nor the public history already holds
-//      (a run the public history holds passed the review of an earlier sync or gate). The private texts
+//      (a run the public history holds passed the check of an earlier sync). The private texts
 //      must all be readable: a missing .private-fixtures.json, folder or pair stops it too.
 // 3. Makes the commit on top of origin/main: author and committer PUBLIC_AUTHOR, times in UTC, exactly the commit's
 //    files and modes (the tree is built from the blobs, without the clone's filters, and must equal the source

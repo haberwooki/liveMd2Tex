@@ -90,9 +90,9 @@
 //   A2); a drift above --allow in an aimed row means the machine was too busy. It has no sign test, no noisy check
 //   and no start-load check, so a paired run is preferred whenever B can run beside A.
 //
-// Exit code 0 means PASS, 1 FAIL, 2 a mistake in the arguments. PASS is necessary, not sufficient: the gate also
-// reads the suites and the reports. The rerun policy (one full rerun at most, of every row, with a fresh A/A
-// calibration made in the same quiet window; docs/DEVELOPING.md) is for the people running it, not for this tool.
+// Exit code 0 means PASS, 1 FAIL, 2 a mistake in the arguments. PASS is necessary, not sufficient: the review of a
+// change also reads the suites and the reports. The rerun policy (one full rerun at most, of every row, with a fresh
+// A/A calibration made in the same quiet window; docs/DEVELOPING.md) is for the people running it, not for this tool.
 
 import { readFileSync } from 'node:fs';
 import { median, option, r1, signTestP } from './common';
@@ -274,12 +274,12 @@ export function calibration(run: Run): Map<string, CalibrationRow> {
   return out;
 }
 
-/** A pair is listed as far out when |B - A| / A is past this many times its row's d (fix 1k). */
+/** A pair is listed as far out when |B - A| / A is past this many times its row's d. */
 export const OUTLIER_MULTIPLE = 5;
 
 /**
  * The pairs whose |B - A| / A (percent of A's wall time) is more than `multiple` times their row's d, for a person to
- * look at (fix 1k); a row without a calibration entry has none. Nothing is judged by it.
+ * look at; a row without a calibration entry has none. Nothing is judged by it.
  */
 export function outlierPairs(pairs: Pair[], cal: Map<string, CalibrationRow>, multiple: number): { row: string; rep: number; pct: number; multiple: number }[] {
   const out: { row: string; rep: number; pct: number; multiple: number }[] = [];
@@ -405,7 +405,7 @@ export function powerProblem(r: Run, noPower: boolean): string | null {
 }
 
 /**
- * Why a calibration's build is not the run's (fix 1b): the commit, the tree's state or either host bundle differs. Two
+ * Why a calibration's build is not the run's: the commit, the tree's state or either host bundle differs. Two
  * files that record no build are older files and pass; one that records it and one that does not do not.
  */
 export function buildProblems(cal: RunMachine, run: RunMachine, name: string): string[] {
@@ -432,7 +432,7 @@ export function buildProblems(cal: RunMachine, run: RunMachine, name: string): s
 }
 
 /**
- * Why a calibration's frozen clock is not the run's (fix 1c): a calibration and its test use one epoch, even on two
+ * Why a calibration's frozen clock is not the run's: a calibration and its test use one epoch, even on two
  * dates. It is read from the environment both hosts set (engineEnv), which older files hold too.
  */
 export function epochProblems(cal: RunMachine, run: RunMachine, name: string): string[] {
@@ -553,7 +553,7 @@ function calibrationProblems(b: Run, run: Run, rows: string[], cal: Map<string, 
 }
 
 /**
- * The position check of a calibration (gate review, change 8): in an A/A run the first compile of a pair and the second
+ * The position check of a calibration: in an A/A run the first compile of a pair and the second
  * (A first on even repetitions, B first on odd ones) should be equally fast. A sign test on the untied pairs of each
  * row (two-sided), Holm over the rows at LEAN_ALPHA; a row that is clear means the second compile of a pair is
  * systematically faster or slower than the first, as when something moves past a short pause into the next compile.
@@ -1004,7 +1004,7 @@ export function judgePaired(run: Run, o: PairedOptions): Verdict {
       add(`${a}: aimed, but the run has no pairs for it`, 'fault');
     }
   }
-  // Fix 1k: pairs far outside the calibration's spread, listed for a person to look at; they change no verdict.
+  // Pairs far outside the calibration's spread, listed for a person to look at; they change no verdict.
   if (cal) {
     const far = outlierPairs(pairs, cal, OUTLIER_MULTIPLE);
     if (far.length > 0) {

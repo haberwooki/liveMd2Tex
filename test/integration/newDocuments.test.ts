@@ -56,7 +56,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
   }
 
   it('makes a LaTeX article in a new folder, shows its PDF, and never reuses a folder', async () => {
-    const parent = path.join(ws, 'm4-new');
+    const parent = path.join(ws, 'newdocs-new');
     mkdirSync(parent, { recursive: true });
     const before = stubState().blocked.length;
     const first = await newDocument('tex-article', parent, path.join(parent, 'article', 'main.tex'));
@@ -73,7 +73,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
   });
 
   it('makes a Markdown article that asks to be typeset, and shows its PDF', async () => {
-    const parent = path.join(ws, 'm4-markdown');
+    const parent = path.join(ws, 'newdocs-markdown');
     mkdirSync(parent, { recursive: true });
     const main = path.join(parent, 'article', 'article.md');
     const record = await newDocument('md-article', parent, main);
@@ -82,7 +82,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
   });
 
   it('makes the paper with the example preset: its folder config names the copied preset', async () => {
-    const parent = path.join(ws, 'm4-preset');
+    const parent = path.join(ws, 'newdocs-preset');
     mkdirSync(parent, { recursive: true });
     const main = path.join(parent, 'paper', 'paper.md');
     await newDocument('md-preset-paper', parent, main);
@@ -96,7 +96,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
 
   it('shows the plain-words help of each of the 20 TeX errors in the Problems panel', async () => {
     const fixtures = path.join(root, 'test', 'fixtures', 'tex-errors');
-    const folder = path.join(ws, 'm4-errors');
+    const folder = path.join(ws, 'newdocs-errors');
     mkdirSync(folder, { recursive: true });
     const files = readdirSync(fixtures).filter((f) => f.endsWith('.tex'));
     assert.equal(files.length, HELP_IDS.length);
@@ -122,7 +122,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
   });
 
   it("VS Code's file operations: a missing parent is 'missing', and a create-only write leaves a file as it was", async () => {
-    const parent = path.join(ws, 'm4-ops');
+    const parent = path.join(ws, 'newdocs-ops');
     const ops = vscodeFolderOps(vscode.Uri.file(parent));
     assert.equal(await ops.listParent(), 'missing');
     mkdirSync(parent, { recursive: true });
@@ -137,7 +137,7 @@ describe('new documents, help for TeX errors, the walkthrough', function () {
   });
 
   it('two runs at once (as two API calls could start them) take two folders', async () => {
-    const parent = path.join(ws, 'm4-together');
+    const parent = path.join(ws, 'newdocs-together');
     mkdirSync(parent, { recursive: true });
     const made = await Promise.all(
       ['tex-article', 'md-article'].map((id) => vscode.commands.executeCommand<vscode.Uri | undefined>(`${COMMAND_PREFIX}.newDocument`, id, vscode.Uri.file(parent))),

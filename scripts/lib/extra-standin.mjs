@@ -1,5 +1,5 @@
 // Development tool: a made-up stand-in for the "Extra packages" add-on (livemd2tex-extra-data,
-// docs/DESIGN.md#store-and-packaging) for the engine tests. test/engine/m6.test.ts writes one and changes its
+// docs/DESIGN.md#store-and-packaging) for the engine tests. test/engine/packageHelp.test.ts writes one and changes its
 // manifest, to check that a data set built for another engine or TeX Live year is refused with one plain message.
 // It holds one package, REVTeX 4.2 (class, .rtx options, .sty helpers and .bst styles), taken unchanged from the
 // pinned CTAN file revtex.tds.zip. Never published; tests only. The VS Code tests install the real add-on.

@@ -1,7 +1,7 @@
-// Window 2's list of runs as a queue plan (test/speed/queue.ts; test/speed/README.md). Each step is
+// The second window's list of runs as a queue plan (test/speed/queue.ts; test/speed/README.md). Each step is
 // one measure.sh call (which waits for a quiet machine, reads the load and runs bench.js) in the worktree where the run
 // belongs: the base for the measures, N's for its runs, P's for its runs and the sessions. The calibration of a judged
-// run is its own step, run right before it and again on a rerun. A calibration and its test use one epoch (fix 1c):
+// run is its own step, run right before it and again on a rerun. A calibration and its test use one epoch:
 // the plan fixes it when it is made, so make the plan in the sitting that runs it (the midnight rule keeps every pair on
 // one date).
 //
@@ -26,15 +26,17 @@ export interface WindowTwoOptions {
   /** The pairs per row; 16 in the window (a dry run passes 1). */
   pairs?: number;
   /**
-   * The data image each worktree must have staged (the start of the index file's hash, a result file's `dataSha`): window 1
-   * used bundle-c3 for N and bundle-d4 for P. The queue checks it before every step. A worktree without an entry is not checked.
+   * The data image each worktree must have staged (the start of the index file's hash, a result file's `dataSha`):
+   * the first window used bundle-c3 for N and bundle-d4 for P. The queue checks it before every step. A worktree
+   * without an entry is not checked.
    */
   data?: { base?: string; n?: string; p?: string };
 }
 
 /**
  * Whether the bench built in `dir` reads --epoch. N's and P's benches do not until the rebase on the base;
- * a plan for window 2 is not made before that, because their steps would be refused by the bench's own option reader.
+ * a plan for the second window is not made before that, because their steps would be refused by the bench's own
+ * option reader.
  */
 export function benchReadsEpoch(dir: string): boolean {
   const file = path.join(dir, 'out', 'test', 'speed', 'benchArgs.js');
@@ -50,7 +52,7 @@ function bench(name: string, kind: QueueStep['kind'], cwd: string, out: string, 
   return { name, kind, cwd, estimateMin, cmd: ['bash', 'test/speed/measure.sh', name, '--out', out, ...args], ...over, env: { ELECTRON_RUN_AS_NODE: '1', ...(over.env ?? {}) } };
 }
 
-/** The steps of window 2 in the order of the plan's section 6 table (the measures first). */
+/** The steps of the second window in run order (the measures first). */
 export function windowTwoSteps(o: WindowTwoOptions): QueueStep[] {
   const n = o.pairs ?? 16;
   const common = ['--epoch', o.epoch, '--restart-every', '4'];
@@ -161,7 +163,7 @@ if (require.main === module) {
     process.exit(4);
   }
   if (!arg('--data-n', '') || !arg('--data-p', '')) {
-    console.error('no plan: give --data-n and --data-p, the start of the staged image hash (bundle-c3 for N, bundle-d4 for P in window 1)');
+    console.error('no plan: give --data-n and --data-p, the start of the staged image hash (bundle-c3 for N, bundle-d4 for P in the first window)');
     process.exit(4);
   }
   const plan = windowTwoPlan({

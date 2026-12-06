@@ -14,7 +14,7 @@ import * as path from 'node:path';
 import type { Role } from './shards';
 
 export const DOCS = ['md', 'article', 'bib', 'beamer', 'xefonts', 'long'];
-/** The order the documents are measured in: the ones that decide something first, beamer last (design section 5). */
+/** The order the documents are measured in: the ones that decide something first, beamer last. */
 export const GROUPS: string[][] = [['article'], ['bib', 'long'], ['md', 'xefonts'], ['beamer']];
 
 export interface JudgmentPlan {
@@ -40,7 +40,10 @@ export interface JudgmentPlan {
   /** Whether the witness is read (its samples carry standbyEarly) and the rows where side B may start the next standby early. */
   witness: boolean;
   earlyOnB: string[];
-  /** The minutes one document costs in a calibration or a test of 16-pair rows at a pause of 1 s (measured 2026-11-15; design section 1). */
+  /**
+   * The minutes one document costs in a calibration or a test of 16-pair rows at a pause of 1 s (measured
+   * 2026-11-15).
+   */
   estMin: Record<string, number>;
   /** A rerun judgment: the judgment it reruns and the rows it judges (all of them: the whole policy). */
   rerunOf?: string;
@@ -88,12 +91,15 @@ export interface LedgerPlan {
   judgments: Record<string, JudgmentPlan>;
   cells: Cell[];
   notes: string[];
-  /** Seconds a shard costs before its first compile (the process, host starts, a hold's QUICK reading); the gate review put it at 30 to 40 s. */
+  /**
+   * Seconds a shard costs before its first compile (the process, host starts, a hold's QUICK reading); a review of the
+   * plan put it at 30 to 40 s.
+   */
   shardOverheadMin: number;
   hold: { minFreeMiB: number; lockDir: string | null; measuringLock: string | null };
 }
 
-/** The minutes one document costs in a run of a judgment (design section 1; p-quick is an estimate, it was never run in full). */
+/** The minutes one document costs in a run of a judgment (p-quick is an estimate, it was never run in full). */
 const EST: Record<string, Record<string, number>> = {
   'n-quick': { md: 3.8, article: 2.3, bib: 2.7, beamer: 8.8, xefonts: 3.0, long: 2.7 },
   'n-full': { md: 4.7, article: 2.5, bib: 3.5, beamer: 11.6, xefonts: 3.5, long: 3.4 },
@@ -129,7 +135,7 @@ export interface PlanOptions {
   hold?: Partial<LedgerPlan['hold']>;
 }
 
-/** The four judgments of window 2 as the plan's table of design section 5 has them. */
+/** The four judgments of the second window (n-quick, n-full, p-full, p-quick). */
 export function judgmentPlans(o: Pick<PlanOptions, 'pairs' | 'aimedPairs'>): Record<string, JudgmentPlan> {
   const pairs = o.pairs ?? 16;
   const aimed = o.aimedPairs ?? 8;
@@ -158,7 +164,7 @@ export function judgmentPlans(o: Pick<PlanOptions, 'pairs' | 'aimedPairs'>): Rec
 }
 
 /**
- * The pause validation (gate review, change 8): one A/A calibration of N's two-host pairing at the shorter pause, on the
+ * The pause validation: one A/A calibration of N's two-host pairing at the shorter pause, on the
  * rows where a spill-over into the next compile would show (article, and bib, xefonts, beamer, which load more). It has no test.
  */
 export function pauseJudgment(pairs: number): JudgmentPlan {
@@ -183,7 +189,10 @@ export function cellEstimate(j: JudgmentPlan, role: Role, doc: string, blocks: [
   return Math.round(j.estMin[doc] * share * (Math.max(0, n) / all) * pauseScale(pause) * 100) / 100;
 }
 
-/** Splits a document's blocks into the ranges its cells have: beamer in halves (design section 5: two blocks, then two), the others whole. */
+/**
+ * Splits a document's blocks into the ranges its cells have: beamer in halves (two blocks, then two), the others
+ * whole.
+ */
 export function blockRanges(doc: string, blocks: number): [number, number][] {
   if (doc === 'beamer' && blocks > 2) {
     const half = Math.ceil(blocks / 2);
@@ -251,7 +260,7 @@ export function makePlan(o: PlanOptions): LedgerPlan {
   const aimedPairs = o.aimedPairs ?? 8;
   const pause = o.pause ?? 1000;
   if (pairs % restartEvery !== 0 || aimedPairs % restartEvery !== 0 || pairs < 16) {
-    throw new Error(`--pairs (${pairs}) and --aimed-pairs (${aimedPairs}) must be whole blocks of ${restartEvery}, and a guard row needs at least 16 pairs (window 3 takes 24)`);
+    throw new Error(`--pairs (${pairs}) and --aimed-pairs (${aimedPairs}) must be whole blocks of ${restartEvery}, and a guard row needs at least 16 pairs (the third window takes 24)`);
   }
   if (pause < 1000 && !o.pauseValidated && !o.pauseValidation) {
     throw new Error(`a pause of ${pause} ms needs a validation run that passed (queue.js pause-check; give --pause-validated): 1000 ms stays the default until then`);
@@ -285,7 +294,7 @@ export function makePlan(o: PlanOptions): LedgerPlan {
     cells,
     notes: [
       'xefonts is not a row of p-full or p-quick: the preamble format never applies to XeLaTeX.',
-      'beamer stays at full size (16 pairs, a calibration of the same): no beamer-lite until it has its own gate and figures.',
+      'beamer stays at full size (16 pairs, a calibration of the same): no beamer-lite until it has its own review and figures.',
       `pause ${pause} ms${pause < 1000 ? ' (validated)' : ''}; the pause is part of the identity: shards at another pause do not pool.`,
     ],
     shardOverheadMin: 0.6,
@@ -296,8 +305,8 @@ export function makePlan(o: PlanOptions): LedgerPlan {
 
 /**
  * The rerun policy the plan starts with. 'rows' reruns the rows that failed, with fresh blocks, and a FAIL stands only if
- * a row fails again; 'whole' reruns every row of the judgment (the policy of window 2). It is set from the simulation
- * (test/speed/simulate.ts): 'rows' only if its false-revert rate is at most 2 %.
+ * a row fails again; 'whole' reruns every row of the judgment (the policy of the second window).
+ * It is set from the simulation (test/speed/simulate.ts): 'rows' only if its false-revert rate is at most 2 %.
  */
 export const DEFAULT_RERUN: 'rows' | 'whole' = 'rows';
 

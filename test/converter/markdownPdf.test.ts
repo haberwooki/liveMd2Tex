@@ -1,6 +1,6 @@
 // Markdown-to-PDF unit tests (docs/DESIGN.md#converter): the font rule of the XeTeX route (font sets, the fallback
 // classes, the math fallback), the engine choice of a preset mode on engine "auto", one plain warning per
-// unsupported construct. The engine side is test/engine/m1.test.ts.
+// unsupported construct. The engine side is test/engine/markdownPdf.test.ts.
 
 import * as assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -76,7 +76,7 @@ describe('the converter (Markdown to PDF)', () => {
   });
 
   it('gives one plain warning per unsupported construct, on its first line', () => {
-    const r = convertMarkdown(readFileSync(path.join(testDir, 'm1', 'unsupported.md'), 'utf8'));
+    const r = convertMarkdown(readFileSync(path.join(testDir, 'markdownPdf', 'unsupported.md'), 'utf8'));
     const warnings = r.diagnostics.filter((d) => d.kind === 'unsupported').flatMap((d) => d.lines.map((l) => `${d.code}@${l}`));
     assert.deepEqual(warnings.sort(), ['div-class:sidebar@22', 'example-list@12', 'fancy-list@15', 'grid-table@28', 'grid-table@6', 'html:video@26', 'simple-table@19']);
   });
@@ -88,7 +88,7 @@ describe('the converter (Markdown to PDF)', () => {
     const plain = convertMarkdown(readFileSync(path.join(testDir, 'preset', 'letter.md'), 'utf8'), { preset: mode });
     assert.equal(plain.engine, 'pdflatex');
     assert.match(plain.latex, /\\usepackage\[T1\]\{fontenc\}/);
-    const names = convertMarkdown(readFileSync(path.join(testDir, 'm1', 'cover-letter.md'), 'utf8'), { preset: mode });
+    const names = convertMarkdown(readFileSync(path.join(testDir, 'markdownPdf', 'cover-letter.md'), 'utf8'), { preset: mode });
     assert.equal(names.engine, 'xelatex');
     assert.match(names.latex, /\\usepackage\{fontspec\}/);
     assert.doesNotMatch(names.latex, /fontenc|inputenc/);

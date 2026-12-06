@@ -956,7 +956,7 @@ describe("the preamble format's output rule (compare.ts --preamble-outputs)", ()
   });
 });
 
-describe('fix 1f: the check\'s CPU and the pay-back range', () => {
+describe('the check\'s CPU and the pay-back range', () => {
   it('counts the dump\'s step CPU when its result has no probe record, and the job CPU when it has one', () => {
     const step = (cpu: number | undefined) => ({ argv: ['pdflatex'], exitCode: 0, ms: 300, heapBytes: 0, ...(cpu === undefined ? {} : { probe: { callMainCpuMs: cpu } }) });
     assert.equal(checkCpuMs({ probe: undefined, steps: [step(312.5)] }), 312.5, 'the dump: no probe record, the step has its CPU');

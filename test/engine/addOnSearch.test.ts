@@ -5,7 +5,7 @@
 // a compile up to a hundred times slower. The user's own package folder has no ls-R and keeps its disk search.
 // kpathsea's "stat" debugging (-kpathsea-debug=1) prints a dir_links line for each folder a disk search visits.
 // Before any image is mounted there is no ls-R, and kpathsea prints no warning about one. An image's own ls-R, ls-r
-// and alias table are not kept. The "not found once, then the image is mounted" route is gate2.test.ts's.
+// and alias table are not kept. The "not found once, then the image is mounted" route is packageInstall.test.ts's.
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

@@ -28,7 +28,7 @@ describe('engine level: cancel races and change sets', function () {
     }
     engine = new EngineService({ modulePath: path.join(root, 'dist', 'engine-host.js'), assets: () => bundledEngineAssets(root), idleMinutes: () => 0, log: () => undefined });
     engine.execArgv = ['--require', path.join(root, 'test', 'stubs', 'register-engine-host.cjs')];
-    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-gate1-'));
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-compileRobustness-'));
     projects = await materializeCorpus(path.join(tmp, 'corpus'), docstripWith(engine));
   });
 

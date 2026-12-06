@@ -28,9 +28,10 @@
 // --formats: the -ini runs of pdflatex.fmt and xelatex.fmt on both sides (fmtutil's own command lines, from each
 //   side's core image) and the counts each dump prints.
 // --banners: the --version output of pdftex, xetex, xdvipdfmx and bibtex8 on both sides.
-// --quiet-timing N [--heap 1] [--rows R,R]: check 9 (and, with --heap, check 10's heapBytes) on both sides, A and B
-//   alternating, N samples each (at least 9), with an A/A run in the same window and an idle-CPU check. --docs must
-//   hold the public list and the private one (T1, T4). Run it only when the machine is otherwise idle.
+// --quiet-timing N [--heap 1] [--rows R,R]: the timing check (and, with --heap, the largest heapBytes per
+//   document, B within +10 % of A) on both sides, A and B alternating, N samples each (at least 9), with an A/A run
+//   in the same window and an idle-CPU check. --docs must hold the public list and the private one (T1, T4). Run it
+//   only when the machine is otherwise idle.
 //
 // The report (report.md, report.json in --out) names both commits. It holds no path of either machine and, for a
 // private document, no text: counts and hashes. Exit 0 when nothing differs that is not marked expected.
@@ -384,7 +385,7 @@ async function driver(a) {
   }
 
   if (mode === 'sample') {
-    // One sample of check 9's rows on a fresh host, and with --heap check 10's largest heapBytes per document.
+    // One sample of the timing check's rows on a fresh host, and with --heap the largest heapBytes per document.
     const pkgs = await packages();
     const byId = Object.fromEntries(docs.map((d) => [d.id, d]));
     const rows = new Set((a.rows ?? 'hostStart,P1first,workerRestart,T1,T4,P6').split(','));
@@ -589,7 +590,7 @@ const spread = (xs) => (xs.length > 1 ? Math.round(((Math.max(...xs) - Math.min(
 const ROWS = ['hostStart', 'P1first', 'workerRestart', 'T1', 'T4', 'P6'];
 
 /**
- * Check 9 and the timed part of check 10, as the gate defines them: A and B alternate sample by sample (never all of
+ * The timing check (and, with --heap, the heap comparison): A and B alternate sample by sample (never all of
  * one side first), at least 9 samples each; an A/A run (A against a second copy of A's samples) in the same window
  * gives each row's noise band; every sample waits for an idle share of the CPU of at least 90 % (measured for 5 s
  * before it and after it) and is retaken, up to 3 times, if the machine was busy. Pass: B/A of the medians at most

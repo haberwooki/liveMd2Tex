@@ -204,7 +204,7 @@ describe('t1c: lossless packing of Type 1 fonts (core-data)', () => {
     assert.match(leftOut, /\n- lhcyr, tex\/latex\/lhcyr\/lhcyrkoi\/maketfms\.sh: a shell script no file reads or runs\.\n/);
     assert.doesNotMatch(plain, /Run files left out/);
     // Where the sources are: the pinned snapshot, which keeps the version shipped, and the release's copies; CTAN
-    // has only the newest version (the licence gate).
+    // has only the newest version (the licence review).
     for (const t of [flat, plain]) {
       for (const words of [
         "Where the sources are. The files are taken from TeX Live's snapshot of 2026/10/15, https://texlive.info/tlnet-archive/2026/10/15/tlnet/, which keeps each package as this data package has it",

@@ -6,7 +6,7 @@
 //   - no VS Code API that starts a program for the extension: workspace.findFiles and findTextInFiles (ripgrep),
 //     tasks, ShellExecution, ProcessExecution, window.createTerminal;
 //   - the VS Code Git extension ("vscode.git") banned: it runs git.exe;
-//   - node:wasi only under src/spikes/s1c/ (the future S1c spike);
+//   - node:wasi only under src/spikes/s1c/ (kept for a future experiment);
 //   - the figure converters (src/shared/figures/, src/engine-host/figures/) read no file and start nothing: no fs,
 //     os, worker_threads or process modules there (they get their input as bytes, docs/DESIGN.md, "Figures");
 //   - no fetch, WebSocket, XMLHttpRequest, EventSource, RTCPeerConnection, WebTransport or sendBeacon in src/;
@@ -54,7 +54,7 @@ function restrictedImports({ allowChildProcess = false, allowWasi = false, allow
   }
   if (!allowWasi) {
     paths.push(
-      ...both(['wasi']).map((name) => ({ name, message: 'node:wasi is allowed only in src/spikes/s1c/ (the S1c spike).' })),
+      ...both(['wasi']).map((name) => ({ name, message: 'node:wasi is allowed only in src/spikes/s1c/ (kept for a future experiment).' })),
     );
   }
   if (!allowModuleLoader) {

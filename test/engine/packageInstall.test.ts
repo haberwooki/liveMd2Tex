@@ -38,7 +38,7 @@ describe('engine level: data images, and package builds beside compiles', functi
     }
     engine = new EngineService({ modulePath: path.join(root, 'dist', 'engine-host.js'), assets: () => bundledEngineAssets(root), idleMinutes: () => 0, log: () => undefined });
     engine.execArgv = ['--require', path.join(root, 'test', 'stubs', 'register-engine-host.cjs')];
-    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-gate2-'));
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-packageInstall-'));
     core = await readCoreData(path.join(root, 'dist', 'data'));
     assert.ok(core?.index);
     expected = { texLive: core.manifest.texLive, abi: core.manifest.abi };

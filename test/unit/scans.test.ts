@@ -326,7 +326,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     }
   });
 
-  it('fails a licence text or notice that is not the pinned one, not only a missing one (the licence gate)', () => {
+  it('fails a licence text or notice that is not the pinned one, not only a missing one (the licence review)', () => {
     const real = (rel: string) => readFileSync(path.join(root, rel));
     const entries = new Map<string, Buffer>([
       ['extension/dist/extension.js', Buffer.from('')],
@@ -373,7 +373,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     return { pins, build };
   };
 
-  it('fails an engine that is not the pinned one (check 1): the wasm and glue by SHA-256, the wasm also against the build record', () => {
+  it('fails an engine that is not the pinned one: the wasm and glue by SHA-256, the wasm also against the build record', () => {
     const wasm = tinyWasm(1024);
     const glue = 'var wasmImports = { a: ___syscall_openat };\n';
     const r = records(wasm, glue);
@@ -389,7 +389,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     assert.deepEqual(vsix.pinnedEngine(new Map()), [], 'no engine, nothing to check');
   });
 
-  it('fails an engine that holds libpaper, MakeIndex, LuaTeX, luaffi or remote-fetch code (checks 2, 4, 5, 6)', () => {
+  it('fails an engine that holds libpaper, MakeIndex, LuaTeX, luaffi or remote-fetch code', () => {
     const clean = Buffer.from('dvipdfmx \0isob3\0isob4\0isob5\0isob6\0 paper sizes');
     assert.deepEqual(vsix.engineStrings(engine(clean, 'var x;')), []);
     for (const [text, part] of [
@@ -408,7 +408,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     assert.ok(vsix.engineStrings(engine(Buffer.from('no paper table'), 'var x;')).some((f) => /lacks "isob3".*built with libpaper/.test(f)));
   });
 
-  it('fails a denied, unresolved or unrecorded import, a network setting that is on, and a watched glue name (check 3)', async () => {
+  it('fails a denied, unresolved or unrecorded import, a network setting that is on, and a watched glue name', async () => {
     const wasm = tinyWasm(1024);
     const ok = 'var wasmImports = { a: ___syscall_openat };\n';
     assert.deepEqual(await vsix.engineImports(engine(wasm, ok), records(wasm, ok).build), []);
@@ -434,7 +434,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     assert.match(glueChecks(`${commented}var y;\n`, [entry]).failures.join('\n'), /in a comment no entry of glue-allow\.json names/);
   });
 
-  it('fails an engine whose memory header is not the worker\'s (check 8)', () => {
+  it('fails an engine whose memory header is not the worker\'s', () => {
     const wasm = tinyWasm(1024);
     const glue = 'var x;';
     assert.deepEqual(vsix.engineHeader(engine(wasm, glue), records(wasm, glue).build), []);
@@ -447,7 +447,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     assert.match(vsix.engineHeader(engine(imported, glue), records(wasm, glue).build).join('\n'), /its memory is imported/);
   });
 
-  it('finds the engine by its content, and the engine\'s build anywhere (check 9)', () => {
+  it('finds the engine by its content, and the engine\'s build anywhere', () => {
     const wasm = tinyWasm(1024);
     const known = new Map<string, Buffer>([
       [WASM, wasm],
@@ -498,7 +498,7 @@ describe('VSIX scan rules (scripts/vsix-scan.mjs)', () => {
     entries.delete('extension/dist/licenses/LGPL-3.0.txt');
     assert.deepEqual(vsix.missingNotices(entries), ['extension/dist/licenses/LGPL-3.0.txt: licence file missing from the package']);
     entries.set('extension/dist/licenses/LGPL-3.0.txt', one);
-    // The engine: the notice of every part linked into it (engine/engine-notices.json; the licence gate),
+    // The engine: the notice of every part linked into it (engine/engine-notices.json; docs/HISTORY.md, 2026-10-31),
     // ICU's and MiniLZ4's among them. MakeIndex is not in the engine, so its notice is not required (the data
     // packages ship it for the makeindex package's styles).
     entries.set('extension/dist/engine/engine.wasm', one);

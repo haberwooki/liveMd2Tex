@@ -1,6 +1,6 @@
 // The power watcher of the speed tools (test/speed/README.md): Windows' battery status once at the
 // start, about every 30 s from one PowerShell process, and once at the end. A run on battery is refused at its start
-// and stops at the first reading that is not mains (fix 1g); the watcher ends with its parent, also when the parent
+// and stops at the first reading that is not mains; the watcher ends with its parent, also when the parent
 // is killed from outside. bench.ts and the live-session test use it.
 
 import { execFileSync, spawn } from 'node:child_process';

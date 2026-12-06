@@ -1,6 +1,6 @@
-// Measuring-tool fixes that belong to the next-pass-early branch (test/speed/README.md): fix 1e (the
-// wait for a worker and the TeX time of a pass woken in an early run) and fix 1h in N's rows (a ready standby before a
-// timed alternate, cold or save compile, beside the wait for the early run to be idle).
+// Measuring-tool fixes that belong to the next-pass-early branch (test/speed/README.md): the
+// wait for a worker and the TeX time of a pass woken in an early run, and, in N's rows, a ready standby before a
+// timed alternate, cold or save compile, beside the wait for the early run to be idle.
 
 import * as assert from 'node:assert/strict';
 import { parseBenchArgs } from '../speed/benchArgs';
@@ -8,7 +8,7 @@ import { hiddenWaitMs, reachToSubtract, texMsOf } from '../speed/hiddenWait';
 import { waitForStandby, witnessOf, witnessProblems, type WaitHost } from '../speed/standby';
 import type { Run, RunMachine, Sample } from '../speed/samples';
 
-describe('fix 1e: the wait for a worker on a pass woken in an early run', () => {
+describe('the wait for a worker on a pass woken in an early run', () => {
   it('takes the early run\'s reach out of the TeX time only when the pass was woken in it', () => {
     assert.equal(reachToSubtract({ used: true }, { earlyReachMs: 310.5 }), 310.5);
     assert.equal(reachToSubtract({ used: false }, { earlyReachMs: 310.5 }), 0, 'a pass that ran in the standby has no preamble run in its steps');
@@ -34,7 +34,7 @@ describe('fix 1e: the wait for a worker on a pass woken in an early run', () => 
   });
 });
 
-describe('fix 1h in the next-pass rows', () => {
+describe('a ready standby before each timed alternate, cold or save compile, in the next-pass rows', () => {
   const host = (name: string, clock: { t: number }, readyAfter: number): WaitHost => ({ name, memory: async () => ({ standby: clock.t >= readyAfter ? 'ready' : 'preparing' }) });
 
   it('waits for both hosts\' standbys, outside the timing, and fails loudly at the limit', async () => {

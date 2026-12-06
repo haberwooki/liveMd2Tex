@@ -66,7 +66,7 @@ import { licenceClass, parseTlpdb, texmfPath } from './lib/tlpdb.mjs';
 import { unxz } from './lib/xz.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** Our own cap on a data package's size, 250 MiB. It is not a store's published limit (the licence gate, S12). */
+/** Our own cap on a data package's size, 250 MiB. It is not a store's published limit (the licence review). */
 export const MAX_PACKAGE = 262144000;
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
@@ -75,8 +75,9 @@ const readJson = (f) => JSON.parse(readFileSync(f, 'utf8'));
 let unguarded = null;
 
 /**
- * Refuses python and perl in this process from here on (the plan's rule for the whole builder): as the
- * program, as the first word of a command line, and as a fork's execPath. A guard inside the process, not a sandbox.
+ * Refuses python and perl in this process from here on, since the data builder starts neither (docs/DEVELOPING.md):
+ * as the program, as the first word of a command line, and as a fork's execPath. A guard inside the process, not a
+ * sandbox.
  */
 export function guardPrograms() {
   const refuse = (file) => {
@@ -658,7 +659,7 @@ export async function main(argv, { fetchImpl = fetch, log = console.log } = {}) 
     }
     // A package under the GPL, LGPL or AGPL, or with a packed font under the GPL, also gets its archives in the pinned
     // snapshot, with their SHA-512: the source of the version shipped, which CTAN stops keeping at its next update
-    // (the licence gate).
+    // (the licence review).
     const gplOwners = new Set(gplPacked.map((f) => f.package));
     const licences = (names) =>
       Object.fromEntries(

@@ -1,8 +1,8 @@
 // The queue of a timing window (test/speed/README.md): the whole list of runs as one script behind the
-// hold, so that nothing waits for a person and nothing goes wrong in the middle without a trace. Window 1 lost 11 hours
-// to memory, a calibration spent while the hold waited, a runner that stopped, a run started on battery, a stray test
-// run that rebuilt a worktree, orphaned watchers and the midnight stop. The hold covers the start; the queue covers the
-// rest:
+// hold, so that nothing waits for a person and nothing goes wrong in the middle without a trace. The first window
+// lost 11 hours to memory, a calibration spent while the hold waited, a runner that stopped, a run started on
+// battery, a stray test run that rebuilt a worktree, orphaned watchers and the midnight stop. The hold covers the
+// start; the queue covers the rest:
 //  - a time limit of twice its estimate on every step: on a timeout the queue ends the step and its children (the
 //    power watcher and an outside helper too) and records it. A measure or an optional run that times out is recorded
 //    and the queue goes on. A judged run that times out goes to its one rerun; a second timeout stops the queue;
@@ -11,7 +11,8 @@
 //    noisy pairs, drift), which measures again with a fresh calibration, at most twice, without using the rerun; 4 (or
 //    2) a tool fault or a refused calibration, which stops the queue;
 //  - the witness is read before judging: a missing field, or an early start on side A, stops that run as a tool fault
-//    (it is void); an early start on side B in a row that does not allow it fails that half (rule 3.3.11 applies);
+//    (it is void); an early start on side B in a row that does not allow it fails that half (the pass rule's one
+//    rerun applies);
 //  - the epoch: no step starts when the plan's epoch is not today's date (make the plan again in the sitting that
 //    runs it), and no step starts when the data image staged in its worktree is not the one the plan expects;
 //  - a calibration that is refused at its start (no result file) is measured again once, then the window stops;
@@ -61,7 +62,10 @@ export interface QueueStep {
   calibration?: string;
   /** judged: compare.js's arguments after `--paired FILE` (`{cal}` stands for the calibration's result file). */
   judge?: string[];
-  /** Rows (doc:mode) where side B may start the next standby early (the redesign's follow and flag rows); never side A. */
+  /**
+   * Rows (doc:mode) where side B may start the next standby early (the follow and flag rows; test/speed/README.md,
+   * "The witness"). Never side A.
+   */
   earlyOnB?: string[];
   /** The data image this step needs staged in its worktree: the start of the index file's hash (the `dataSha` of a result file). */
   expectData?: string;
@@ -375,7 +379,8 @@ export async function runQueue(plan: QueuePlan, env: QueueEnv): Promise<QueueSum
         remeasures++;
         continue;
       }
-      // A B early start where the row does not allow it fails the half, whatever compare.js says (rule 3.3.11 applies).
+      // A B early start where the row does not allow it fails the half, whatever compare.js says (the pass rule's
+      // one rerun applies).
       const judged = verdict.code === 0 && w.failures.length > 0 ? 1 : verdict.code;
       const why = w.failures.length > 0 ? ` (witness: ${w.failures.join('; ')})` : '';
       if (judged === 0) {
@@ -412,7 +417,7 @@ export async function runQueue(plan: QueuePlan, env: QueueEnv): Promise<QueueSum
 // ---- the real surroundings --------------------------------------------------------------------------------------
 
 export interface HoldConfig {
-  /** The least free memory before a step, MiB (window 2: 3,200). */
+  /** The least free memory before a step, MiB (3,200 in the second window). */
   minFreeMiB: number;
   /** The folder whose existence means another measurement holds the machine (locks/timing); made for each step. */
   lockDir: string | null;

@@ -1,4 +1,4 @@
-// The engine's notices (engine/engine-notices.json; the licence gate): each component's links are
+// The engine's notices (engine/engine-notices.json; docs/HISTORY.md, 2026-10-31): each component's links are
 // the part the build's link check gives it, and every part of the link map the build recorded is a component; every
 // notice file is pinned and present; THIRD_PARTY_NOTICES.md's table is the one the manifest gives; and the VSIX scan
 // requires each file wherever the engine ships.

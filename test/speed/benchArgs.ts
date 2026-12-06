@@ -47,13 +47,13 @@ export interface BenchArgs {
   /** The follow row: how long its untimed quick pass may run before it is cancelled, ms (0: cancelled at once). */
   followCancelMs: number;
   /**
-   * TeX's frozen clock for both hosts (fix 1c): "fixed" (assets.ts FIXED_DATES, 2023-11-14), "auto" (12:00 UTC on
+   * TeX's frozen clock for both hosts: "fixed" (assets.ts FIXED_DATES, 2023-11-14), "auto" (12:00 UTC on
    * the run's local date, made fresh for the run), or an epoch in seconds. A calibration and its test use one epoch:
    * the test is given the calibration's (bench.js prints it and the result file records it).
    */
   epoch: 'fixed' | 'auto' | string;
   /**
-   * Fix 1h: before each timed cold, quick or save compile, wait (outside the timing) until each host's standby is
+   * Before each timed cold, quick or save compile, wait (outside the timing) until each host's standby is
    * ready, at most this many ms; 0 turns the wait off (--no-standby-wait). Follow and fresh rows never wait: the
    * follow row measures the very wait, and a fresh row starts its host on purpose.
    */

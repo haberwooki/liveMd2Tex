@@ -95,8 +95,8 @@ export function tinyPng(width = 64, height = 40): Buffer {
  * The Markdown corpus (test/converter/corpus, CC0) as project folders, with the figures and the
  * bibliography the documents refer to, drawn or written here: P9 notes, P10 paper (references.bib with an entry
  * for every cited key, figures/ratio.png, figures/spectrum.pdf), P16 README (docs/logo.png), P17 Obsidian note;
- * and two of the Markdown stand-ins (test/converter/m1, CC0): markdown-unsupported (one warning per unsupported
- * construct) and markdown-tex-error (a TeX error on a known Markdown line).
+ * and two of the Markdown stand-ins (test/converter/markdownPdf, CC0): markdown-unsupported (one warning per
+ * unsupported construct) and markdown-tex-error (a TeX error on a known Markdown line).
  */
 export async function materializeMarkdownCorpus(target: string): Promise<CorpusProject[]> {
   const corpus = path.join(root, 'test', 'converter', 'corpus');
@@ -119,9 +119,9 @@ export async function materializeMarkdownCorpus(target: string): Promise<CorpusP
   put('P10', 'P10-paper.md', { 'references.bib': bib, 'figures/ratio.png': tinyPng(), 'figures/spectrum.pdf': await responseFigure() });
   put('P16', 'P16-github-readme.md', { 'docs/logo.png': tinyPng(48, 48) });
   put('P17', 'P17-obsidian-note.md', { 'phonon-dispersion.png': tinyPng(), 'spectrum-sketch.png': tinyPng(80, 50) });
-  const m1 = path.join(root, 'test', 'converter', 'm1');
-  put('markdown-unsupported', 'unsupported.md', {}, m1);
-  put('markdown-tex-error', 'tex-error.md', {}, m1);
+  const standIns = path.join(root, 'test', 'converter', 'markdownPdf');
+  put('markdown-unsupported', 'unsupported.md', {}, standIns);
+  put('markdown-tex-error', 'tex-error.md', {}, standIns);
   return out;
 }
 

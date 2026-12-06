@@ -1,6 +1,6 @@
 // In VS Code: "Add a package from a file" with "Only for this project" writes through the
 // extension's own confined write, so a folder reached through a link (a Windows junction here) that leads outside
-// the workspace gets nothing, while a plain project folder gets the package. Files are made in a gate2/
+// the workspace gets nothing, while a plain project folder gets the package. Files are made in a packageInstall/
 // folder of the test workspace and beside the workspace, inside the throwaway profile, and removed afterwards.
 
 import * as assert from 'node:assert/strict';
@@ -34,12 +34,12 @@ describe('writes into the project stay in it', function () {
     if (!ws) {
       this.skip();
     }
-    folder = path.join(ws as string, 'gate2');
+    folder = path.join(ws as string, 'packageInstall');
     outside = path.join(path.dirname(ws as string), 'outside-for-writes');
     mkdirSync(folder, { recursive: true });
     mkdirSync(outside, { recursive: true });
-    source = path.join(path.dirname(ws as string), 'gate2pkg.sty');
-    writeFileSync(source, '\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesPackage{gate2pkg}[2026/10/16 test]\n\\endinput\n');
+    source = path.join(path.dirname(ws as string), 'installpkg.sty');
+    writeFileSync(source, '\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesPackage{installpkg}[2026/10/16 test]\n\\endinput\n');
   });
 
   after(() => {
@@ -60,7 +60,7 @@ describe('writes into the project stay in it', function () {
     assert.deepEqual(refused.packages, []);
     assert.deepEqual(readdirSync(outside), [], 'a file was written outside the workspace');
     const added = await api.addPackageFiles([source], folder);
-    assert.deepEqual(added.packages, ['gate2pkg']);
-    assert.ok(existsSync(path.join(folder, 'gate2pkg.sty')));
+    assert.deepEqual(added.packages, ['installpkg']);
+    assert.ok(existsSync(path.join(folder, 'installpkg.sty')));
   });
 });

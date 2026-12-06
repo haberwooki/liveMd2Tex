@@ -1,5 +1,5 @@
-// Previews, saves, links and encodings in VS Code, small documents in a gate1/ folder of the test workspace, removed
-// afterwards:
+// Previews, saves, links and encodings in VS Code, small documents in a compileRobustness/ folder of the test
+// workspace, removed afterwards:
 // - a preview the user closed stays closed while typing compiles, until the compile command opens it;
 // - two quick saves while the file watcher lags: the PDF next to the source holds the second text, and a change
 //   by another program to an open, saved file compiles in "On save" mode;
@@ -49,7 +49,7 @@ describe('previews, saves, links and encodings in VS Code', function () {
       this.skip();
     }
     api.setEngineExecArgv(engineStubArgs);
-    folder = path.join(ws as string, 'gate1');
+    folder = path.join(ws as string, 'compileRobustness');
     mkdirSync(folder, { recursive: true });
     await vscode.workspace.getConfiguration(COMMAND_PREFIX).update('compileOn', 'pause', vscode.ConfigurationTarget.Global);
   });

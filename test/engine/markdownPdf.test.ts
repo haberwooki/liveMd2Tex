@@ -1,6 +1,6 @@
 // The Markdown exit criteria at Node level (docs/DESIGN.md#testing), on public documents: Markdown typeset through the
 // extension's own route (test/engine/markdownRoute.ts) with zero "Missing character" lines: the Markdown corpus
-// P9, P10, P16 and P17, and the CC0 stand-ins of test/converter/m1 (the XeTeX notes template with its font
+// P9, P10, P16 and P17, and the CC0 stand-ins of test/converter/markdownPdf (the XeTeX notes template with its font
 // fallback, accented names in Latin Modern, the example preset's letter mode, the biblatex mapping, one warning
 // per unsupported construct). The PDF's text is read as the viewer reads it (pdf.js). Private documents are
 // typeset the same way by the private test overlay, when there is one. Results (numbers only) go to ../s1_runs/.
@@ -18,12 +18,12 @@ import { pdfText, squeeze } from '../support/pdfText';
 import { record, writeResults } from './support';
 import { folderFs, markdownEngineService, memoryFs, typesetMarkdown, type TypesetMarkdown } from './markdownRoute';
 
-const m1 = path.join(root, 'test', 'converter', 'm1');
-const read = (name: string) => readFileSync(path.join(m1, name), 'utf8');
+const standIns = path.join(root, 'test', 'converter', 'markdownPdf');
+const read = (name: string) => readFileSync(path.join(standIns, name), 'utf8');
 
 /** The project of a stand-in: the file alone (its text is passed separately) and refs.bib, in memory. */
 function standIn(_name: string): ReturnType<typeof memoryFs> {
-  return memoryFs(new Map([['refs.bib', new Uint8Array(readFileSync(path.join(m1, 'refs.bib')))]]));
+  return memoryFs(new Map([['refs.bib', new Uint8Array(readFileSync(path.join(standIns, 'refs.bib')))]]));
 }
 
 function summary(name: string, t: TypesetMarkdown) {
@@ -64,7 +64,7 @@ describe('Markdown typeset through the engine, public documents (Node)', functio
       this.skip(); // needs node scripts/stage-engine.mjs --data after the build
     }
     service = s as EngineService;
-    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-m1-'));
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-markdownPdf-'));
     corpus = await materializeMarkdownCorpus(tmp);
   });
 

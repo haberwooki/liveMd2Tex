@@ -12,7 +12,8 @@
 // different runs an hour apart, as a ledger has them: closer to real, but only two files' worth of combinations).
 //
 // Policies compared, on the same first run:
-//  - whole (window 2): a FAIL in the first run, then a rerun of every row with fresh blocks; reverted only if the rerun fails too.
+//  - whole (the second window's policy): a FAIL in the first run, then a rerun of every row with fresh blocks;
+//    reverted only if the rerun fails too.
 //  - rows (the ledger): a FAIL in the first run, then a rerun of the failed rows alone with fresh blocks of their own and a fresh
 //    calibration, Holm over the planned family of the whole judgment; reverted only if a row fails again.
 // The stored blocks are few (two files give 8 blocks of a row, 4 for the test and 4 for the calibration), so the second run
@@ -131,7 +132,7 @@ export interface Scenario {
 export interface PolicyRates {
   /** Runs whose first run failed (before any rerun). */
   firstFail: number;
-  /** Reverted by the window-2 policy: the whole run again, both fail. */
+  /** Reverted by the second window's policy: the whole run again, both fail. */
   whole: number;
   /** Reverted by the ledger policy: the failed rows again, a row fails again. */
   rows: number;
@@ -149,7 +150,7 @@ export function simulate(template: Run, pool: Map<string, Block[]>, rows: string
       continue;
     }
     first++;
-    // window 2: every row again, fresh blocks and calibration
+    // the second window's policy: every row again, fresh blocks and calibration
     const dw = draw(template, pool, rows, scenario.slow, r, cross);
     if (failedRows(dw.test, dw.cal, rows, rows).length > 0) {
       whole++;
@@ -195,7 +196,7 @@ if (require.main === module) {
   const trials = Number(arg('--trials', '1500'));
   const cross = process.argv.includes('--cross');
   console.log(`${cross ? 'cross-run draws (test from one file, calibration from the other)' : 'split draws (half of the stored blocks each)'}; A/A files: ${files.length}; rows: ${rows.length} (${rows.join(', ')}); blocks per row: ${rows.map((k) => pool.get(k)?.length).join(',')}; trials ${trials} per scenario`);
-  console.log('| scenario | first run FAILs | reverted, whole rerun (window 2) | reverted, failed rows rerun (ledger) |');
+  console.log('| scenario | first run FAILs | reverted, whole rerun (second window) | reverted, failed rows rerun (ledger) |');
   console.log('|---|---|---|---|');
   for (const s of SCENARIOS(rows)) {
     const x = simulate(runs[0], pool, rows, s, trials, Number(arg('--seed', '12345')), cross);

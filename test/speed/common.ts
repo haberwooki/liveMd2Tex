@@ -50,7 +50,7 @@ const realClocks: Clocks = { wall: () => Date.now(), mono: () => performance.now
 
 /**
  * cancelAfter for a pass that `start` begins, with its clock times: when it began and ended (ms since the epoch), how
- * long it ran, and whether it was cancelled (fix 1a; the follow row's untimed pass).
+ * long it ran, and whether it was cancelled (the follow row's untimed pass).
  */
 export async function timedCancelAfter(start: () => Promise<unknown>, ms: number, cancel: () => Promise<unknown> | void, clocks: Clocks = realClocks): Promise<UntimedPass> {
   const startedAt = clocks.wall();
@@ -201,7 +201,7 @@ export function option(argv: string[], name: string, fallback: string | number, 
 }
 
 /**
- * The build a run measures: the commit, whether the tree has changes, and the host bundles' hashes (fix 1b). `git`
+ * The build a run measures: the commit, whether the tree has changes, and the host bundles' hashes. `git`
  * is run in `repo`; a failure gives commit null and dirty true, so a run never claims a clean commit it could not see.
  */
 export function buildRecord(repo = root, run: (args: string[]) => string = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', windowsHide: true })): BuildRecord {

@@ -1,5 +1,6 @@
-// Window 2's queue plan (test/speed/queuePlan.ts): every judged run has its calibration before it, a calibration and its
-// test share one epoch, the base's own bench options parse, and the two sittings split the list without a gap.
+// The second window's queue plan (test/speed/queuePlan.ts): every judged run has its calibration before it, a
+// calibration and its test share one epoch, the base's own bench options parse, and the two sittings split the list
+// without a gap.
 
 import * as assert from 'node:assert/strict';
 import { parseBenchArgs } from '../speed/benchArgs';
@@ -10,7 +11,7 @@ import { benchReadsEpoch, windowTwoPlan, windowTwoSteps } from '../speed/queuePl
 
 const o = { base: '/w/base', n: '/w/n', p: '/w/p', out: '../speed_runs/window2', epoch: '1793793600' };
 
-describe('window 2\'s queue plan', () => {
+describe('the second window\'s queue plan', () => {
   const steps = windowTwoSteps(o);
   const byName = new Map(steps.map((s) => [s.name, s]));
 
@@ -88,7 +89,7 @@ describe('window 2\'s queue plan', () => {
   });
 });
 
-describe('window 2\'s queue plan: the epoch, the images and the benches', () => {
+describe('the second window\'s queue plan: the epoch, the images and the benches', () => {
   it('carries the epoch in the plan, so the queue can refuse another date', () => {
     assert.equal(windowTwoPlan(o).epoch, o.epoch);
   });

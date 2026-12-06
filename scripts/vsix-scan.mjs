@@ -88,7 +88,7 @@ export function engineNoticeFiles(file = path.join(root, 'engine', 'engine-notic
 }
 
 /**
- * Each licence text and notice in a package must be the pinned one, not only present (the licence gate):
+ * Each licence text and notice in a package must be the pinned one, not only present (the licence review):
  * the engine's notices at their SHA-256 in engine/engine-notices.json, the texts from LICENSES/ at theirs in
  * engine/bundle-licences.json, and LICENSE (as LICENSE.txt and dist/licenses/GPL-3.0.txt) at the GPL-3.0's. A file
  * that is missing is for missingNotices to report.
@@ -130,7 +130,7 @@ function pinnedEngineRecord(pinsFile = path.join(root, 'engine', 'pins.json'), r
 }
 
 /**
- * Check 1, the engine is the pinned one: the wasm's and the glue's SHA-256 are engine/pins.json's livemd2tex-engine
+ * The engine is the pinned one: the wasm's and the glue's SHA-256 are engine/pins.json's livemd2tex-engine
  * entries, and the wasm's is engine/engine-build.json's output hash. The glue is Emscripten's own, so its hash is
  * what vouches for every line the allow-list reviews.
  */
@@ -161,7 +161,7 @@ export function pinnedEngine(entries, pinsFile, recordFile) {
 }
 
 /**
- * Checks 2, 4, 5 and 6, on the wasm read as latin1 and on the glue: no libpaper (GPL-2.0-only, which does not
+ * On the wasm read as latin1 and on the glue: no libpaper (GPL-2.0-only, which does not
  * combine with the extension's GPL-3.0-or-later code: its paper table, PAPERSIZE, PAPERCONF and /etc/papersize
  * absent, and dvipdfmx's own paper table present), no MakeIndex, no LuaTeX or luaffi, no remote-fetch code. The
  * strings are the build's own list (engine/build/tools/wasm-inspect.mjs), so the build and the scan check the same.
@@ -184,7 +184,7 @@ export function engineStrings(entries) {
 }
 
 /**
- * Check 3, no shell, no socket, no network, no dynamic loading: every import of the wasm, resolved through the
+ * No shell, no socket, no network, no dynamic loading: every import of the wasm, resolved through the
  * glue's wasmImports, is on engine/engine-build.json's list and none is denied, whatever the list says; the build
  * record shows NODERAWSOCKETS, NODERAWFS and NODEFS off; and the glue's watched names (SOCKFS, createSocket,
  * spawnSync, child_process) appear only in the comments engine/build/glue-allow.json reviews for this glue.
@@ -270,7 +270,7 @@ export function noticesForEngine(entries, noticesFile = path.join(root, 'engine'
 }
 
 /**
- * Check 8, the memory header: the build record's layout has the 64 MiB initial memory the worker restores after
+ * The memory header: the build record's layout has the 64 MiB initial memory the worker restores after
  * each program (HEADER_BYTES), the stack first and 8 MiB, and its data and static end below the header; the
  * shipped wasm's own memory says the same.
  */
@@ -324,7 +324,7 @@ export function missingNotices(entries) {
       'extension/dist/licenses/LPPL-1.3c.txt',
     );
   }
-  // The engine: the notices of every part linked into it (engine/engine-notices.json; the licence gate).
+  // The engine: the notices of every part linked into it (engine/engine-notices.json; docs/HISTORY.md, 2026-10-31).
   if (entries.has(WASM)) {
     required.push(...engineNoticeFiles());
   }

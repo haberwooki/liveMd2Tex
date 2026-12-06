@@ -19,7 +19,7 @@ import { root } from '../support/helpers';
 export const FIXED_DATES: Readonly<Record<string, string>> = Object.freeze({ SOURCE_DATE_EPOCH: '1700000000', FORCE_SOURCE_DATE: '1' });
 
 /**
- * The frozen clock of a run (fix 1c): 12:00 UTC on the local calendar date of `now`, in seconds since the epoch, as
+ * The frozen clock of a run: 12:00 UTC on the local calendar date of `now`, in seconds since the epoch, as
  * text. Its UTC day is the run's local date whatever the time zone, so P's key and day check, which reads the UTC day
  * of SOURCE_DATE_EPOCH under FORCE_SOURCE_DATE=1 and compares it with the dump's local day, never refuses a check
  * because the run started in the evening (west of UTC, an epoch set to a start late in the evening would otherwise

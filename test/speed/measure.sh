@@ -46,7 +46,7 @@ freegb() {
   powershell -NoProfile -Command '[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1)' | tr -d '\r'
 }
 
-# A run on battery is refused before anything waits (fix 1g); bench.js reads the status again and stops at the first
+# A run on battery is refused before anything waits; bench.js reads the status again and stops at the first
 # reading that is not mains.
 refuse_battery() {
   if [ "$(power)" = "battery" ]; then

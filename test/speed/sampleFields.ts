@@ -7,7 +7,7 @@ import type { AfterTex, Sample } from './samples';
 type Probe = Record<string, number> | undefined;
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 
-/** The start's parts of the job's worker (fix 1i): the thread's boot, the mount, the header copy. */
+/** The start's parts of the job's worker: the thread's boot, the mount, the header copy. */
 export function startParts(workerBootMs: number | undefined, probe: Probe): Pick<Sample, 'workerBootMs' | 'prepMountFilesMs' | 'prepHeaderCopyMs'> {
   return {
     ...(num(workerBootMs) ? { workerBootMs } : {}),
@@ -16,7 +16,7 @@ export function startParts(workerBootMs: number | undefined, probe: Probe): Pick
   };
 }
 
-/** The five parts after an XeLaTeX job's last TeX pass (fix 1l), or nothing when the worker did not report them. */
+/** The five parts after an XeLaTeX job's last TeX pass, or nothing when the worker did not report them. */
 export function afterTexOf(probe: Probe): { afterTex?: AfterTex } {
   const k = ['xdvRestoreBeforeMs', 'xdvStartupMs', 'xdvRunMs', 'xdvRunCpuMs', 'xdvRestoreAfterMs', 'xdvReadPdfMs'] as const;
   if (!probe || !k.every((name) => num(probe[name]))) {

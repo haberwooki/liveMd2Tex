@@ -1,5 +1,5 @@
 // The engine's components and their notices (engine/engine-notices.json; THIRD_PARTY_NOTICES.md, "Inside the engine";
-// the licence gate). The table in THIRD_PARTY_NOTICES.md and the NOTICE of an engine release
+// docs/HISTORY.md, 2026-10-31). The table in THIRD_PARTY_NOTICES.md and the NOTICE of an engine release
 // are written from the manifest. test/unit/engineNotices.test.ts checks that the table is, that each component's
 // links are the part the build's link check gives it (engine/build/tools/link-report.mjs, LINK_PARTS), and that
 // every part of the link map engine/engine-build.json records is a component.

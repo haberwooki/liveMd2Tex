@@ -1,5 +1,5 @@
-// Waiting for a ready standby before a timed compile (fix 1h), and reading the witness of which order each compile
-// used (fix 1m). Window 1's standby start hid a fault of the paired rows: an untimed pass came right before a timed
+// Waiting for a ready standby before a timed compile, and reading the witness of which order each compile
+// used. The first window's standby start hid a fault of the paired rows: an untimed pass came right before a timed
 // one, and only the host whose standby was ready (B) saved the start. Both hosts now wait, outside the timing.
 
 import { sleep as realSleep } from './common';
@@ -42,7 +42,7 @@ export async function waitForStandby(hosts: WaitHost[], limitMs = 5000, pollMs =
   }
 }
 
-/** The witness fields of a result's probe record (fix 1m), or nothing when the host did not report them. */
+/** The witness fields of a result's probe record, or nothing when the host did not report them. */
 export function witnessOf(probe: Record<string, number> | undefined): Pick<Sample, 'standbyEarly' | 'standbyOrder' | 'standbyAtArrival'> {
   const e = probe?.standbyEarly;
   const o = probe?.standbyOrder;
@@ -55,7 +55,10 @@ export function witnessOf(probe: Record<string, number> | undefined): Pick<Sampl
 }
 
 export interface WitnessOptions {
-  /** Rows (doc:mode) where side B may start the next standby early: the redesign's follow and flag rows. Never side A. */
+  /**
+   * Rows (doc:mode) where side B may start the next standby early: the follow and flag rows (test/speed/README.md,
+   * "The witness"). Never side A.
+   */
   earlyOnB?: string[];
   /** Rows exempt from the early-start rule on both sides (doc:mode): a row built to start the next standby early. */
   exempt?: string[];
@@ -64,7 +67,10 @@ export interface WitnessOptions {
 export interface WitnessResult {
   /** A bench fault: a missing field, or an early start on side A. The run is void, not judged. */
   faults: string[];
-  /** A half that fails (plan section 7): an early start on side B in a row that does not allow it. Counted per row; rule 3.3.11 applies. */
+  /**
+   * A half that fails: an early start on side B in a row that does not allow it. Counted per row; the pass rule's one
+   * rerun applies.
+   */
   failures: string[];
 }
 

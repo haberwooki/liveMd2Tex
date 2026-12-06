@@ -357,7 +357,7 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   compares page counts, the package scan, the log's error lines, each step's exit code, `.aux`, `.bbl`, `.xdv`,
   SyncTeX, the log without its banner, the PDF after its producer strings and dates are masked, and per page the
   boxes, fonts, images, annotations and text. `--make-docs` writes the public corpus as project folders; `--banners`,
-  `--formats` and `--timing` give the other figures of the comparison. The report names both commits. A document
+  `--formats` and `--quiet-timing` give the other figures of the comparison. The report names both commits. A document
   marked private is compared by counts and hashes, and nothing of its text is written. Keep it for every later engine
   change.
 - **The first comparison** (2026-11-04) is in docs/HISTORY.md.
@@ -444,7 +444,7 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
   text decoding (at `-O3` Emscripten's default decodes short strings in JavaScript, which gives other characters
   for invalid UTF-8). Another level may replace `-O3` at the yearly TeX Live rebuild, if it builds in its own
   root, passes the build's checks and the font check, measures with the shake-down paired against the shipped level
-  with every PDF the same, passes the recursion case with the workers' stack, and passes its own gate.
+  with every PDF the same, passes the recursion case with the workers' stack, and passes its own review.
 - **Runtimes.** The smoke test runs under Node 22 and 24, and under VS Code's own runtime (`Code.exe` with
   `ELECTRON_RUN_AS_NODE=1`; on 2026-10-31 Electron 43.7.7 with Node 24.21.0 and V8 15.0). The engine's workers need a
   larger stack than Node's default: with `resourceLimits: { stackSizeMb: 16 }` TeX's own `expand_depth` stops a
@@ -609,7 +609,7 @@ Tests: `test/engine/v0.test.ts` (`npm run test:engine`) and `test/integration/v0
   forgotten.
 - Each compile's log line has its latency: last keystroke to preview, event to PDF, event to preview.
 
-Tests: `test/engine/m2a.test.ts` and `test/engine/liveSession.test.ts` (`npm run test:engine`). The session
+Tests: `test/engine/live.test.ts` and `test/engine/liveSession.test.ts` (`npm run test:engine`). The session
 lasts `M2A_SESSION_SECONDS` (600 for the ten-minute session, 45 by default); `M2A_NEXT_PASS=on` or `both` adds
 the early runs and `M2A_PREAMBLE=1` the preamble format, as the file's header says.
 
@@ -781,7 +781,8 @@ The converter runs on the extension host's thread, so it runs as few times as it
 generated-LaTeX view share one conversion per document version, and the log gives each conversion's time (about
 150 ms for a 4,400-line note).
 
-Tests: `test/converter/m1.test.ts` (`npm run test:unit`) and `test/engine/m1.test.ts` (`npm run test:engine`).
+Tests: `test/converter/markdownPdf.test.ts` (`npm run test:unit`) and `test/engine/markdownPdf.test.ts`
+(`npm run test:engine`).
 
 ## Click-to-source and source-to-PDF (SyncTeX)
 
@@ -968,8 +969,8 @@ The Extra Packages add-on is released on GitHub (`extra-data-ae9dbba-2`), but no
 it from its pin (`livemd2tex-extra-data` in `engine/pins.json`); `LIVEMD2TEX_EXTRA_DATA` overrides the pin with a
 local build ("The TeX engine"). The engine tests read it, and `scripts/run-integration.mjs` hands its `.vsix` to
 the VS Code tests, which install it into the throwaway profile as a user would. The core data comes from its pin in
-the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/m6.test.ts`, `test/engine/m6.test.ts` and
-`gate2.test.ts`, `test/integration/m6.test.ts`.
+the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/packageHelp.test.ts`,
+`test/engine/packageHelp.test.ts` and `packageInstall.test.ts`, `test/integration/packageHelp.test.ts`.
 
 ## New documents, the walkthrough and help for TeX errors
 
@@ -1004,9 +1005,9 @@ the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/m6.test.ts
   on its own line). Fixtures: `test/fixtures/shell-escape/`; test: `test/engine/shellEscapeNote.test.ts`.
 
 Tests: `test/unit/templates.test.ts`, `newDocumentPlace.test.ts`, `errorHelp.test.ts`, `storeReadme.test.ts` and
-`walkthrough.test.ts`; `test/engine/newDocuments.test.ts` and `errorHelp.test.ts`; `test/integration/m4.test.ts`. By
-hand, waiting for its testers: `test/manual/walkthrough-timed.md`, the timed check that a newcomer reaches a PDF
-from the walkthrough alone in under 10 minutes.
+`walkthrough.test.ts`; `test/engine/newDocuments.test.ts` and `errorHelp.test.ts`;
+`test/integration/newDocuments.test.ts`. By hand, waiting for its testers: `test/manual/walkthrough-timed.md`, the
+timed check that a newcomer reaches a PDF from the walkthrough alone in under 10 minutes.
 
 ## The data sets: core-data and extra-data (released as core-data-ae9dbba-2 and extra-data-ae9dbba-2)
 
@@ -1242,7 +1243,7 @@ its unit tests use tiny made-up archives.
 - **Still open.** Our own copy of the snapshot after the first build.
 
 Tests: `test/unit/xz.test.ts`, `tar.test.ts`, `tlpdb.test.ts`, `bundle.test.ts`, `dataImage.test.ts`,
-`fontLists.test.ts`, `workflows.test.ts`, `dataRelease.test.ts` and `m6.test.ts` (`npm run test:unit`);
+`fontLists.test.ts`, `workflows.test.ts`, `dataRelease.test.ts` and `packageHelp.test.ts` (`npm run test:unit`);
 `test/engine/bundleEngine.test.ts` (`npm run test:engine`).
 
 ## How many documents compile
@@ -1255,7 +1256,7 @@ in `.github/workflows/coverage.yml`, by hand. In the public repository the runne
 The arXiv frame is kept and cannot run: it waits for arXiv's permission. `engine/coverage-frame.json` sets
 `harvest.enabled` to false, so the `sample` and `fetch` stages refuse to start; the workflow's `pin` and `sources`
 jobs have `if: false`, and no choice of the `job` input reaches them. Running it later needs arXiv's agreement
-first, then a change to the method, to that file and to the workflow, and a gate.
+first, then a change to the method, to that file and to the workflow, and a review.
 
 1. **Build the data packages.** A run of the bundle workflow (about 25 minutes on the first run's numbers); note
    its run id. Its `bundle-packages` artifact is kept 3 days.

@@ -4,8 +4,8 @@
 //
 // A block's line holds its samples, the host restarts, the power readings taken since the last line (the last of them
 // taken right after the block ended), and the carried state of the row, which the next block of the row starts from:
-// a shard that resumes a row loads it, so a resumed block starts from the state an uninterrupted run would have had
-// (gate review, change 1). A torn last line (a kill during the write) is dropped; a bad line anywhere else is an error.
+// a shard that resumes a row loads it, so a resumed block starts from the state an uninterrupted run would have had.
+// A torn last line (a kill during the write) is dropped; a bad line anywhere else is an error.
 
 import { existsSync, readFileSync } from 'node:fs';
 import type { DocumentState } from '../../src/extension/compile/pipeline';

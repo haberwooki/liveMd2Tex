@@ -213,7 +213,7 @@ for (const [name, dir] of [...bundledPackages].sort((a, b) => a[0].localeCompare
   index.push(`${name} ${pkg.version}: ${typeof pkg.license === 'string' ? pkg.license : JSON.stringify(pkg.license)} -> ${out}`);
 }
 // pako is "MIT AND Zlib": its LICENSE holds the MIT part, and the zlib notice of Jean-loup Gailly and Mark Adler is
-// in its zlib sources' headers; it is added from there (the licence gate).
+// in its zlib sources' headers; it is added from there (the licence review).
 const pakoDir = bundledPackages.get('pako');
 if (pakoDir) {
   const header = readFileSync(path.join(pakoDir, 'lib', 'zlib', 'deflate.js'), 'utf8').match(/^\/\/ \(C\) 1995[\s\S]*?(?=\n\n|\n[^/])/m)?.[0];

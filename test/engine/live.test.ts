@@ -38,7 +38,7 @@ describe('live preview (engine level): confinement, watched files, quick passes,
     if (!stagedEngine(this)) {
       return;
     }
-    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-m2a-'));
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-live-'));
     engine = service();
     projects = await materializeCorpus(path.join(tmp, 'corpus'), docstripWith(engine));
   });

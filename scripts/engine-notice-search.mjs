@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Development tool for the engine's notices (engine/engine-notices.json, "search"; THIRD_PARTY_NOTICES.md,
-// "Inside the engine"; the licence gates). A library the engine links (engine-build.json's link map,
+// "Inside the engine"; docs/HISTORY.md, 2026-10-31). A library the engine links (engine-build.json's link map,
 // by part) can hold code by other authors under terms of their own, and the link check cannot see below the
 // archive. This tool helps a person find that code; it is an aid to reading, not a proof. It reads the engine's
 // pinned source archives and searches the compiled sources of every linked library for licence clauses, written

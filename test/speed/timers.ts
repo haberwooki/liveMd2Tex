@@ -106,7 +106,7 @@ export function timersTable(run: Run): string[] {
       }
     }
   }
-  // Peak memory per document (rule 3.3.8): the host's peak resident set after the document's rows, per side.
+  // Peak memory per document: the host's peak resident set after the document's rows, per side.
   const docs = Object.entries(run.memory ?? {});
   if (docs.length > 0) {
     const mib = (m: { maxRss?: number } | null | undefined) => (typeof m?.maxRss === 'number' ? String(Math.round(m.maxRss / 1048576)) : '-');

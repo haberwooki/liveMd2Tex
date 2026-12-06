@@ -1,5 +1,6 @@
-// The measuring-tool fixes 1a to 1m (test/speed/README.md), as far as they are pure functions of the
-// speed tools: one describe per fix. The fixes that need an engine are checked in the dry run (test/speed/queue.mjs).
+// The fixes to the measuring tools (test/speed/README.md), as far as they are pure functions of the
+// speed tools: one describe per fix. The fixes that need an engine are checked in the dry run (test/speed/queue.ts;
+// test/speed/README.md, the queue's dry run).
 
 import * as assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ import { isMains, parsePowerReading, startPowerWatcher, startProblem, stopProble
 import { root } from '../support/helpers';
 import type { BuildRecord, Pair, Run, RunMachine, Sample } from '../speed/samples';
 
-describe('fix 1a: per-sample clock times', () => {
+describe('per-sample clock times', () => {
   const fake = (): Clocks & { advance(ms: number): void } => {
     let t = 1_700_000_000_000;
     return { wall: () => t, mono: () => t - 1_700_000_000_000, advance: (ms) => void (t += ms) };
@@ -54,7 +55,7 @@ describe('fix 1a: per-sample clock times', () => {
   });
 });
 
-describe('fix 1b: the build of a run', () => {
+describe('the build of a run', () => {
   const machine = (build?: BuildRecord): RunMachine => ({ build }) as unknown as RunMachine;
   const build = (over: Partial<BuildRecord> = {}): BuildRecord => ({ commit: 'a'.repeat(40), dirty: false, engineHostSha: 'h1', engineWorkerSha: 'w1', ...over });
 
@@ -115,7 +116,7 @@ describe('fix 1b: the build of a run', () => {
   });
 });
 
-describe('fix 1c: the frozen clock of a run', () => {
+describe('the frozen clock of a run', () => {
   /** epochDay(epochForRun(d)) and localDay(d) for a local time `parts` in the time zone `tz` (set for the call, then restored). */
   const inZone = (tz: string, parts: [number, number, number, number, number]): { epoch: string; epochDay: string; localDay: string; naiveDay: string } => {
     const original = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -187,7 +188,7 @@ describe('fix 1c: the frozen clock of a run', () => {
   });
 });
 
-describe('fix 1d: a floor on d', () => {
+describe('a floor on d', () => {
   /** A one-host A/A run of one row with `n` pairs; `bOf(i)` is B's time in pair i (A takes 100 ms and 90 ms of CPU). */
   const tiedRun = (n: number, bOf: (i: number) => number): Run => {
     const samples: Sample[] = [];
@@ -232,7 +233,7 @@ describe('fix 1d: a floor on d', () => {
   });
 });
 
-describe('fix 1g: no measuring on battery', () => {
+describe('no measuring on battery', () => {
   it('reads a battery status: a number, none, or a failed read that counts as not mains', () => {
     assert.equal(parsePowerReading('2\r\n'), 2);
     assert.equal(parsePowerReading('1'), 1);
@@ -276,7 +277,7 @@ describe('fix 1g: no measuring on battery', () => {
   });
 });
 
-describe('fixes 1i and 1l: the sample fields from the probe record', () => {
+describe('the sample fields from the probe record', () => {
   it('keeps the start\'s parts that were reported, and leaves out the rest', () => {
     assert.deepEqual(startParts(52, { mountFilesMs: 41.2, headerCopyMs: 14.6 }), { workerBootMs: 52, prepMountFilesMs: 41.2, prepHeaderCopyMs: 14.6 });
     assert.deepEqual(startParts(0, undefined), { workerBootMs: 0 });
@@ -308,7 +309,7 @@ describe('fixes 1i and 1l: the sample fields from the probe record', () => {
   });
 });
 
-describe('fix 1h: a ready standby before each timed compile', () => {
+describe('a ready standby before each timed cold, quick or save compile', () => {
   /** A host whose standby is preparing for `readyAfter` ms of the fake clock. */
   const host = (name: string, clock: { t: number }, readyAfter: number): WaitHost => ({
     name,
@@ -347,7 +348,7 @@ describe('fix 1h: a ready standby before each timed compile', () => {
   });
 });
 
-describe('fix 1m: the witness of the order each compile used', () => {
+describe('the witness of the order each compile used', () => {
   const sample = (over: Partial<Sample>): Sample => ({ doc: 'article', mode: 'quick', rep: 0, variant: 'A', ...over }) as Sample;
   const runOf = (samples: Sample[]): Run => ({ label: 'x', machine: {} as RunMachine, samples, hostStarts: [] });
 
@@ -394,7 +395,7 @@ describe('fix 1m: the witness of the order each compile used', () => {
   });
 });
 
-describe('fix 1j: the sequence of a live session and the replay of the rule', () => {
+describe('the sequence of a live session and the replay of the rule', () => {
   let id = 0;
   /** A compile that arrives at `at`, runs `ran` ms and ends; the worker start reported is 130 ms. */
   const c = (at: number, ran: number, over: Partial<SessionCompile> = {}): SessionCompile => ({
@@ -512,7 +513,7 @@ describe('fix 1j: the sequence of a live session and the replay of the rule', ()
   });
 });
 
-describe('fix 1k: pairs far outside the calibration', () => {
+describe('pairs far outside the calibration', () => {
   const pair = (rep: number, a: number, b: number): Pair => ({ doc: 'article', mode: 'quick', rep, a: { serviceMs: a } as Sample, b: { serviceMs: b } as Sample }) as Pair;
   const cal = new Map([['article:quick', { wall: 2 } as CalibrationRow]]);
 

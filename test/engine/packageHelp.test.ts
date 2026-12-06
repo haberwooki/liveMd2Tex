@@ -59,7 +59,7 @@ describe('package help (engine level)', function () {
       log: () => undefined,
     });
     engine.execArgv = ['--require', path.join(root, 'test', 'stubs', 'register-engine-host.cjs')];
-    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-m6-'));
+    tmp = mkdtempSync(path.join(os.tmpdir(), 'livemd2tex-packageHelp-'));
     projects = await materializeCorpus(path.join(tmp, 'corpus'), docstripWith(engine));
     core = await readCoreData(path.join(root, 'dist', 'data'));
     assert.ok(core?.index, 'the staged data has no package index');

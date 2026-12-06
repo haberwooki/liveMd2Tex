@@ -207,7 +207,7 @@ function sampleOf(doc: BenchDoc, mode: Mode, rep: number, prepared: PreparedComp
     hostTotalMs: result.timings.totalMs,
     ipcMs: Math.round(serviceMs - result.timings.totalMs),
     engineStartMs,
-    // Fix 1e: a pass woken in an early run counts the preamble run in its TeX time; take the early run's reach out.
+    // A pass woken in an early run counts the preamble run in its TeX time; take the early run's reach out.
     hiddenWaitMs: hiddenWaitMs({ totalMs: result.timings.totalMs, steps: result.steps.map((x) => ({ ms: x.ms, restoreMs: x.probe?.restoreMs })), mountProjectMs: result.probe?.mountProjectMs ?? 0, resultMs: result.probe?.resultMs ?? 0, reachMs: earlyReach(result) }),
     prepInstantiateMs: result.timings.instantiateMs,
     prepMountMs: result.probe?.mountStaticMs ?? 0,
@@ -302,7 +302,7 @@ async function main(): Promise<void> {
     // A calibration that started with 1.3 GB free once reached 705 MB and had to retry pairs.
     throw new Error(`${start.freeMemMB} MB free at the start, under --min-start-free-mb (${args.minStartFreeMB}): close something and start again`);
   }
-  // On battery the run does not start, and it stops at the first reading that is not mains (fix 1g). The exit
+  // On battery the run does not start, and it stops at the first reading that is not mains. The exit
   // handlers release the lock and end the watcher.
   const power = startPowerWatcher((problem) => {
     console.error(`stopping: ${problem}`);
@@ -315,7 +315,7 @@ async function main(): Promise<void> {
   if (args.journal) {
     console.log(`power plan: ${powerMode.plan ?? 'unknown'}, CPU clock ${powerMode.currentMHz ?? '?'} of ${powerMode.maxMHz ?? '?'} MHz`);
   }
-  // The frozen clock (fix 1c): one epoch for both hosts; a test is given its calibration's.
+  // The frozen clock: one epoch for both hosts; a test is given its calibration's.
   const epoch = args.epoch === 'fixed' ? null : args.epoch === 'auto' ? epochForRun() : args.epoch;
   if (epoch !== null) {
     const day = epochDay(epoch);
@@ -370,7 +370,7 @@ async function main(): Promise<void> {
     freeMemMBAtStart: start.freeMemMB,
     start,
     platform: `${os.platform()} ${os.release()}`,
-    // The build under test and the CPU timer's step (fix 1b): compare.js refuses a calibration of another build.
+    // The build under test and the CPU timer's step: compare.js refuses a calibration of another build.
     build: buildRecord(),
     cpuTimerStepMs: cpuTimerStepMs(),
     runtime: { node: process.versions.node, v8: process.versions.v8, electron: process.versions.electron ?? null },
@@ -577,7 +577,7 @@ async function main(): Promise<void> {
           }
           // Both hosts idle first: an early run still in its preamble would take CPU from this timed compile.
           const idleWaitMs = args.prepareNext && args.idleWait ? (await untilIdle(service)) + (await untilIdle(serviceB)) : undefined;
-          // Fix 1h: and both standbys ready, A's included. The alternate, cold and save rows put an untimed pass (the guard
+          // Then both standbys ready, A's included. The alternate, cold and save rows put an untimed pass (the guard
           // row's check passes, for P) right before the timed one; on the old order only the host with time to start a
           // standby would have one. The wait is for the standby, not for the check: the guard row times a compile that
           // cancels a running check. The follow and fresh rows do not wait.

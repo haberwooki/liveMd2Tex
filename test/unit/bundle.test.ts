@@ -152,7 +152,7 @@ const PACKAGES: Record<string, { record: string[]; files?: Record<string, string
     files: { 'tex/latex/noncommercial/noncommercial.sty': '% not free\n' },
   },
   // An Apache-2.0 package with a NOTICE file in its doc archive, which no set selects unless a test does (the
-  // licence gate: Apache-2.0 section 4(d) asks that a NOTICE go with the work).
+  // licence review: Apache-2.0 section 4(d) asks that a NOTICE go with the work).
   apachepkg: {
     record: ['category Package', 'relocated 1', 'runfiles size=1', ' RELOC/tex/latex/apachepkg/apachepkg.sty', 'catalogue-license apache2'],
     files: { 'tex/latex/apachepkg/apachepkg.sty': '\\ProvidesPackage{apachepkg}\n' },

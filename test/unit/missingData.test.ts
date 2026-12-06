@@ -79,8 +79,8 @@ describe('a missing engine or TeX data: skip, or fail once both data packages ar
     assert.match(run, /\} catch \(err\) \{\n\s+console\.error\(`Extra Packages add-on: [^\n]+\n[^\n]+\n\s+process\.exit\(1\);/);
     const v0 = readFileSync(path.join(root, 'test', 'integration', 'v0.test.ts'), 'utf8');
     assert.match(v0, /if \(NEEDS_ADD_ON\.has\(id\) && !addOn\) \{\n\s+missingInput\([^\n]+\n[^\n]+\n\s+ctx\.skip\(\);/);
-    const m6 = readFileSync(path.join(root, 'test', 'integration', 'm6.test.ts'), 'utf8');
-    assert.match(m6, /if \(!vsix \|\| !existsSync\(vsix\)\) \{\n\s+missingInput\([^\n]+\n[^\n]+\n\s+this\.skip\(\);/);
+    const packageHelpTest = readFileSync(path.join(root, 'test', 'integration', 'packageHelp.test.ts'), 'utf8');
+    assert.match(packageHelpTest, /if \(!vsix \|\| !existsSync\(vsix\)\) \{\n\s+missingInput\([^\n]+\n[^\n]+\n\s+this\.skip\(\);/);
   });
 
   it('every VS Code test file that needs the engine applies the rule, so none skips silently once the data is pinned', () => {

@@ -26,7 +26,10 @@ export const DEFAULT_START_MS = 130;
 /** How many earlier compiles the measured start is the median of. */
 const START_WINDOW = 5;
 
-/** Whether a compile arrived after a pause, or right after the previous one (4.1 of the redesign: a threshold of one worker start). */
+/**
+ * Whether a compile arrived after a pause, or right after the previous one: the threshold is one worker start
+ * (test/speed/README.md, "Live sessions").
+ */
 export type ArrivalKind = 'afterPause' | 'rightAfter';
 
 export interface SequenceRecord extends SessionCompile {
