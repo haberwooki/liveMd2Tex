@@ -1,5 +1,5 @@
 // Converter inputs that used to give broken LaTeX. Each case is also in the random generator
-// (robustness.test.ts), and test/engine/g1Inputs.test.ts typesets them all with no TeX error.
+// (robustness.test.ts), and test/engine/brokenLatexInputs.test.ts typesets them all with no TeX error.
 
 import * as assert from 'node:assert/strict';
 import { convertMarkdown } from '../../src/converter/markdownToLatex';

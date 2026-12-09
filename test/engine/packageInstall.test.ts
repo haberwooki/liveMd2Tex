@@ -66,39 +66,39 @@ describe('engine level: data images, and package builds beside compiles', functi
     return folder;
   }
 
-  const g2files = {
-    // The .def's name is built by a macro: no regex, and no package index, sees that g2pkg loads it.
-    'tex/latex/g2pkg/g2pkg.sty': tex(['\\ProvidesPackage{g2pkg}[2026/10/16 data image test]', '\\def\\gtwo@name{g2pkg-data}', '\\input{\\gtwo@name.def}']),
-    'tex/latex/g2pkg/g2pkg-data.def': tex(['\\typeout{IMGTEST-INDIRECT-LOADED}', '\\newcommand\\gtwo{indirect file found}']),
+  const indirectFiles = {
+    // The .def's name is built by a macro: no regex, and no package index, sees that indpkg loads it.
+    'tex/latex/indpkg/indpkg.sty': tex(['\\ProvidesPackage{indpkg}[2026/10/16 data image test]', '\\def\\indpkg@name{indpkg-data}', '\\input{\\indpkg@name.def}']),
+    'tex/latex/indpkg/indpkg-data.def': tex(['\\typeout{IMGTEST-INDIRECT-LOADED}', '\\newcommand\\indfile{indirect file found}']),
   };
 
   it('a package in a data image finds a file it loads indirectly; nothing is copied into the job', async () => {
-    const folder = await dataExtension('g2-indirect', g2files);
-    const extra = await readDataExtension(folder, 'g2-extra', expected);
+    const folder = await dataExtension('pkg-indirect', indirectFiles);
+    const extra = await readDataExtension(folder, 'pkg-extra', expected);
     assert.ok('image' in extra, 'problem' in extra ? extra.problem : '');
-    assert.deepEqual(extra.set.index.packages.g2pkg?.requires ?? [], [], 'the index saw the indirect load after all');
+    assert.deepEqual(extra.set.index.packages.indpkg?.requires ?? [], [], 'the index saw the indirect load after all');
     const doc = path.join(tmp, 'indirect-doc');
     mkdirSync(doc, { recursive: true });
-    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\usepackage{g2pkg}', '\\begin{document}', '\\gtwo.', '\\end{document}']));
+    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\usepackage{indpkg}', '\\begin{document}', '\\indfile.', '\\end{document}']));
     const prepared = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([extra]) });
     assert.deepEqual(prepared.packageScan?.missing, []);
-    assert.deepEqual(prepared.job.dataImages?.map((i) => i.id), ['g2-extra']);
+    assert.deepEqual(prepared.job.dataImages?.map((i) => i.id), ['pkg-extra']);
     assert.equal(prepared.job.texmfFiles, undefined);
     const { result } = await engine.compile(prepared.job);
     assert.ok(result.pdf, result.log.split('\n').slice(-10).join('\n'));
     assert.match(result.log, /IMGTEST-INDIRECT-LOADED/);
-    assert.match(result.log, /\/texmf-extra\/tex\/latex\/g2pkg\/g2pkg-data\.def/);
+    assert.match(result.log, /\/texmf-extra\/tex\/latex\/indpkg\/indpkg-data\.def/);
     assert.doesNotMatch(result.log, /not found/);
   });
 
   it('a file of an installed image reached without its package: "not found" once, then the image is mounted', async () => {
-    const folder = await dataExtension('g2-ondemand', g2files);
-    const extra = await readDataExtension(folder, 'g2-extra2', expected);
+    const folder = await dataExtension('pkg-ondemand', indirectFiles);
+    const extra = await readDataExtension(folder, 'pkg-extra2', expected);
     assert.ok('image' in extra);
     const doc = path.join(tmp, 'ondemand-doc');
     mkdirSync(doc, { recursive: true });
     // \csname input\endcsname hides the request from the preamble scan.
-    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\makeatletter', '\\csname input\\endcsname{g2pkg-data.def}', '\\makeatother', '\\begin{document}', '\\gtwo.', '\\end{document}']));
+    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\makeatletter', '\\csname input\\endcsname{indpkg-data.def}', '\\makeatother', '\\begin{document}', '\\indfile.', '\\end{document}']));
     // A fresh engine host: one that has read an image mounts it in every later worker, as a TeX installation
     // with the add-on would find its files.
     const fresh = new EngineService({ modulePath: path.join(root, 'dist', 'engine-host.js'), assets: () => bundledEngineAssets(root), idleMinutes: () => 0, log: () => undefined });
@@ -106,9 +106,9 @@ describe('engine level: data images, and package builds beside compiles', functi
     const first = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([extra]) });
     assert.equal(first.job.dataImages, undefined);
     const r1 = (await fresh.compile(first.job)).result;
-    assert.match(r1.log, /File `g2pkg-data\.def' not found/);
+    assert.match(r1.log, /File `indpkg-data\.def' not found/);
     const more = imagesForNotFound(r1, first);
-    assert.deepEqual(more, ['g2-extra2']);
+    assert.deepEqual(more, ['pkg-extra2']);
     const second = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([extra]), mountSets: new Set(more) });
     const r2 = (await fresh.compile(second.job)).result;
     assert.match(r2.log, /IMGTEST-INDIRECT-LOADED/);
@@ -118,34 +118,34 @@ describe('engine level: data images, and package builds beside compiles', functi
 
   it('install, update with a changed file, uninstall: each compile sees exactly the installed version', async () => {
     const files = (v: string) => ({
-      'tex/latex/g2upd/g2upd.sty': tex(['\\ProvidesPackage{g2upd}', '\\input{g2upd-data.def}']),
-      'tex/latex/g2upd/g2upd-data.def': tex([`\\typeout{IMGTEST-VERSION-${v}}`]),
+      'tex/latex/updpkg/updpkg.sty': tex(['\\ProvidesPackage{updpkg}', '\\input{updpkg-data.def}']),
+      'tex/latex/updpkg/updpkg-data.def': tex([`\\typeout{IMGTEST-VERSION-${v}}`]),
     });
     const doc = path.join(tmp, 'update-doc');
     mkdirSync(doc, { recursive: true });
-    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\usepackage{g2upd}', '\\begin{document}', 'Text.', '\\end{document}']));
+    writeFileSync(path.join(doc, 'main.tex'), tex(['\\documentclass{article}', '\\usepackage{updpkg}', '\\begin{document}', 'Text.', '\\end{document}']));
     const probe = path.join(tmp, 'probe-doc');
     mkdirSync(probe, { recursive: true });
     // A document that asks for none of the add-on's packages, and looks for its file anyway.
-    writeFileSync(path.join(probe, 'main.tex'), tex(['\\documentclass{article}', '\\IfFileExists{g2upd-data.def}{\\typeout{IMGTEST-LEAK}}{\\typeout{IMGTEST-NO-LEAK}}', '\\begin{document}', 'Text.', '\\end{document}']));
+    writeFileSync(path.join(probe, 'main.tex'), tex(['\\documentclass{article}', '\\IfFileExists{updpkg-data.def}{\\typeout{IMGTEST-LEAK}}{\\typeout{IMGTEST-NO-LEAK}}', '\\begin{document}', 'Text.', '\\end{document}']));
     const compile = async (folder: string, installed: PackageContext['installed']) => {
       const prepared = await prepareCompile({ fs: nodeFs(folder), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context(installed) });
       return { prepared, result: (await engine.compile(prepared.job)).result };
     };
     // Installed, version 1.
-    const v1 = await readDataExtension(await dataExtension('g2upd-1.0.0', files('1'), '1.0.0'), 'g2-upd', expected);
+    const v1 = await readDataExtension(await dataExtension('updpkg-1.0.0', files('1'), '1.0.0'), 'pkg-upd', expected);
     assert.ok('image' in v1);
     assert.match((await compile(doc, [v1])).result.log, /IMGTEST-VERSION-1/);
     assert.match((await compile(probe, [v1])).result.log, /IMGTEST-NO-LEAK/, 'an image the job does not list was mounted');
     // Updated to version 2, with a changed file, in a new folder (as VS Code installs an update).
-    const v2 = await readDataExtension(await dataExtension('g2upd-2.0.0', files('2'), '2.0.0'), 'g2-upd', expected);
+    const v2 = await readDataExtension(await dataExtension('updpkg-2.0.0', files('2'), '2.0.0'), 'pkg-upd', expected);
     assert.ok('image' in v2);
     const after = await compile(doc, [v2]);
     assert.match(after.result.log, /IMGTEST-VERSION-2/);
     assert.doesNotMatch(after.result.log, /IMGTEST-VERSION-1/);
     // Uninstalled: the scan says so, and no compile sees either version.
     const gone = await compile(doc, []);
-    assert.deepEqual(gone.prepared.packageScan?.missing.map((m) => m.file), ['g2upd.sty']);
+    assert.deepEqual(gone.prepared.packageScan?.missing.map((m) => m.file), ['updpkg.sty']);
     assert.doesNotMatch(gone.result.log, /IMGTEST-VERSION-/);
     assert.match((await compile(probe, [])).result.log, /IMGTEST-NO-LEAK/);
   });
@@ -210,7 +210,7 @@ describe('engine level: data images, and package builds beside compiles', functi
     }
     const scheduler = new CompileScheduler({ pauseMs: () => 50, mode: () => 'pause', hasState: () => true, run: async () => ({ cancelled: false, pdf: false, wantsFullPass: false }), cancelRunning: () => undefined });
     const picked = ['tensor.dtx', 'tensor.ins'].map((name) => ({ name, data: new Uint8Array(readFileSync(path.join(dir, name))) }));
-    const user = new UserPackages(path.join(tmp, 'globalStorage-g2', 'packages'));
+    const user = new UserPackages(path.join(tmp, 'globalStorage-user', 'packages'));
     await user.add(await preparePackages(picked, runIns(scheduler)));
     scheduler.dispose();
     const set = await user.set();
@@ -221,7 +221,7 @@ describe('engine level: data images, and package builds beside compiles', functi
     const compile = async () => {
       const prepared = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([set]) });
       assert.ok(prepared.job.texmfFiles?.some((f) => f.path === 'tex/latex/tensor/tensor.sty'));
-      return (await engine.compile(prepared.job, 'g2-user-sets')).result;
+      return (await engine.compile(prepared.job, 'pkg-user-sets')).result;
     };
     const r1 = await compile();
     assert.ok(r1.pdf);

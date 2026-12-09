@@ -1,7 +1,7 @@
 // Through the engine: the converter inputs that used to give broken LaTeX (an HTML block that
 // crosses a container, control characters, lists deeper than LaTeX allows, URLs with ~ & % # in a heading, a
 // footnote, a caption and a table) now typeset with no TeX error. The converter-level checks are in
-// test/converter/g1Inputs.test.ts.
+// test/converter/brokenLatexInputs.test.ts.
 
 import * as assert from 'node:assert/strict';
 import type { EngineService } from '../../src/extension/engine/engineService';

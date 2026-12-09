@@ -21,8 +21,8 @@ import { nodeFs } from './nodeFs';
 /** The setting that asks for early runs of the next quick pass (docs/DESIGN.md#live-behaviour), as the extension does with it on. */
 export const NEXT_PASS_ON: NextPassContext = { trusted: true, compileOn: 'pause', setting: 'all' };
 
-/** M2A_PREAMBLE=1: the session runs with the preamble format's setting on (see the header of the engine test). */
-export const PREAMBLE: NextPassContext | undefined = process.env.M2A_PREAMBLE === '1' ? { trusted: true, compileOn: 'pause', setting: 'off', preambleFormat: true } : undefined;
+/** LIVE_PREAMBLE=1: the session runs with the preamble format's setting on (see the header of the engine test). */
+export const PREAMBLE: NextPassContext | undefined = process.env.LIVE_PREAMBLE === '1' ? { trusted: true, compileOn: 'pause', setting: 'off', preambleFormat: true } : undefined;
 /** The preamble format's setting alone (what the speed tools' session runner asks for with --preamble on). */
 const PREAMBLE_ON: NextPassContext = { trusted: true, compileOn: 'pause', setting: 'off', preambleFormat: true };
 

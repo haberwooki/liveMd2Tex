@@ -610,8 +610,8 @@ Tests: `test/engine/v0.test.ts` (`npm run test:engine`) and `test/integration/v0
 - Each compile's log line has its latency: last keystroke to preview, event to PDF, event to preview.
 
 Tests: `test/engine/live.test.ts` and `test/engine/liveSession.test.ts` (`npm run test:engine`). The session
-lasts `M2A_SESSION_SECONDS` (600 for the ten-minute session, 45 by default); `M2A_NEXT_PASS=on` or `both` adds
-the early runs and `M2A_PREAMBLE=1` the preamble format, as the file's header says.
+lasts `LIVE_SESSION_SECONDS` (600 for the ten-minute session, 45 by default); `LIVE_NEXT_PASS=on` or `both` adds
+the early runs and `LIVE_PREAMBLE=1` the preamble format, as the file's header says.
 
 ## The PDF viewer
 
@@ -735,7 +735,7 @@ forbids, and picks its bibliography style (`src/converter/classes.ts`). Starting
 ("New documents, the walkthrough and help for TeX errors", below). CTAN's llncs has no sample paper that compiles, so
 its starting document is our own. acmart's fonts (Libertine, newtx, Inconsolata) are in core-data.
 
-Tests: `test/converter/preset.test.ts`, `safePattern.test.ts` and `g1bPatterns.test.ts`, `test/unit/configPaths.test.ts`
+Tests: `test/converter/preset.test.ts`, `safePattern.test.ts` and `patternBounds.test.ts`, `test/unit/configPaths.test.ts`
 (`npm run test:unit`); `test/engine/templates.test.ts` and `presetModes.test.ts` (`npm run test:engine`);
 `test/integration/configConfine.test.ts` (`npm run test:integration`). Private tests ("Private test files") can
 compare a preset's output with a committed `.tex` under a whitespace- and comment-blind diff.

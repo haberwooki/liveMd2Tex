@@ -10,14 +10,14 @@
 // 10 s (a writer stopping to read), and at 10 percent of pauses a save (a full pass). Only the pauses between
 // bursts count toward the share; the hesitations are reported apart.
 //
-// Length: M2A_SESSION_SECONDS per document (600 for the exit criterion; default 45 for the regular suite). A run
+// Length: LIVE_SESSION_SECONDS per document (600 for the exit criterion; default 45 for the regular suite). A run
 // shorter than 300 s has too few pauses to judge a 90 percent share; its test title says so, and it checks only
 // that the loop gives fresh PDFs.
 // The viewer is not in this process: the latency is to the PDF bytes, and 100 ms is added for the viewer's swap
 // (measured earlier: 90 to 95 ms) before comparing with the limit.
 //
-// The next quick pass started early (docs/DESIGN.md#live-behaviour): with M2A_NEXT_PASS=on the quick passes ask for
-// early runs, as the extension does with livemd2tex.nextPassEarly on; with M2A_NEXT_PASS=both each document's session
+// The next quick pass started early (docs/DESIGN.md#live-behaviour): with LIVE_NEXT_PASS=on the quick passes ask for
+// early runs, as the extension does with livemd2tex.nextPassEarly on; with LIVE_NEXT_PASS=both each document's session
 // runs twice, early runs off and then on, with the same seed. Then two more documents join, written here (CC0 1.0):
 // IDX, an article with \makeindex (its .idx is carried and written by the preamble), and MD, Markdown notes whose
 // typing pattern adds the first table at the third pause and edits the title at the sixth (both change the
@@ -26,7 +26,7 @@
 // away by cause, and the engine host's CPU per minute of typing. These are measures, not pass criteria: they run on
 // a quiet machine, with the paired timing of the early runs.
 //
-// The preamble format (docs/DESIGN.md, "The preamble format"): with M2A_PREAMBLE=1 the quick passes carry what a
+// The preamble format (docs/DESIGN.md, "The preamble format"): with LIVE_PREAMBLE=1 the quick passes carry what a
 // trusted workspace in live mode with livemd2tex.preambleFormat on gives them; the setting is off by default, and so
 // is this. Either way each session reports the engine host's checks: started, cancelled, refused and stored, checks
 // per minute, the host's CPU while they ran (in all and per minute), and the quick passes that ran on a format or
@@ -46,7 +46,7 @@ import { PREAMBLE, session } from '../support/liveSessionModel';
 import { docstripWith } from '../support/prepareV0Workspace';
 import { record, stagedEngine, writeResults } from './support';
 
-const SESSION_SECONDS = Number(process.env.M2A_SESSION_SECONDS ?? 45);
+const SESSION_SECONDS = Number(process.env.LIVE_SESSION_SECONDS ?? 45);
 const PAINT_MS = 100;
 /**
  * The first engine measurement's warm single pass of T1 (docs/DESIGN.md#testing's reference): VS Code's Node 24 and
@@ -62,7 +62,7 @@ const S1_T1_SINGLE_PASS_MS = process.versions.electron ? 1490 : 1790;
 const P1_SINGLE_PASS_MS = process.versions.electron ? 840 : 930;
 const FULL_SESSION = SESSION_SECONDS >= 300;
 /** Early runs of the next quick pass in the session: off (the default), on, or both (off, then on). */
-const NEXT_PASS = (process.env.M2A_NEXT_PASS ?? 'off') as 'off' | 'on' | 'both';
+const NEXT_PASS = (process.env.LIVE_NEXT_PASS ?? 'off') as 'off' | 'on' | 'both';
 
 /** IDX: an article with an index (written for this test; CC0 1.0). */
 const IDX_TEX = [
@@ -143,7 +143,7 @@ describe(`live session (Node): scripted typing and pauses, ${SESSION_SECONDS} s 
   for (const [id, seed, on] of sessions) {
     const title = FULL_SESSION
       ? `${id}: at least 90 percent of pauses give a fresh PDF; median latency within the single pass plus 1 s`
-      : `${id}: a short session gives fresh PDFs at pauses (the 90 percent criterion runs with M2A_SESSION_SECONDS=600)`;
+      : `${id}: a short session gives fresh PDFs at pauses (the 90 percent criterion runs with LIVE_SESSION_SECONDS=600)`;
     it(`${title}${NEXT_PASS === 'off' ? '' : on ? ' (early runs on)' : ' (early runs off)'}`, async function () {
       const project = projects.find((p) => p.id === id);
       if (!project) {
@@ -178,7 +178,7 @@ describe(`live session (Node): scripted typing and pauses, ${SESSION_SECONDS} s 
       }
       if (!FULL_SESSION) {
         // A short run has a handful of pauses, too few to judge a 90 percent share; it checks that the loop works.
-        console.log('      (a short run; the exit criterion is judged with M2A_SESSION_SECONDS=600)');
+        console.log('      (a short run; the exit criterion is judged with LIVE_SESSION_SECONDS=600)');
         assert.ok(r.freshPauses >= 1 && r.quickPasses >= 1, 'no pause gave a fresh PDF');
         return;
       }
