@@ -62,11 +62,13 @@ What was measured, decided or changed, and when, newest first. The rules these r
 ## The coverage method's changes
 
 The method (`docs/coverage-method.md`) was first committed in 845b14b (2026-10-26). These changes came after that
-commit, newest first. The changes of 2026-12-03 and 2026-12-05 came after the first run on CI; all the others were
-made before it.
+commit, newest first. The changes of 2026-12-03, 2026-12-05 and 2026-12-08 came after the first run on CI; all the
+others were made before it.
 
 | Date | Change | Effect on the shares |
 |---|---|---|
+| 2026-12-08 | Rule 1 also reads BibTeX's `.blg` on both sides, so a style file BibTeX cannot open is a missing file. From the next run. The whole entry is in docs/coverage-method.md, "Changes since the method was first written down". | On the extension's side it can only lower the shares; on TeX Live's side it can leave a document out |
+| 2026-12-08 | Rule 4 applies on every engine: a document fails when its last log has more TeX errors than TeX Live's log, also on the same engine. The run of 2026-12-04 was scored again from its shard records, not run again. Package examples: core alone 16 to 14 of 334 (4.8 % to 4.2 %), with the add-on 175 to 167 (52.4 % to 50.0 %). Templates: core alone 2 of 106 (1.9 %, no change), with the add-on 84 to 77 (79.2 % to 72.6 %). Beamer packages: core alone 3 of 27 (11.1 %, no change), with the add-on 18 to 16 (66.7 % to 59.3 %). The report keeps the earlier rule's shares as the looser count. The whole entry is in docs/coverage-method.md, "Changes since the method was first written down". | Can only lower the shares |
 | 2026-12-05 | Text that moves no number: the plan for a run moved to docs/DEVELOPING.md, this table to docs/HISTORY.md, and the disabled arXiv frame was cut to what holds while it is disabled. | Moves no number |
 | 2026-12-03 | Rule 1 counts only the files TeX reports as not found (the log), no longer the files the preamble scan lists. The whole entry, with the re-run of 2026-12-04, is in docs/coverage-method.md, "Changes since the method was first written down". | Can only raise the shares |
 | 2026-10-27 | Rule 4's loose ends. A document rule 4 cannot judge (an error count missing on one side) now counts in the bound on "not measured", as every other cause does; it had been left out of the count. The reference writes its log with the extension's line lengths, so an error's `file:line:` is never broken across lines on one side only. The method says what the shard check can and cannot catch. | None of these can raise a share |

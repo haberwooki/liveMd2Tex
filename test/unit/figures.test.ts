@@ -8,9 +8,10 @@ import * as assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import * as zlib from 'node:zlib';
 import { diagnosticsFor, prepareCompile } from '../../src/extension/compile/pipeline';
 import { withErrorHelp } from '../../src/extension/diagnostics/errorHelp';
-import { scanGraphicsPaths, scanReferences } from '../../src/extension/project/confine';
+import { scanEpstopdfRules, scanGraphicsPaths, scanReferences } from '../../src/extension/project/confine';
 import { figureCandidates, figureDiagnostics, onFigureLine, resolveFigure, withUsersOutputs } from '../../src/extension/project/figures';
 import { EngineCore, type LoadedEngine } from '../../src/engine-host/engine/core';
 import { FigureCache } from '../../src/engine-host/engine/figureCache';
@@ -19,7 +20,7 @@ import { runFigures } from '../../src/engine-host/engine/figureStep';
 import { FigureThread, type FigureConverter, type ThreadAnswer } from '../../src/engine-host/engine/figureThread';
 import { jobFileMap, mountedFiles, pathList, runFields } from '../../src/engine-host/engine/nextPass';
 import type { CompileJob, CompileResult, FigureOutcome, FigureRequest, ProjectFile } from '../../src/shared/engineJobs';
-import { epsOutput, FULL_LIMITS, figureLimits, figureOutputs, MAX_FIGURE_REQUESTS, QUICK_LIMITS, svgOutputs } from '../../src/shared/figureFiles';
+import { epsOutput, figureKind, FULL_LIMITS, figureLimits, postScriptExtension, figureOutputs, MAX_FIGURE_REQUESTS, QUICK_LIMITS, svgOutputs } from '../../src/shared/figureFiles';
 import type { Converter } from '../../src/shared/figures/displayList';
 import { convertFigure } from '../../src/engine-host/figures/convertOne';
 import { register } from '../../src/engine-host/figures/registry';
@@ -64,6 +65,15 @@ describe('figures: output names and limits', () => {
   it('epstopdf names the PDF beside the .eps, with the extension in its suffix', () => {
     assert.equal(epsOutput('figs/a.eps'), 'figs/a-eps-converted-to.pdf');
     assert.equal(epsOutput('a.EPS'), 'a-EPS-converted-to.pdf');
+    // A PostScript page and gzipped figures: epstopdf's \SourceExt is the whole extension graphics.sty read.
+    assert.equal(epsOutput('figs/a.ps'), 'figs/a-ps-converted-to.pdf');
+    assert.equal(epsOutput('a.PS'), 'a-PS-converted-to.pdf');
+    assert.equal(epsOutput('g/a.eps.gz'), 'g/a-eps.gz-converted-to.pdf');
+    assert.equal(epsOutput('a.ps.gz'), 'a-ps.gz-converted-to.pdf');
+    assert.equal(postScriptExtension('a.EPS.gz'), null, 'graphics.sty reads only a lowercase .gz with the extension before it');
+    assert.equal(postScriptExtension('a.eps'), '.eps');
+    assert.equal(figureKind('x/a.ps.gz'), 'eps');
+    assert.equal(figureKind('a.pdf'), null);
   });
 
   it("svg.sty's outputs are in svg-inkscape/ under the main file's folder, named by the file name alone", () => {
@@ -93,6 +103,16 @@ describe('figures: placeholder and size', () => {
     dos.set(ps, 30);
     assert.deepEqual(epsBoundingBox(dos), [0, 0, 7, 8]);
     assert.equal(epsBoundingBox(enc('no box here')), null);
+  });
+
+  it("reads a gzipped figure's %%BoundingBox from its first bytes only, even for a file that inflates hugely", () => {
+    assert.deepEqual(epsBoundingBox(new Uint8Array(zlib.gzipSync(EPS))), [10, 20, 154, 92]);
+    assert.deepEqual(figureSize('eps', new Uint8Array(zlib.gzipSync(EPS))), { width: 144, height: 72 });
+    const bomb = new Uint8Array(zlib.gzipSync(Buffer.concat([Buffer.from('%!PS\n%'), Buffer.alloc(100 << 20, 0x30)])));
+    const t0 = performance.now();
+    assert.deepEqual(figureSize('eps', bomb), DEFAULT_SIZE);
+    assert.ok(performance.now() - t0 < 500);
+    assert.deepEqual(figureSize('eps', new Uint8Array([0x1f, 0x8b, 8, 0])), DEFAULT_SIZE, 'a broken file');
   });
 
   it("reads an SVG file's size: width and height with units, else the viewBox in px (96 px = 72 points)", () => {
@@ -461,17 +481,42 @@ describe('figures: which figures a document converts', () => {
     assert.deepEqual(figureCandidates(refs, files, 'main.tex', 'xelatex').requests.map((r) => r.source), ['a.eps', 'b.svg']);
   });
 
-  it("on XeLaTeX finds the file in xetex.def's order (.ps before .eps), requests .EPS too, and never .ps", () => {
+  it("on XeLaTeX finds the file in xetex.def's order (.ps before .eps) and requests every PostScript form", () => {
     const ref = scanReferences('\\includegraphics{a}', 'main.tex', 'main.tex').references[0];
+    assert.ok(ref.candidates.includes('a.ps'), 'a .ps is collected too');
     assert.equal(resolveFigure(ref, (p) => ['a.ps', 'a.eps'].includes(p), 'xelatex'), 'a.ps');
     assert.equal(resolveFigure(ref, (p) => ['a.ps', 'a.eps'].includes(p), 'pdflatex'), 'a.eps');
-    const refs = scanReferences('\\includegraphics{a}\n\\includegraphics{b.EPS}\n\\includegraphics{c}\n', 'main.tex', 'main.tex').references;
-    const files = new Set(['a.ps', 'a.eps', 'b.EPS', 'c.eps']);
+    const refs = scanReferences('\\includegraphics{a}\n\\includegraphics{b.EPS}\n\\includegraphics{c}\n\\includegraphics{d.PS}\n\\includegraphics{e.eps.gz}\n\\includegraphics{f.ps.gz}\n', 'main.tex', 'main.tex').references;
+    const files = new Set(['a.ps', 'a.eps', 'b.EPS', 'c.eps', 'd.PS', 'e.eps.gz', 'f.ps.gz']);
     assert.deepEqual(figureCandidates(refs, files, 'main.tex', 'xelatex').requests.map((r) => [r.source, r.outputs]), [
+      ['a.ps', ['a-ps-converted-to.pdf']],
       ['b.EPS', ['b-EPS-converted-to.pdf']],
       ['c.eps', ['c-eps-converted-to.pdf']],
+      ['d.PS', ['d-PS-converted-to.pdf']],
+      ['e.eps.gz', ['e-eps.gz-converted-to.pdf']],
+      ['f.ps.gz', ['f-ps.gz-converted-to.pdf']],
     ]);
+    // pdftex.def has no rule for the others, as on TeX Live: they are left to TeX.
     assert.deepEqual(figureCandidates(refs, files, 'main.tex', 'pdflatex').requests.map((r) => r.source), ['a.eps', 'c.eps']);
+  });
+
+  it("on pdfLaTeX requests a .ps or gzipped figure when the document declares an epstopdf rule for its extension", () => {
+    const text = '% \\epstopdfDeclareGraphicsRule{.PS}{pdf}{.pdf}{x}\n\\usepackage{epstopdf}\n\\epstopdfDeclareGraphicsRule{.ps}{pdf}{.pdf}{ps2pdf -dEPSCrop #1 \\OutputFile}\n\\epstopdfDeclareGraphicsRule{ .eps.gz }{ pdf }{ .pdf }{x}\n\\epstopdfDeclareGraphicsRule{.ps.gz}{png}{.png}{x}\n';
+    const rules = new Set(scanEpstopdfRules(text));
+    assert.deepEqual([...rules], ['.ps', '.eps.gz'], 'a rule in a comment, or one to PNG, does not count');
+    const refs = scanReferences('\\includegraphics{a.ps}\n\\includegraphics{b.eps.gz}\n\\includegraphics{c.ps.gz}\n\\includegraphics{d.PS}\n\\includegraphics{e}\n', 'main.tex', 'main.tex').references;
+    const files = new Set(['a.ps', 'b.eps.gz', 'c.ps.gz', 'd.PS', 'e.ps']);
+    assert.deepEqual(figureCandidates(refs, files, 'main.tex', 'pdflatex', rules).requests.map((r) => [r.source, r.outputs]), [
+      ['a.ps', ['a-ps-converted-to.pdf']],
+      ['b.eps.gz', ['b-eps.gz-converted-to.pdf']],
+    ]);
+  });
+
+  it("drops the folder of a name ending in .gz, as graphics.sty does, and looks in \\graphicspath's folders", () => {
+    const refs = scanReferences('\\includegraphics{figs/a.eps.gz}', 'main.tex', 'main.tex', ['g/']).references;
+    assert.deepEqual(refs[0].bases, ['a.eps.gz', 'g/a.eps.gz']);
+    assert.deepEqual(figureCandidates(refs, new Set(['figs/a.eps.gz']), 'main.tex', 'xelatex').requests, [], 'TeX does not find it either');
+    assert.deepEqual(figureCandidates(refs, new Set(['g/a.eps.gz']), 'main.tex', 'xelatex').requests.map((r) => r.outputs), [['g/a-eps.gz-converted-to.pdf']]);
   });
 
   it("a user's own outputs win, unless the source is newer on disk: then ours replaces them", async () => {

@@ -864,7 +864,7 @@ Tests: `test/unit/roots.test.ts`, `coexistence.test.ts`, `coexistStubs.test.ts` 
 `test/engine/multiroot.test.ts` on `test/corpus/multiroot/` (CC0); `test/integration/multiroot.test.ts`,
 `coexistence.test.ts` (with `--with-latex-workshop`) and `keyboard.test.ts`; `test/restricted/restricted.test.ts`.
 
-## Figures (.eps and .svg)
+## Figures (PostScript and .svg)
 
 How figures are converted before TeX runs, and why, is in `docs/DESIGN.md`, "Figures" and "EPS figures under
 XeLaTeX". The code:
@@ -884,12 +884,12 @@ XeLaTeX". The code:
 - The cache hands each job its notes (`figures.notes`) and the outputs it holds (`figures.ready`), written into the
   project folder after the job's own files; the worker returns what it converts, and the host keeps it and takes its
   bytes off the result.
-- The converters' bundle is `dist/engine-figures.js`. The fonts for text drawn as outlines are
-  `FIGURE_FONT_FILES` in `figureFiles.ts`, read from the core data in the worker's own file system and sent once
-  per thread, with the first figure that may need them (`mayNeedFonts`: an SVG, or an SVG image it names, with the
-  bytes "text" or a zero byte; an EPS with the bytes "font", or with "filter" and "exec", since encoded code can name
-  a font). The SVG converter reads each font once per thread, the EPS converter once per figure. The worker marks a
-  figure as read in `_svg-raw.pdf` from TeX's list of files read.
+- The converters' bundle is `dist/engine-figures.js`. The fonts for text drawn as outlines are `FIGURE_FONT_FILES`
+  in `figureFiles.ts`, read from the core data in the worker's own file system and sent once per thread, with the
+  first figure that may need them (`mayNeedFonts`: an SVG, or an SVG image it names, with the bytes "text" or a zero
+  byte; an EPS with the bytes "font", or with "filter" and "exec", since encoded code can name a font; any gzipped
+  program, whose words cannot be read without unpacking it). The SVG converter reads each font once per thread, the
+  EPS converter once per figure. The worker marks a figure as read in `_svg-raw.pdf` from TeX's list of files read.
 - The worker writes a placeholder's few PDF objects itself, so the worker bundle does not carry the PDF writer.
 - The PDF writer: alpha is an ExtGState, a gradient a shading pattern (with a luminosity soft mask for stops with
   alpha), images carry soft masks or stencils, and group opacity is a form XObject with an isolated transparency
@@ -899,12 +899,20 @@ XeLaTeX". The code:
   1 with the PDF placed by `\includegraphics[width=\unitlength,page=1]`, the form svg.sty's own patches read, and a
   `\put` for each piece of the SVG's text.
 - The EPS converter's `%%HiResBoundingBox` is an option of `convertEps` that the route does not use.
-- `src/shared/figures/codecs/`: `inflate.ts` (our own inflate; `inflateUsed` also says how many input bytes a
-  stream took, so a FlateDecode filter on the program leaves the program after its data; a `charge` hook counts each
-  output buffer before it is made; and base64), `jpeg.ts` (our own JPEG decoder, baseline and progressive;
-  `adobeAsStored` leaves Adobe's inverted CMYK as PostScript's DCTDecode delivers it, and `jpegEnd` finds a JPEG's
-  end, so DCTDecode on the program file goes on after binary JPEG data) and `errors.ts` (their `InputError`, the
-  `CodecBudget` they tick and charge, and the 100 megapixel cap).
+- PostScript pages and gzipped figures: `POSTSCRIPT_EXTENSIONS` and `postScriptExtension` in `figureFiles.ts` (the
+  extension as graphics.sty reads it, so `fig.eps.gz` has `.eps.gz`), `epsOutput` for the names. One converter takes
+  them all: `convertEps` unpacks a program that starts with gzip's magic bytes, and `showpage` ends the drawing. On
+  pdfLaTeX the pipeline passes the extensions of the document's `\epstopdfDeclareGraphicsRule` lines
+  (`scanEpstopdfRules` in `confine.ts`) to `figureCandidates`; on XeLaTeX the rule in `xetexEps.ts` takes every
+  PostScript extension.
+- `src/shared/figures/codecs/`: `inflate.ts` (our own inflate; `inflateUsed` also says how many input bytes a stream
+  took, so a FlateDecode filter on the program leaves the program after its data; a `charge` hook counts each output
+  buffer before it is made; and base64), `jpeg.ts` (our own JPEG decoder, baseline and progressive; `adobeAsStored`
+  leaves Adobe's inverted CMYK as PostScript's DCTDecode delivers it, and `jpegEnd` finds a JPEG's end, so DCTDecode
+  on the program file goes on after binary JPEG data), `gzip.ts` (our own gzip reader: header fields, joined
+  members, each starting with a small buffer, CRC-32 and length checks, an output cap; `gunzipHead` unpacks only a
+  file's start, within `HEAD_BLOCKS` deflate blocks, for the placeholder's size) and `errors.ts` (their
+  `InputError`, the `CodecBudget` they tick and charge, and the 100 megapixel cap).
 
 The engine tests need the engine staged again after `npm run test:unit`, which empties `dist/`
 (`node scripts/stage-engine.mjs --data`); the SVG cases also need the Extra Packages add-on (svg.sty), from its pin
@@ -913,21 +921,86 @@ by `make-fixtures.py` there) and `test/fixtures/figures/eps/` (all our own progr
 
 Tests: `test/unit/pdfWriter.test.ts`, `figures.test.ts`, `figuresSvgRoute.test.ts` and `xetexEps.test.ts`; the
 converters in `test/unit/figures/svg/` (element by element, with hostile files and fonts built byte by byte),
-`test/unit/figures/eps/` (operator by operator, with producer-style, hostile and over-limit programs) and
-`test/unit/figures/codecs/` (the shared inflate and where a JPEG ends); on the engine, `test/engine/figures.test.ts`,
-`epsFigures.test.ts`, `svgFigures.test.ts`, `xetexEps.test.ts` and `shellEscapeNote.test.ts`.
+`test/unit/figures/eps/` (operator by operator, with producer-style, hostile and over-limit programs; `.ps` pages
+and gzipped programs in `postscript.test.ts`) and `test/unit/figures/codecs/` (the shared inflate, the gzip reader
+with hostile files, and where a JPEG ends); on the engine, `test/engine/figures.test.ts`, `epsFigures.test.ts`,
+`figureFormats.test.ts` (`.ps`, `.eps.gz` and `.ps.gz` on both engines), `svgFigures.test.ts`, `xetexEps.test.ts`
+and `shellEscapeNote.test.ts`.
 
 ## When a package is missing
 
 - **The preamble scan** (`src/extension/project/packageScan.ts`) runs before every compile. It reads
   `\documentclass`, `\usepackage` and `\RequirePackage` (options and lists), `\usetikzlibrary`,
   `\usepgfplotslibrary`, Beamer's `\usetheme`, `\usecolortheme` and the font, inner and outer themes,
-  `\bibliographystyle`, and bare `\input` and `\include` names. It resolves each file through the data sets'
+  `\bibliographystyle`, and bare `\input` and `\include` names. It reads the root and the project files the root
+  reaches (`scannedFiles`). It does not expand macros or
+  loops: a package it does not see costs one more compile through the retry below. The rules:
+  1. Literal input commands are followed: `\input` (with braces, without, `\@@input`, and
+     `\csname input\endcsname`), `\@input`, `\include`, `\subfile`, `\InputIfFileExists`, `\includestandalone`,
+     expl3's `\file_input:n`, catchfile's `\CatchFileDef`, packages' own input commands (`\loadglsentries`,
+     `\inputminutes`, probsoln's `\loadallproblems` and `\loadrandomproblems`), the import package (`\import`
+     and `\inputfrom` from the main document's folder or the file's own, `\subimport` and the other `\sub...`
+     commands from the file's own), and a subfile's `\documentclass[../main]{subfiles}` (the project collection
+     takes that option as a file too). Spaces, line breaks and a comment may stand around the name. The
+     project's own `.cls` and `.sty` files that a read file loads are read for these commands, as they stand,
+     not for their package requests. Any other file an input command names exactly (`\input{defs.sty}`,
+     `\input{preamble.inc}`) is part of the document and read like a `.tex` file, up to 256 KB
+     (`OTHER_FILE_LIMIT`): a bigger one is most likely a figure written as TeX code (`\input{plot.pgf}`).
+  2. A name that does not resolve as written is matched by its base name against the project's `.tex` files in
+     every folder. This covers `\input@path`, but it can also read a same-named file in another folder.
+  3. A name with a macro parameter, a macro or a loop variable in it (`\input{chapters/#1}`, `\input{pre\n}`) is
+     not expanded. Its literal part before the first `#` or backslash gives a folder (up to its last `/`) and a
+     prefix (the rest); the walk reads the `.tex` files of that folder, not of its subfolders, whose name starts
+     with the prefix. When the name ends in a plain part after the macro or parameter
+     (`\input{chapters/#1/main}`, `\input{parts/\lang/intro}`), it also reads every file of that base name below
+     the literal folder and prefix, at any depth: `\input{ch#1/main}` reads every `main.tex` in a folder whose path
+     starts with `ch`, and none elsewhere. With neither a folder nor a prefix (`\input{#1}`, `\input{\pre}`) it
+     reads nothing. So include macros and loops over a folder of chapters, figures or problems are covered,
+     whatever defines them.
+
+  A name in any other braces reads no file: `\texttt{sample.tex}`, `\label{intro}`, `\newtheorem{example}{Example}`
+  and the like (a unit test lists them). Not followed at all: a file or package name held in a macro
+  (`\input{\pre}`, `\usepackage{\pkgname}`), a folder held in a macro (`\input{\dir/intro}`), `\let\load\input`,
+  `\forcsvlist{\input}{…}`, a name in a subfolder of the literal folder (`\input{chapters/#1/main}`), names over
+  256 characters, catcode changes and `\iffalse`, and the packages that the project's own `.sty` or `.cls` loads.
+  For those the compile's own "File not found" is the fallback: `filesForNotFound` (`pipeline.ts`) takes each
+  file the log names that the user's package folder (an installed set that is no image) holds, and the runner
+  asks for it on the next compile (the `askFiles` option, beside `mountSets` for images). Each file is asked for
+  once per document, so one that is still not found starts no further compile, and a file since removed from the
+  folder is not asked for. TeX stops at the first missing package, so each such package costs one compile. The log's
+  other wordings for a file it cannot find are read too (`NOT_FOUND` in `pipeline.ts`): TikZ's and pgf's "I looked for
+  files named …", TeX's "I can't find file" (a `\usepgfplotslibrary`: its `pgflibrarypgfplots.x.code.tex`, and the
+  `tikzlibrarypgfplots.x.code.tex` looked for first), "No file x.fd." (by the name as LaTeX writes it), babel's
+  "Unknown option" (its `.ldf`), biblatex's "Style 'x' not found" (`.bbx` and `.cbx`) and its
+  `.lbx` message. One load is beyond any retry: a file that a document tests for quietly
+  (`\IfFileExists{x.sty}{\usepackage{x}}{}`) in a file the scan does not reach, since TeX then reports nothing.
+
+  Every loop of the walk is linear in the bytes read and the files looked at: each file is read once, each name
+  followed once, rule 3 finds a folder's files by prefix with a binary search in the folder's sorted list (and the
+  files below a folder in a base name's list sorted by path), and a file one rule has added is skipped by every later
+  look, so each file is looked at once in all. A guard (`SCAN_BUDGET`, 100,000 steps: 1 per file read and per 64 KB, 1
+  per new name, 1 per file a rule finds) stops a walk far beyond the project cap: a project of 3,000 files including
+  each other costs about 6,000 steps. When it runs out, the walk returns the files it has read, with their requests,
+  and the compile's log says the scan stopped at its limit; the retry covers the rest.
+
+  Each file goes through `texCode` (`texText.ts`) once, which blanks comments, verbatim bodies, `\verb` and
+  `\lstinline` and, in the root, what follows `\end{document}`, at the same length and lines. It also errs on the
+  side of reading too much: a verbatim environment counts only outside braces and when its `\end` follows (so one
+  being typed blanks nothing), `\end{document}` only outside braces and after `\begin{document}`, and a `%` in the
+  first argument of `\url`, `\href`, `\path` or `\nolinkurl` is no comment. A document inside `filecontents` is
+  read, but its `\begin{document}` and `\end{document}` count for nothing; the preamble ends at the
+  `\begin{document}` texCode took. Python and Lua bodies (`pycode`, `luacode` and the like), `\mintinline` and the
+  word after `\string` are not code. tcolorbox's `tcblisting` is read, since TeX may run its body. `\catcode`
+  changes and `\iffalse` are not followed. The patterns have bounded parts, each runs only when its command word
+  is in the file, and each file is read once, so a long line of half-typed commands stays fast (a unit
+  test checks it against a normal document of the same size). When the
+  document names no `\bibliographystyle`, the `\bibstyle` lines of the previous compile's `.aux` files are read
+  instead (`auxStyleRequests`), for a style that a class sets. It resolves each file through the data sets'
   package indexes and lists every file that no installed set has, in one go, in the Problems panel and in one
   notification: the file, its package, and what to do. A file reached only by walking a package's `requires` list
   goes to `ScanResult.mayNeed`, which no notice uses (docs/DESIGN.md#engine-and-data says why). The compile still
-  runs; TeX's own "not found" error then
-  also names the package and the data set that has it. The CTAN address is in the text; for a single missing
+  runs; TeX's own "not found" error, and BibTeX's "I couldn't open style file", then
+  also name the package and the data set that has it. The CTAN address is in the text; for a single missing
   package the notification also has a button for its CTAN page, which VS Code opens only after its own link
   prompt.
 - **Package indexes.** Each data set has one: file name to package, and the files each package loads. The builder
@@ -988,8 +1061,9 @@ the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/packageHel
   `walkthrough/`): open a sample, see the preview, try Markdown, a missing package, and LaTeX Workshop. Its
   buttons run "New document from template" with a template id, so the user only picks a folder.
 - **Help for TeX errors** (`src/extension/diagnostics/errorHelp.ts`). The table matches the message as the log parser
-  gives it, and adds a sentence that names the command, file or environment. The 20 errors: undefined control
-  sequence; file not found (a package or class, an image, another file); missing `$`; extra `}` or forgotten `$`;
+  gives it, and adds a sentence that names the command, file or environment. The 21 errors: undefined control
+  sequence; file not found (a package or class, an image, another file); an unknown graphics extension (for a
+  PostScript figure on pdfLaTeX, the epstopdf rule to declare); missing `$`; extra `}` or forgotten `$`;
   missing `}`; too many `}`; runaway argument (a paragraph ended); file ended while scanning; environment undefined;
   `\begin` ended by another `\end`; misplaced `&`; extra alignment tab; missing number; illegal unit; missing
   `\begin{document}`; preamble-only command; no line to end; lonely `\item`; double superscript or subscript; and a
@@ -1303,7 +1377,9 @@ first, then a change to the method, to that file and to the workflow, and a revi
 5. **Keep the result.** Commit `coverage-report.json` (package names, file names, outcomes; no document text)
    beside the method, as `docs/coverage-report.json`: the run's artifacts expire after 7 days.
    Keep each shard's `ours.json`, `reference.json` and `shard.json` as `docs/coverage-shards/<n>/`: a re-score needs
-   their page and error counts.
+   their page and error counts. `node scripts/coverage.mjs --stage rescore --out docs/coverage-report.json` scores
+   the committed report again from them with the current rules, without compiling anything; the docs that quote the
+   shares then need the new numbers.
 6. **The caches.** Until a measurement runs, the repository's caches hold only npm and VS Code downloads. A
    measurement without arXiv adds public files only: TeX Live's documentation archives from the pinned snapshot
    (`coverage-docarchives-*`); the sample, that is the pinned tlpdb, the documents taken from those archives and

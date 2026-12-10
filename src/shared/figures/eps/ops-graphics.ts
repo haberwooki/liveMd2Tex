@@ -5,7 +5,7 @@ import type { Matrix } from '../displayList';
 import { type ColorSpace, CMYK, GRAY, Graphics, RGB, cloneState, components, initialComps } from './graphics';
 import type { Interp } from './interpreter';
 import { IDENTITY, apply, applyDelta, invert, mul, rotate, scale, translate } from './matrix';
-import { FALSE, PSError, TRUE, type PSArray, type PSObject, int, isNumber, litName, real, strBytes, strText, typeName } from './objects';
+import { FALSE, PSError, QuitSignal, TRUE, type PSArray, type PSObject, int, isNumber, litName, real, strBytes, strText, typeName } from './objects';
 import { arrayGet, arrayPut, cosDeg, items, numbers, sinDeg } from './ops-core';
 
 type Ops = Record<string, (ip: Interp) => void>;
@@ -629,7 +629,11 @@ export function graphicsOperators(): Ops {
       g.gs.start = saved.start;
     },
     erasepage: (ip) => ip.warn('erasepage was ignored'),
-    showpage: () => undefined,
+    // The first page ends the figure: TeX includes the first page of a converted file, and a later page would be
+    // drawn over it here (a .ps file may have many).
+    showpage: () => {
+      throw new QuitSignal();
+    },
     copypage: () => undefined,
     nulldevice: (ip) => {
       // Drawing stops until the graphics state that had the real device is restored.

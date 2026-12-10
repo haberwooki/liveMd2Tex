@@ -4,7 +4,9 @@
 // The names are the ones TeX Live's packages look for, so TeX needs no change:
 // - epstopdf (loaded by pdftex.def for pdfLaTeX) wants "<name>-eps-converted-to.pdf" in the folder where TeX found
 //   the .eps (epstopdf-base.sty, its default suffix and no output folder). With shell escape off it cannot make the
-//   file, logs that it did not run, and includes the file anyway, whatever its date.
+//   file, logs that it did not run, and includes the file anyway, whatever its date. A rule the document declares
+//   with \epstopdfDeclareGraphicsRule (for .ps or .eps.gz, say) gets the same kind of name: "<name>-ps-converted-to.pdf",
+//   "<name>-eps.gz-converted-to.pdf". Our XeLaTeX rule (xetexEps.ts) uses the same names.
 // - svg.sty (in the Extra Packages add-on) wants "svg-inkscape/<name>_svg-tex.pdf" and "<...>.pdf_tex" in its
 //   default mode (inkscapelatex=true), and "svg-inkscape/<name>_svg-raw.pdf" with inkscapelatex=false, in TeX's
 //   working folder (the main file's folder), whatever folder the .svg is in (its default inkscapepath=basesubdir).
@@ -13,10 +15,28 @@
 //   not ask for is never read. If the .svg is newer than these files svg.sty warns once, so they are written after it.
 
 import type { CompileJob, FigureKind, FigureRequest } from './engineJobs';
+import { isGzip } from './figures/codecs/gzip';
 
-/** epstopdf's output for an .eps found at `source` (project-relative): its suffix is "-<extension>-converted-to". */
+/**
+ * The PostScript figures the EPS converter takes, by extension: EPS, PostScript pages, and both gzipped. graphics.sty
+ * reads a final lowercase ".gz" together with the extension before it, so "fig.eps.gz" has the extension ".eps.gz".
+ */
+export const POSTSCRIPT_EXTENSIONS: readonly string[] = ['.eps.gz', '.ps.gz', '.eps', '.EPS', '.ps', '.PS'];
+
+/** A path's extension as graphics.sty reads it (".eps.gz" for "fig.eps.gz") when it is a PostScript figure's, else null. */
+export function postScriptExtension(path: string): string | null {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return POSTSCRIPT_EXTENSIONS.find((e) => name.length > e.length && name.endsWith(e)) ?? null;
+}
+
+/**
+ * epstopdf's output for a PostScript figure found at `source` (project-relative): its suffix is
+ * "-<extension without the dot>-converted-to", so "fig.eps" gives "fig-eps-converted-to.pdf" and "fig.eps.gz" gives
+ * "fig-eps.gz-converted-to.pdf" (epstopdf-base.sty, \SourceExt; our XeLaTeX rule builds the same name).
+ */
 export function epsOutput(source: string): string {
-  return source.replace(/\.(eps)$/i, '-$1-converted-to.pdf');
+  const ext = postScriptExtension(source);
+  return ext === null ? source : `${source.slice(0, -ext.length)}-${ext.slice(1)}-converted-to.pdf`;
 }
 
 /**
@@ -124,11 +144,14 @@ function holdsWord(bytes: Uint8Array, word: string): boolean {
  * Whether a figure may need the fonts (FIGURE_FONT_FILES): an SVG that may hold text (mayHoldText), or a PostScript
  * program that names a font (the word "font", as in findfont, selectfont or a font's own dictionary) or may run
  * encoded code, where a font's name is not readable (the words "filter" and "exec"). A program's binary data is
- * not read as UTF-16 here, so zero bytes do not count for EPS.
+ * not read as UTF-16 here, so zero bytes do not count for EPS. A gzipped program always may.
  */
 export function mayNeedFonts(kind: FigureKind, bytes: Uint8Array): boolean {
   if (kind === 'svg') {
     return mayHoldText(bytes);
+  }
+  if (isGzip(bytes)) {
+    return true; // gzipped: its words cannot be read without inflating it
   }
   return holdsWord(bytes, 'font') || (holdsWord(bytes, 'filter') && holdsWord(bytes, 'exec'));
 }
@@ -192,7 +215,7 @@ export const FIGURE_FONT_FILES: readonly string[] = [
 
 /** The kind of figure a path is, by its extension, or null. */
 export function figureKind(path: string): FigureKind | null {
-  return /\.eps$/i.test(path) ? 'eps' : /\.svg$/i.test(path) ? 'svg' : null;
+  return postScriptExtension(path) !== null ? 'eps' : /\.svg$/i.test(path) ? 'svg' : null;
 }
 
 /** Every output path of a job's figures, as they are in the engine's file system whether converted or not. */
@@ -235,7 +258,10 @@ export function figureLimits(job: Pick<CompileJob, 'maxPasses' | 'bibtex'>): Fig
   return job.maxPasses === 1 && job.bibtex === 'never' ? QUICK_LIMITS : FULL_LIMITS;
 }
 
-/** The largest source of each kind the converter reads, bytes. */
+/**
+ * The largest source of each kind the converter reads, bytes. For a gzipped PostScript figure the cap holds for the
+ * file and again for what it inflates to.
+ */
 export const SOURCE_CAP_BYTES: Record<FigureKind, number> = { svg: 20 * 1024 * 1024, eps: 50 * 1024 * 1024 };
 /** The largest output the converter may write for one figure, bytes. */
 export const OUTPUT_CAP_BYTES = 100 * 1024 * 1024;
@@ -256,6 +282,6 @@ export const MIN_PAGE_SIDE = 0.5;
  * any change to its converter, and both with a change to the PDF writer that changes their bytes.
  */
 export const CONVERTER_VERSION: Record<FigureKind, number> = {
-  eps: 3,
+  eps: 4,
   svg: 2,
 };

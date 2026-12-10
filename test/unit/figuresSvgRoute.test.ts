@@ -157,6 +157,7 @@ describe('figures: the SVG route', () => {
       assert.equal(mayNeedFonts('eps', enc('%!PS\ncurrentfile /ASCIIHexDecode filter cvx exec\n2F48656C76>\n')), true);
       assert.equal(mayNeedFonts('eps', enc('%!PS\n/F { 1 0 } def % a filter, nothing run\n')), false);
       assert.equal(mayNeedFonts('eps', new Uint8Array([0x25, 0x21, 0, 0])), false, 'zero bytes in an EPS are binary data, not UTF-16');
+      assert.equal(mayNeedFonts('eps', new Uint8Array([0x1f, 0x8b, 8, 0])), true, 'a gzipped program cannot be read without inflating it');
       assert.equal(mayNeedFonts('svg', enc(WITH_TEXT)), true);
     });
   });

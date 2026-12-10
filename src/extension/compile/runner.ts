@@ -21,7 +21,7 @@ import { fingerprint } from '../project/collect';
 import { relativeTo } from '../project/uris';
 import type { SyncService } from '../sync/syncService';
 import { MissingNotices, ProblemsPanel, unsavedInputs, whyNotWritePdf, writePdf } from './outputs';
-import { diagnosticsFor, imagesForNotFound, mergedReadFiles, nextPassContext, nextState, prepareCompile, prepareMarkdownCompile, type DocumentState, type NextPassContext, type PreparedCompile } from './pipeline';
+import { diagnosticsFor, filesForNotFound, imagesForNotFound, mergedReadFiles, nextPassContext, nextState, prepareCompile, prepareMarkdownCompile, type DocumentState, type NextPassContext, type PreparedCompile } from './pipeline';
 import { revealBesideEditor, type Previews } from './previews';
 import type { CompileRecord, CompileRecords } from './records';
 import type { CompileOutcome, CompileRequest, CompileScheduler } from './scheduler';
@@ -51,6 +51,8 @@ export class CompileRunner {
   private readonly states = new Map<string, DocumentState>();
   /** Data images each target mounts although its scan needs none of their packages (an earlier "not found"). */
   private readonly mountSets = new Map<string, Set<string>>();
+  /** Files an earlier "not found" named that the user's package folder holds; each is asked for once per document. */
+  private readonly askFiles = new Map<string, Set<string>>();
   /** Error messages already shown in a pop-up this session (later ones go to the status bar and the log). */
   private readonly shownErrors = new Set<string>();
   /** Conversions whose time is already in the log (a cached one is not logged again). */
@@ -66,6 +68,7 @@ export class CompileRunner {
   forget(key: string): void {
     this.states.delete(key);
     this.mountSets.delete(key);
+    this.askFiles.delete(key);
   }
 
   /** Runs one scheduled compile and tells the scheduler how it went. */
@@ -104,6 +107,7 @@ export class CompileRunner {
         limits: target.limits,
         packages: await this.o.data.get(),
         mountSets: this.mountSets.get(target.key),
+        askFiles: this.askFiles.get(target.key),
         nextPass: this.nextPass(),
       });
     }
@@ -127,6 +131,7 @@ export class CompileRunner {
       limits: target.limits,
       packages: await this.o.data.get(),
       mountSets: this.mountSets.get(target.key),
+      askFiles: this.askFiles.get(target.key),
       nextPass: this.nextPass(),
       bodyStartLine: conversion.bodyStartLine,
       appendix: conversion.appendixMap && conversion.appendixFile ? { file: conversion.appendixFile, map: conversion.appendixMap } : undefined,
@@ -193,6 +198,9 @@ export class CompileRunner {
       if (prepared.truncated) {
         log.warn(`the project folder is large; only part of it was read (${prepared.job.files.length} files)`);
       }
+      if (prepared.scanStopped) {
+        log.warn(`${target.label}: the package scan stopped at its work limit; a package it did not see is found by TeX's "not found"`);
+      }
       // The cancel rule also covers the time spent collecting: a superseded compile does not start the engine.
       if (request.superseded() && !request.first) {
         record.cancelled = true;
@@ -249,6 +257,16 @@ export class CompileRunner {
       if (more.length > 0) {
         this.mountSets.set(key, new Set([...(this.mountSets.get(key) ?? []), ...more]));
         log.info(`${target.label}: a file was not found that ${more.join(', ')} has; compiling again with it`);
+        this.o.scheduler().fileChanged(key, 'full');
+      }
+      // The same for a file of the user's package folder, which is no image: the scan did not see what loads it, so
+      // the next compile asks for it. A file asked for once is not asked for again, so one still not found ends here.
+      const asked = this.askFiles.get(key) ?? new Set<string>();
+      const ask = filesForNotFound(result, prepared).filter((f) => !asked.has(f));
+      if (ask.length > 0) {
+        this.askFiles.set(key, new Set([...asked, ...ask]));
+        const what = ask.length === 1 ? `${ask[0]} was not found; it is` : `${ask.join(', ')} were not found; they are`;
+        log.info(`${target.label}: ${what} in your package folder, so compiling again with ${ask.length === 1 ? 'it' : 'them'}`);
         this.o.scheduler().fileChanged(key, 'full');
       }
       record.errors = diagnostics.filter((d) => d.severity === 'error').length;

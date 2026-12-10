@@ -140,9 +140,26 @@ These rules hold for everyone who installs the extension.
   file a package may load, conditional loads included, and TeX often never asks for some of them (KOMA-Script lists
   `pdfmetadata.sty`, and ten packages list `luatex85.sty`). So the scan names a file as missing only when the document
   itself asks for it. A file reached only through a dependency list is kept apart as "may be needed". It is never a
-  notice, and no offer uses it. If TeX does ask for it, the compile's log reports it. The fixes offered are in
-  README.md, "When a package is missing"; font packages and packages that need an outside program get their own
-  message.
+  notice, and no offer uses it. If TeX does ask for it, the compile's log reports it. The scan reads the root
+  document and the files it includes, without comments, verbatim text (`verbatim`, `lstlisting`, `minted`,
+  `comment`, `\verb`) or what follows `\end{document}`. It follows only literal input commands (`\input`,
+  `\include`, `\subfile`, the import package, a subfile's main document and the like), in `.tex` files and in the
+  project's own classes and packages; a name that does not resolve as written is matched by its base name in
+  any folder. A name with a macro parameter, a macro or a loop variable in it (`\input{chapters/#1}`) is not
+  expanded: the scan reads the `.tex` files of its literal folder that start with its literal prefix, and, when
+  the name ends in a plain part (`\input{chapters/#1/main}`), every file of that name below the literal folder and
+  prefix; nothing when there is neither a folder nor a prefix. A name in any other braces (`\texttt{sample.tex}`,
+  `\label{intro}`) reads no file, so other `.tex` files in the folder (a package's manual, a second example) are read
+  only when an input command names them. Anything else, such as a package name held in a macro or a package that the
+  project's own `.sty` loads, the scan does not see. A package in the user's own package folder reaches the compile
+  only through the scan, so for such a miss the compile's own "File not found" is the fallback: when the user's folder
+  has the file, the runner asks for it and compiles again, once per file and document (as it mounts an add-on image
+  for one). A miss costs one compile, never every compile. The scan has a work limit far above any real project
+  (`SCAN_BUDGET`), and reads a file of another extension that an input command names only up to 256 KB. A bibliography
+  style that the class sets is not in the document: the scan reads it from the previous compile's `.aux` file, so it
+  is named from the second compile on. Before that, BibTeX's own "couldn't open style file" error names the data set
+  that has the style. The fixes offered are in README.md, "When a package is missing"; font packages and packages that
+  need an outside program get their own message.
 - **Results.** A PDF that comes back cut short (xdvipdfmx failed, or a program stopped in the middle of the file)
   is no PDF: the compile fails with a plain message in the Problems panel, the preview keeps the last good one, and
   nothing is written next to the source.
@@ -162,11 +179,13 @@ converted figure therefore loads one graphics rule of ours, which includes the s
   pdfLaTeX ignores the field. A figure outside the main file's folder comes in by its own name, and the pipeline
   then collects a user's PDF under the converted name beside it as well (or requests ours), so the field is set for
   it too.
-- **What the rule does.** It defines a graphics type of its own for `.eps`, `.EPS`, `.ps` and `.PS`, and only when
-  the graphics driver is `xetex.def`. The converted file has epstopdf's name, `<name>-<extension>-converted-to.pdf`,
-  in the figure's folder. The read measures that PDF, so the figure's size is the PDF's page box. The include
-  builds the same name by itself, because graphics.sty skips the read when `bb`, `natwidth` or `viewport` gives
-  the size. A figure with no converted PDF beside it is handed to xdvipdfmx as before; its log line then says
+- **What the rule does.** It defines a graphics type of its own for `.eps`, `.EPS`, `.ps`, `.PS`, `.eps.gz` and
+  `.ps.gz`, and only when the graphics driver is `xetex.def`. xetex.def has no rule of its own for the two gzipped
+  ones: its fallback rule reads the gzipped bytes as EPS, so TeX Live stops with "no BoundingBox" there. The
+  converted file has epstopdf's name, `<name>-<extension>-converted-to.pdf` (`fig-eps.gz-converted-to.pdf` for
+  `fig.eps.gz`), in the figure's folder. The read measures that PDF, so the figure's size is the PDF's page box. The
+  include builds the same name by itself, because graphics.sty skips the read when `bb`, `natwidth` or `viewport`
+  gives the size. A figure with no converted PDF beside it is handed to xdvipdfmx as before; its log line then says
   `Graphic file (type epspdf)` where TeX Live says `(type eps)`. graphicx's `type=` key
   (`type=eps,ext=.eps,read=.eps`) uses no rule, so such a figure goes to xdvipdfmx as on TeX Live.
 - **How it is loaded.** The rule is no file in the project and no file in the engine's folders. It is part of
@@ -197,11 +216,12 @@ converted figure therefore loads one graphics rule of ours, which includes the s
 
 ## Figures
 
-`.eps` and `.svg` figures are turned into PDF before TeX runs, by the extension itself, and TeX finds them under the
-names TeX Live's packages look for. No outside program runs, and TeX needs no change. `.svg` figures are converted
-by our own SVG converter, `.eps` figures by our own PostScript interpreter (both below). A figure that cannot be
+PostScript (`.eps`, `.ps`, `.eps.gz`, `.ps.gz`) and `.svg` figures are turned into PDF before TeX runs, by the
+extension itself, and TeX finds them under the names TeX Live's packages look for. No outside program runs, and TeX
+needs no change. `.svg` figures are converted by our own SVG converter, PostScript figures by our own PostScript
+interpreter (both below). A figure that cannot be
 converted gets a placeholder (below). Where the code is, and how a figure travels through it, is in
-docs/DEVELOPING.md, "Figures (.eps and .svg)".
+docs/DEVELOPING.md, "Figures (PostScript and .svg)".
 
 - **The names.** pdftex.def loads epstopdf, which wants `<name>-eps-converted-to.pdf` in the folder where TeX found
   the `.eps` (with `\graphicspath` too). With shell escape off it cannot make the file; it finds ours up to date, runs
@@ -214,11 +234,21 @@ docs/DEVELOPING.md, "Figures (.eps and .svg)".
   `pretex`. Each output is written after its source, so svg.sty sees it as up to date. svg.sty's area is the
   drawing's own box (`inkscapearea=drawing`, its default) for both modes; `inkscapearea=page` is not read and gets
   the drawing's box too. Under XeTeX epstopdf does not load; our own graphics rule ("EPS figures under XeLaTeX",
-  above) includes the same `<name>-eps-converted-to.pdf`, so `.eps` figures are requested on both engines. An
-  uppercase `.EPS` is requested on XeLaTeX only, as `<name>-EPS-converted-to.pdf`, which the rule takes; on
-  pdfLaTeX it is left to TeX, since pdftex.def has no rule for it. The rule also takes `.ps` and `.PS`, but no `.ps`
-  is requested: it is a PostScript page, not an encapsulated figure, so it gets no conversion and no placeholder,
-  and only a user's own `fig-ps-converted-to.pdf` reaches the rule.
+  above) includes the same `<name>-eps-converted-to.pdf`, so `.eps` figures are requested on both engines.
+- **Other PostScript figures.** `.EPS`, `.ps`, `.PS`, `.eps.gz` and `.ps.gz` go through the same converter, under
+  epstopdf's names with the whole extension graphics.sty read (`<name>-ps-converted-to.pdf`,
+  `<name>-eps.gz-converted-to.pdf`). On XeLaTeX they are always requested, since our rule takes them all. On
+  pdfLaTeX one is requested only when the document declares an epstopdf rule for its extension
+  (`\epstopdfDeclareGraphicsRule{.ps}{pdf}{.pdf}{...}`, which the project scan reads; a rule to another type, such
+  as PNG, does not count): pdftex.def has no rule for them, so without one TeX stops with "Unknown graphics
+  extension", on TeX Live as here, and the error's help says what to declare (a command that also works on TeX Live,
+  where it needs `-shell-escape`; the preview needs none). With one, epstopdf looks for the same name and, with
+  shell escape off, includes ours. A `.ps` file gives its first page, as TeX includes the first page of the PDF
+  epstopdf would make; a note says when the file has more (`%%Pages`, also given at the end). graphics.sty reads a
+  name ending in a lowercase `.gz` twice, and the second read drops the folder, so `figs/fig.eps.gz` is looked for
+  as `fig.eps.gz` in the working folder and the `\graphicspath` folders; the scan does the same. On TeX Live,
+  `.eps.gz` works only through dvips (dvips.def reads its size from `fig.eps.bb`); this extension has no DVI route
+  and uses the gzipped file's own `%%BoundingBox`.
 - **Which figures.** The project scan finds `\includegraphics` and `\includesvg`, follows `\graphicspath` and
   svg.sty's `\svgpath`, and finds the file TeX will pick: for `\includegraphics`, each extension in the driver's
   order (pdftex.def's on pdfLaTeX; xetex.def's on XeLaTeX, where `.ps` comes before `.eps`) in each folder (so a
@@ -260,7 +290,9 @@ docs/DEVELOPING.md, "Figures (.eps and .svg)".
   them 60 s, well inside the compile's 120 s request time. A figure past a limit gets a placeholder; what was
   converted reaches the cache with the result, so each save converts more until all are done. A figure past its own
   time ends the thread (`terminate` stops even a loop), and the next figure starts a new one. Sources over 20 MB
-  (SVG) or 50 MB (EPS), outputs over 100 MB and pages over 14,400 points a side are refused. The converter thread's
+  (SVG) or 50 MB (EPS), outputs over 100 MB and pages over 14,400 points a side are refused. A gzipped figure is
+  also refused when it unpacks to more than 50 MB: the reader stops as soon as it passes that, and its buffers and
+  time count against the figure's budget. The converter thread's
   heap is capped at 512 MB, and each compile worker's at 1024 MB, so a hostile figure that allocates without end
   ends only the converter thread, also in an early run's worker. A thread that dies that way is noticed when the
   figure's time runs out. A converter's own budget for its data is 320 MB, well below its heap, so a file too large
@@ -268,11 +300,12 @@ docs/DEVELOPING.md, "Figures (.eps and .svg)".
   not yet converted can make that run slower than usual and be thrown away once. The extension's log says, for
   each compile with figures, how many were converted, came from the cache, or got a placeholder.
 - **Placeholders.** A figure that cannot be converted gets a light gray box with a cross, of the figure's own size
-  (an EPS file's `%%BoundingBox`, an SVG file's width, height or viewBox), and a warning on each line that includes
-  it, saying why and what to do. A time limit is a note, not a warning. TeX problems inside a figure's `.pdf_tex` are
-  shown on the line that includes the figure. An SVG's placeholder has the SVG's page size, while the converted
-  figure has its drawing's box, so a figure can change size between a quick pass that ran out of time and the next
-  save.
+  (an EPS file's `%%BoundingBox`, read from the first 64 KB a gzipped one unpacks to, within at most 256 deflate
+  blocks, so a crafted file cannot hold up the compile worker; an SVG file's width, height or viewBox), and a
+  warning on each line that includes it, saying why and what to do. A time limit is a note, not a warning. TeX
+  problems inside a figure's `.pdf_tex` are shown on the line that includes the figure. An SVG's placeholder has the
+  SVG's page size, while the converted figure has its drawing's box, so a figure can change size between a quick
+  pass that ran out of time and the next save.
 - **Watching.** The read files map each output back to its source: TeX opens the `.eps` or `.svg` itself (each package
   checks it exists), and a change to it on disk asks for a full pass, as for any figure. Reading an SVG's outputs
   also counts as reading the files its images name, so a changed image converts the figure again. No generated file
@@ -311,7 +344,10 @@ docs/DEVELOPING.md, "Figures (.eps and .svg)".
   memory are counted throughout, and a program that fails names the operator and line. Left out, with a note or a
   failure: binary tokens, Type 0 (CID) and CFF fonts, `strokepath` (the path is kept), blend modes and soft masks
   (drawn as Normal), 12-bit, lossless and arithmetic-coded JPEG, the CCITT fax filter, and file operators other
-  than the current file. Both converters share our own inflate and JPEG decoder, with a 100 megapixel cap.
+  than the current file. Drawing ends at the first `showpage` (unless the program redefines it), so a file of many
+  pages gives its first. A gzipped program (told by gzip's magic bytes) is unpacked first by our own gzip reader:
+  the header's optional fields, joined members, and each member's CRC-32 and length are checked. Both converters
+  share our own inflate and JPEG decoder, with a 100 megapixel cap.
 - **Confinement.** A converter gets the source's bytes and nothing else, apart from two things: for an SVG, the
   project files its images name, and the core data's fonts (both above). A lint rule forbids file, process and thread
   modules in its folders, and outputs are never written to the user's folder.
@@ -388,7 +424,7 @@ docs/DEVELOPING.md, "Figures (.eps and .svg)".
   source maps, no `node_modules` (dependencies are bundled). Every file is scanned before release.
 - **Data extensions** carry no code. The Extra Packages add-on is never a dependency: the user installs it from the
   same store (during the preview, from its GitHub release) through VS Code's Extensions view. `package.json` does not
-  yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0 to v0.3.0) is one `.vsix` file
+  yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0 to v0.3.1) is one `.vsix` file
   that holds the engine and the core data.
 - **Licences.** Our own code is GPL-3.0-or-later, and the engine's parts keep their own terms (README.md,
   "Licence"; `THIRD_PARTY_NOTICES.md` lists the parts by others). Every bundled package's licence text ships in
@@ -556,7 +592,7 @@ the mechanics this section leaves out, are in docs/DEVELOPING.md, "The TeX engin
   typeset in its front matter. The starting documents are in `templates/` (CC0, as the example preset).
 - **The walkthrough** (`walkthrough/`) has five steps: open a sample, see the preview, try Markdown, a missing
   package, and working beside LaTeX Workshop.
-- **Help for TeX errors.** The 20 most common TeX errors, and two font errors (a Type 1 font file pdfTeX cannot
+- **Help for TeX errors.** The 21 most common TeX errors, and two font errors (a Type 1 font file pdfTeX cannot
   open, a font XeTeX cannot find by name), get a sentence in plain words after TeX's message in the Problems panel:
   what usually causes the error, and what to try (`src/extension/diagnostics/errorHelp.ts`). On a Markdown line the
   help speaks of Markdown: the front matter, not the preamble or a `% !TEX` line. The list, the special cases and

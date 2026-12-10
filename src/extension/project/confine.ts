@@ -35,9 +35,11 @@ const SINGLE =
 const GRAPHICSPATH = /\\graphicspath\s*\{((?:\s*\{[^{}]*\})*)\s*\}/g;
 /** \usepackage and its kin name a project file only when the name holds a path; the extension TeX adds. */
 const PATH_ONLY: Record<string, string> = { usepackage: '.sty', RequirePackage: '.sty', documentclass: '.cls', bibliographystyle: '.bst' };
+/** A subfile's class names its main document, relative to the subfile: \documentclass[../main]{subfiles}. */
+const SUBFILES = /\\documentclass\s{0,32}\[([^[\]{}]{1,256})\]\s{0,32}\{\s{0,16}subfiles\s{0,16}\}/g;
 const DOUBLE = /\\(import|subimport|inputfrom|subinputfrom|includefrom|subincludefrom)\*?\s*\{([^}]*)\}\s*\{([^}]*)\}/g;
 
-const GRAPHICS = ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.svg'];
+const GRAPHICS = ['', '.pdf', '.png', '.jpg', '.jpeg', '.eps', '.ps', '.svg'];
 /** \includesvg looks for an .svg file only (svg.sty adds the extension when the name has none). */
 const SVG = ['.svg'];
 /** svg.sty's own search folders, tried by \includesvg before those of \graphicspath. */
@@ -72,6 +74,19 @@ export function scanGraphicsPaths(text: string, file: string, mainRel: string): 
   const graphics = searchFolders(clean, GRAPHICSPATH, 'graphics', file, mainRel);
   const svg = searchFolders(clean, SVGPATH, 'svg', file, mainRel);
   return { dirs: graphics.dirs, svgDirs: svg.dirs, refused: [...graphics.refused, ...svg.refused] };
+}
+
+const EPSTOPDF_RULE = /\\epstopdfDeclareGraphicsRule\s*\{\s*([^{}\s]+)\s*\}\s*\{\s*pdf\s*\}\s*\{\s*\.pdf\s*\}/g;
+
+/**
+ * The extensions one .tex file gives a conversion rule of epstopdf's that makes a PDF
+ * (\epstopdfDeclareGraphicsRule{.ps}{pdf}{.pdf}...), as written: on pdfLaTeX a PostScript figure other than .eps is
+ * converted only when the document declares one (project/figures.ts), since pdftex.def has no rule for it. A rule
+ * to another type ({png}{.png}) makes epstopdf look for another file, which the preview does not write, so it does
+ * not count.
+ */
+export function scanEpstopdfRules(text: string): string[] {
+  return [...stripComments(text).matchAll(EPSTOPDF_RULE)].map((m) => m[1]);
 }
 
 /** The folders that one search-path command (\graphicspath, \svgpath) names in a file's text without comments. */
@@ -148,7 +163,12 @@ export function scanReferences(text: string, file: string, mainRel: string, grap
     } else if (command === 'includesvg') {
       // svg.sty tries its own \svgpath folders, then those of \graphicspath.
       consider(m[2], cwd, SVG, index, [...svgDirs, ...graphicsDirs.filter((d) => !svgDirs.includes(d))], command);
-    } else if (command === 'includegraphics' || command === 'includepdf') {
+    } else if (command === 'includegraphics') {
+      // graphics.sty reads a name ending in ".gz" twice (\filename@parse), and the second read drops its folder:
+      // "figs/fig.eps.gz" is looked for as "fig.eps.gz" in the working folder and the \graphicspath folders.
+      const target = /\.[^./]+\.gz$/.test(m[2].trim()) ? posix.basename(m[2].trim()) : m[2];
+      consider(target, cwd, GRAPHICS, index, graphicsDirs, command);
+    } else if (command === 'includepdf') {
       consider(m[2], cwd, GRAPHICS, index, graphicsDirs, command);
     } else if (command in PATH_ONLY) {
       for (const name of m[2].split(',').map((n) => n.trim())) {
@@ -169,6 +189,9 @@ export function scanReferences(text: string, file: string, mainRel: string, grap
     } else {
       consider(posix.join(dir, m[3].trim()), relativeToHere ? here : cwd, ['', '.tex'], index);
     }
+  }
+  for (const m of clean.matchAll(SUBFILES)) {
+    consider(m[1], here, ['', '.tex'], m.index ?? 0);
   }
   return { references, refused };
 }

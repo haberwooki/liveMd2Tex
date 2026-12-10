@@ -53,7 +53,7 @@ interface Outcome {
   scanMissing: string[];
   /** The files the scan reached only through a package's requires list. Reported, not counted. */
   scanMayNeed: string[];
-  /** TeX's errors in the last pass's log (rule 4 compares them on another engine than TeX Live's). */
+  /** TeX's errors in the last pass's log (rule 4 compares them with TeX Live's, on every engine). */
   errors?: number;
   unsupported?: string;
   /** The engine host died on this document twice, on two services, or died and a fresh one could not start. */
@@ -252,7 +252,8 @@ async function main(): Promise<void> {
       timedOut: c.timedOut,
       ...(c.engineStopped ? { engineStopped: true } : {}),
       ...(c.restartFailed ? { restartFailed: true } : {}),
-      missing: [...new Set(helpers.notFoundInLog(log))].sort(),
+      // Rule 1 reads BibTeX's .blg too: a style file BibTeX cannot open is not in TeX's log.
+      missing: [...new Set(helpers.notFoundInLog(`${log}\n${c.result?.blg ?? ''}`))].sort(),
       scanMissing: [...new Set((scan?.missing ?? []).map((m) => m.file))].sort(),
       scanMayNeed: [...new Set((scan?.mayNeed ?? []).map((m) => m.file))].sort(),
       errors: helpers.errorsInLog(log),

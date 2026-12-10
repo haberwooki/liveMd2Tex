@@ -2,7 +2,7 @@
   "name": "livemd2tex",
   "displayName": "liveMd2Tex",
   "description": "A live PDF preview of LaTeX and Markdown, typeset by TeX engines inside the extension: no TeX installation, no download after install, no network, no telemetry.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "haberwooki",
   "author": "the liveMd2Tex authors",
   "license": "GPL-3.0-or-later",

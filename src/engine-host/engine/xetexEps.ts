@@ -26,8 +26,13 @@
 // graphics.sty of TeX Live 2026:
 // - A graphics type of our own, `epspdf`, for .eps, .EPS, .ps and .PS, each with the file xetex.def reads for it
 //   (\Gin@rule@.eps and its siblings: .EPS reads ".eps", .PS reads ".ps"). Only when the driver is xetex.def.
+// - The same type for gzipped figures, .eps.gz and .ps.gz (graphics.sty reads a final ".gz" with the extension
+//   before it). xetex.def has no rule of its own for them: its fallback rule (\Gin@rule@*) reads the gzipped file
+//   itself as EPS, so TeX finds no %%BoundingBox there and xdvipdfmx would need Ghostscript. Ours reads the
+//   converted PDF; without one it falls back to that same read and include, so the result is TeX Live's.
 // - The converted file is epstopdf's name: `<base>-<extension without the dot>-converted-to.pdf` in the figure's own
-//   folder, so `figs/fig.eps` gives `figs/fig-eps-converted-to.pdf` (with \graphicspath, graphics.sty's \Gin@base
+//   folder, so `figs/fig.eps` gives `figs/fig-eps-converted-to.pdf` and `fig.eps.gz` gives
+//   `fig-eps.gz-converted-to.pdf` (with \graphicspath, graphics.sty's \Gin@base
 //   holds the folder it found the figure in).
 // - The read (\Gread@epspdf) measures the converted file: xetex.def's \Gread@pdf ignores its argument and measures
 //   \Gin@base\Gin@ext, so the read sets both to the converted file's, calls it, and puts both back. The size is then
@@ -73,6 +78,8 @@ export const EPS_RULE = String.raw`\AddToHook{package/graphics/after}[${EPS_RULE
     \@namedef{Gin@rule@.EPS}#1{{epspdf}{.eps}{#1}}%
     \@namedef{Gin@rule@.ps}#1{{epspdf}{.ps}{#1}}%
     \@namedef{Gin@rule@.PS}#1{{epspdf}{.ps}{#1}}%
+    \@namedef{Gin@rule@.eps.gz}#1{{epspdf}{.eps.gz}{#1}}%
+    \@namedef{Gin@rule@.ps.gz}#1{{epspdf}{.ps.gz}{#1}}%
   \fi}%
 `;
 

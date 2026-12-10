@@ -1,4 +1,4 @@
-// Plain-words help for the 20 most common TeX errors, and two font errors (docs/DESIGN.md#help-for-new-users). A TeX error message is
+// Plain-words help for the 21 most common TeX errors, and two font errors (docs/DESIGN.md#help-for-new-users). A TeX error message is
 // short and written for TeX experts ("Missing $ inserted."); the help says what usually causes it and what to try,
 // in a sentence or two, and names the command, file or environment the message names. The Problems panel shows it
 // on its own line after the message, with the error's id as the problem's code (compile/runner.ts adds it,
@@ -83,7 +83,10 @@ const ENTRIES: Entry[] = [
       if (/\.(sty|cls)$/i.test(file)) {
         return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a package from a file", or install the extra packages.`;
       }
-      if (/\.(png|jpe?g|pdf|eps)$/i.test(file) || !/\./.test(file)) {
+      if (file.includes('/') && /\.[^./]+\.gz$/.test(file)) {
+        return `The figure ${file} was not found. graphics.sty looks for a .gz figure by its name alone, without its folder, in the main document's folder and the \\graphicspath folders: put its folder in \\graphicspath and name the figure without the folder.`;
+      }
+      if (/\.(png|jpe?g|pdf|e?ps|e?ps\.gz)$/i.test(file) || !/\./.test(file)) {
         return `The file ${file} was not found. Check the name and the folder in \\includegraphics (paths are relative to the main document), and that the file is inside the project folder.`;
       }
       return `The file ${file} was not found. Check the name in \\input, \\include or \\bibliography, and that the file is inside the project folder.`;
@@ -101,6 +104,21 @@ const ENTRIES: Entry[] = [
         return `The image ${file} was not found. Check its path in ![...](...): it is relative to the Markdown file, and the file must be inside the project folder.`;
       }
       return `The file ${file} was not found. Check its name in the front matter (bibliography:) or in the LaTeX you wrote, and that it is inside the project folder.`;
+    },
+  },
+  {
+    // pdftex.def has no rule for PostScript figures other than .eps; TeX Live stops here too.
+    id: 'unknown-graphics-extension',
+    pattern: /Unknown graphics extension: (\.\S+?)\.?$/,
+    help: (m) => {
+      const ext = m[1];
+      if (/^\.(ps|PS|EPS|eps\.gz|ps\.gz)$/.test(ext)) {
+        // A command that works on TeX Live: Ghostscript cannot read gzip, so a gzipped figure is unpacked first.
+        // \OutputFile stays last: TeX eats the space after it.
+        const command = ext.endsWith('.gz') ? 'gzip -dc #1 | epstopdf --filter --outfile=\\OutputFile' : 'ps2pdf -dEPSCrop #1 \\OutputFile';
+        return `pdfLaTeX has no rule for ${ext} figures, on TeX Live as here. To have the preview convert them, declare one after \\usepackage{epstopdf}: \\epstopdfDeclareGraphicsRule{${ext}}{pdf}{.pdf}{${command}}. The preview converts the figure itself and needs no shell escape; on TeX Live the command runs only with -shell-escape. Or compile with XeLaTeX, where the preview converts ${ext} figures with no rule to add.`;
+      }
+      return `The graphics driver has no rule for ${ext} files. Convert the figure to PDF, PNG or JPEG and include that file.`;
     },
   },
   {
@@ -230,7 +248,7 @@ const ENTRIES: Entry[] = [
 ];
 
 /**
- * Fonts the TeX data does not hold. They are not among the 20 common errors, but they come with fonts that only the
+ * Fonts the TeX data does not hold. They are not among the 21 common errors, but they come with fonts that only the
  * Extra Packages add-on holds (bookman, charter, utopia and others) and with fonts XeTeX looks up by name. The
  * compile pipeline adds which package and data set hold a missing font file, when one does.
  */

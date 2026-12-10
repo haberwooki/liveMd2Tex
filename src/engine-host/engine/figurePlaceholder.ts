@@ -7,6 +7,7 @@
 
 import type { FigureKind } from '../../shared/engineJobs';
 import { MAX_PAGE_SIDE, MIN_PAGE_SIDE } from '../../shared/figureFiles';
+import { gunzipHead, isGzip } from '../../shared/figures/codecs/gzip';
 
 /** A figure's size in PDF points (1/72 in), and its box when the header gives one. */
 export interface FigureSize {
@@ -22,8 +23,13 @@ const HEAD_BYTES = 64 * 1024;
 
 const latin1 = (b: Uint8Array, start = 0, end = b.length): string => Buffer.from(b.buffer, b.byteOffset + start, Math.max(0, Math.min(b.length, end) - start)).toString('latin1');
 
-/** The PostScript part of an EPS file: after a DOS binary header (C5 D0 D3 C6), the section it points to. */
-function postScriptPart(bytes: Uint8Array): Uint8Array {
+/**
+ * The PostScript part of an EPS file: after a DOS binary header (C5 D0 D3 C6), the section it points to. Of a gzipped
+ * file (.eps.gz, .ps.gz), only its first HEAD_BYTES inflated (our own inflate, stopped there), so a box given
+ * "(atend)" is not found and the placeholder gets the default size.
+ */
+function postScriptPart(file: Uint8Array): Uint8Array {
+  const bytes = isGzip(file) ? (gunzipHead(file, HEAD_BYTES) ?? new Uint8Array(0)) : file;
   if (bytes.length >= 30 && bytes[0] === 0xc5 && bytes[1] === 0xd0 && bytes[2] === 0xd3 && bytes[3] === 0xc6) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const start = view.getUint32(4, true);

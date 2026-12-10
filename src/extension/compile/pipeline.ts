@@ -7,19 +7,24 @@ import { carriedState, imageKey, xetexEpsRuleFor, type CompileJob, type CompileR
 import { latexToMarkdownLine } from '../../converter/markdownToLatex';
 import { parseBlg, parseTexLog, type TexDiagnostic } from '../diagnostics/logParser';
 import { collectProject, collectReferenced, fingerprint, type CollectLimits, type ProjectFs } from '../project/collect';
-import { insideProject, scanGraphicsPaths, scanReferences, type Reference } from '../project/confine';
+import { insideProject, scanEpstopdfRules, scanGraphicsPaths, scanReferences, type Reference } from '../project/confine';
 import { figureCandidates, figureDiagnostics, onFigureLine, svgImageUses, withUsersOutputs, type FigureSites } from '../project/figures';
 import {
+  auxStyleRequests,
   makeglossariesLine,
   packageRequests,
   scanDiagnostics,
   scanPackages,
+  OTHER_FILE_LIMIT,
+  scannedFiles,
   type InstalledSet,
   type KnownSet,
+  type PackageRequest,
   type ScanResult,
+  type ScanWork,
 } from '../project/packageScan';
 import type { PackageIndex } from '../../shared/packageIndex';
-import { chooseEngine, type EngineChoice } from '../project/texText';
+import { chooseEngine, type EngineChoice, type TexCode } from '../project/texText';
 
 /** What one compile hands to the next compile of the same root document. */
 export interface DocumentState {
@@ -57,6 +62,8 @@ export interface PreparedCompile {
   job: CompileJob;
   /** The preamble scan: files the document needs that no installed data set has (docs/DESIGN.md#engine-and-data). */
   packageScan?: ScanResult;
+  /** The scan stopped at its work budget (scannedFiles): some files were not followed; the retry covers them. */
+  scanStopped?: boolean;
   packages?: PackageContext;
   markdown?: MarkdownOrigin;
   engine: EngineChoice;
@@ -144,6 +151,11 @@ export async function prepareCompile(options: {
   packages?: PackageContext;
   /** Data images to mount even when the scan needs none of their packages (an earlier "not found"). */
   mountSets?: ReadonlySet<string>;
+  /**
+   * Files an earlier compile's log reported as not found that an installed set which is not an image holds (the
+   * user's package folder): asked for as if the document named them (filesForNotFound).
+   */
+  askFiles?: ReadonlySet<string>;
   /** What the engine host may prepare for the next quick pass (prepareNextFor); without it the job never asks. */
   nextPass?: NextPassContext;
 }): Promise<PreparedCompile> {
@@ -159,6 +171,8 @@ export async function prepareCompile(options: {
   const svgDirs: string[] = [];
   /** The \includegraphics and \includesvg references, for the figures to convert. */
   const figureRefs: Reference[] = [];
+  /** The extensions the document gives an epstopdf rule, for the PostScript figures pdfLaTeX converts. */
+  const epstopdfRules = new Set<string>();
   for (let round = 0; round < 4 && scan.length > 0; round++) {
     const wanted: string[][] = [];
     const origins: { candidates: string[]; target: string; file: string; line: number }[] = [];
@@ -169,6 +183,9 @@ export async function prepareCompile(options: {
       confinement.push(...paths.refused);
       graphicsDirs.push(...paths.dirs.filter((d) => !graphicsDirs.includes(d)));
       svgDirs.push(...paths.svgDirs.filter((d) => !svgDirs.includes(d)));
+      for (const ext of scanEpstopdfRules(text)) {
+        epstopdfRules.add(ext);
+      }
     }
     for (const { file, text } of texts) {
       const refs = scanReferences(text, file.path, options.mainRel, graphicsDirs, svgDirs);
@@ -198,7 +215,7 @@ export async function prepareCompile(options: {
     throw new Error(`${options.mainRel} is not in the project folder.`);
   }
   const engine = chooseEngine(new TextDecoder().decode(main.data), options.engineSetting);
-  const figures = await figuresFor(options.fs, project, figureRefs, options.mainRel, engine.engine, options.overrides, options.limits);
+  const figures = await figuresFor(options.fs, project, figureRefs, options.mainRel, engine.engine, epstopdfRules, options.overrides, options.limits);
   const bibFingerprints = Object.fromEntries(
     project.files.filter((f) => /\.bib$/i.test(f.path)).map((f) => [f.path, fingerprint(f.data)]),
   );
@@ -235,13 +252,13 @@ export async function prepareCompile(options: {
     ...(figures.found.length > 0 ? { figures: { sites: figures.sites, replaced: figures.replaced, found: figures.found, notes: figures.notes } } : {}),
   };
   if (options.packages) {
-    await scanAndMount(prepared, options.packages, options.mountSets);
+    await scanAndMount(prepared, options.packages, options.mountSets, options.askFiles);
   }
   return prepared;
 }
 
 /**
- * The figures the engine converts for this compile (docs/DESIGN.md, "Figures"; project/figures.ts): the .eps and .svg
+ * The figures the engine converts for this compile (docs/DESIGN.md, "Figures"; project/figures.ts): the PostScript and .svg
  * files the references resolve to, less those whose outputs the user has (read here, wherever they are in the
  * project), unless the source is newer on disk. The files' times come from the file system when it can tell them.
  */
@@ -251,13 +268,14 @@ async function figuresFor(
   refs: Reference[],
   mainRel: string,
   engine: EngineName,
+  rules: ReadonlySet<string>,
   overrides?: Map<string, Uint8Array>,
   limits?: CollectLimits,
 ): Promise<{ requests: FigureRequest[]; sites: FigureSites; replaced: FigureRequest[]; found: string[]; notes: TexDiagnostic[] }> {
   if (refs.length === 0) {
     return { requests: [], sites: new Map(), replaced: [], found: [], notes: [] };
   }
-  const candidates = figureCandidates(refs, new Set(project.files.map((f) => f.path)), mainRel, engine);
+  const candidates = figureCandidates(refs, new Set(project.files.map((f) => f.path)), mainRel, engine, rules);
   if (candidates.requests.length === 0) {
     return { requests: [], sites: candidates.sites, replaced: [], found: [], notes: candidates.notes };
   }
@@ -295,16 +313,46 @@ async function figuresFor(
  * The preamble scan before the compile (docs/DESIGN.md#architecture, #engine-and-data), and the files of the packages it needs
  * from installed sets beyond the core, which go into the compile's own texmf tree.
  */
-async function scanAndMount(prepared: PreparedCompile, packages: PackageContext, mountSets?: ReadonlySet<string>): Promise<void> {
+async function scanAndMount(
+  prepared: PreparedCompile,
+  packages: PackageContext,
+  mountSets?: ReadonlySet<string>,
+  askFiles?: ReadonlySet<string>,
+): Promise<void> {
   const job = prepared.job;
-  const text = new Map(job.files.filter((f) => /\.(tex|ltx|sty|cls)$/i.test(f.path)).map((f) => [f.path, f.data]));
+  // Any project file can be read: the walk reads .tex files, the project's own packages, and a file an input
+  // command names exactly, whatever its extension.
+  const text = new Map(job.files.map((f) => [f.path, f.data]));
   const decode = (rel: string) => {
     const data = text.get(rel);
-    return data ? new TextDecoder().decode(data) : undefined;
+    // A file of another extension over the walk's limit (a figure written as TeX code) is not decoded at all.
+    if (!data || (!/\.(tex|ltx|sty|cls|def|cfg|clo)$/i.test(rel) && data.length > OTHER_FILE_LIMIT)) {
+      return undefined;
+    }
+    return new TextDecoder().decode(data);
   };
-  const requests = job.files
-    .filter((f) => /\.(tex|ltx)$/i.test(f.path))
-    .flatMap((f) => packageRequests(decode(f.path) ?? '', f.path, f.path === job.main));
+  // Only the files TeX reads for this root: other .tex files in the folder (a second example, a manual) are not
+  // its input.
+  const codes = new Map<string, TexCode>();
+  const work: ScanWork = { steps: 0, exhausted: false };
+  const files = scannedFiles(job.main, job.files.map((f) => f.path), decode, codes, work);
+  const own = files.flatMap((rel) => packageRequests(decode(rel) ?? '', rel, rel === job.main, codes.get(rel)));
+  // A bibliography style that a class sets shows only in the previous compile's .aux files.
+  const aux = (job.state ?? []).filter((f) => /\.aux$/i.test(f.path)).map((f) => new TextDecoder().decode(f.data));
+  // Files an earlier compile's log reported as not found that the user's package folder holds: a package the walk
+  // did not see (loaded through a macro it does not know, or by the project's own package). Asked for here, they
+  // go into this compile like the document's own.
+  // Only names an installed set that is no image still holds: a file since removed from the folder is no notice.
+  const stillHeld = (file: string) => packages.installed.some((i) => !('image' in i) && file in i.set.index.files);
+  const asked: PackageRequest[] = [...(askFiles ?? [])].filter(stillHeld).map((file) => ({
+    command: '\\RequirePackage',
+    name: file,
+    candidates: [file],
+    options: '',
+    file: job.main,
+    line: 0,
+  }));
+  const requests = [...own, ...auxStyleRequests(own, aux, job.main), ...asked];
   const scan = scanPackages(requests, {
     projectFiles: job.files.map((f) => f.path),
     mainRel: job.main,
@@ -350,18 +398,84 @@ async function scanAndMount(prepared: PreparedCompile, packages: PackageContext,
   // Every image installed now: the engine host forgets the others (a removed or updated add-on).
   job.knownImages = packages.installed.flatMap((i) => ('image' in i ? [imageKey(i.image)] : []));
   prepared.packageScan = scan;
+  if (work.exhausted) {
+    prepared.scanStopped = true;
+  }
   prepared.packages = packages;
 }
 
-/** The files a log reports as missing: "File `x' not found", a style file BibTeX cannot open, and a Type 1 font file pdfTeX cannot open. */
-const MISSING_FILE = /(?:File|file) `([^']+)' not found|I couldn't open style file ([^\s]+)|\(file ([^)\s]+)\): cannot open Type 1 font file/g;
+/**
+ * The ways a log (and BibTeX's .blg) names a file that could not be found, each with the file names it gives, as
+ * the engine writes them:
+ * - LaTeX's "File `x' not found" (also a missing \usepgfmodule, class option file, inputenc .def or Beamer theme),
+ *   fontenc's "Encoding file `x' not found", and biblatex's "File 'x.lbx' not found!";
+ * - TeX's own "I can't find file `x'" (a missing \usepgfplotslibrary: pgflibrarypgfplots.x.code.tex, and the
+ *   tikzlibrarypgfplots.x.code.tex it looked for first);
+ * - TikZ's "I looked for files named x and y, but neither ..." (\usetikzlibrary) and pgf's "I looked for the file
+ *   named x, but ..." (\usepgflibrary);
+ * - LaTeX's font information "No file x.fd." (a font family with no definition file), by the name as written;
+ * - babel's "Unknown option 'x'", whose file would be x.ldf, and biblatex's "Style 'x' not found", whose files
+ *   would be x.bbx and x.cbx;
+ * - BibTeX's "I couldn't open style file x", and pdfTeX's Type 1 font file it cannot open (kind 'font').
+ * A name only counts when an installed set holds it (filesForNotFound, imagesForNotFound).
+ */
+const NOT_FOUND: { re: RegExp; names: (m: RegExpMatchArray) => string[]; font?: boolean }[] = [
+  { re: /(?:File|file) [`']([^'`\n]{1,256})' not found/g, names: (m) => [m[1]] },
+  // A pgfplots library x is looked for as tikzlibrarypgfplots.x.code.tex, then as pgflibrarypgfplots.x.code.tex,
+  // which alone the message names: both are taken.
+  {
+    re: /I can't find file `([^'\n]{1,256})'/g,
+    names: (m) => [m[1], ...[m[1].replace(/^pgflibrary(pgfplots\..+\.code\.tex)$/, 'tikzlibrary$1')].filter((n) => n !== m[1])],
+  },
+  { re: /I looked for files named (\S{1,256}) and (\S{1,256}?), but/g, names: (m) => [m[1], m[2]] },
+  { re: /I looked for the file named (\S{1,256}?), but/g, names: (m) => [m[1]] },
+  // Only the name as LaTeX writes it (T1uag.fd). TeX already has a PDF here, with a substituted font; a lower-case
+  // file of the same name can belong to a font the data sets do not hold whole, and mounting it would lose that PDF.
+  { re: /No file (\S{1,256}\.fd)\./g, names: (m) => [m[1]] },
+  { re: /Package babel Error: Unknown option '([^'\s]{1,64})'/g, names: (m) => [`${m[1]}.ldf`] },
+  { re: /Package biblatex Error: Style '([^'\s]{1,64})' not found/g, names: (m) => [`${m[1]}.bbx`, `${m[1]}.cbx`] },
+  { re: /I couldn't open style file (\S{1,256})/g, names: (m) => [m[1]] },
+  { re: /\(file ([^)\s]{1,256})\): cannot open Type 1 font file/g, names: (m) => [m[1]], font: true },
+];
 
 /**
  * The file names (no folder) of the packed fonts the result reports as damaged (CompileResult.damaged): pdfTeX
  * reports each as a font file it "cannot open", which is not a missing file, so no help or add-on is offered for it.
  */
-function damagedNames(result: CompileResult): Set<string> {
+function damagedNames(result: Pick<CompileResult, 'damaged'>): Set<string> {
   return new Set((result.damaged ?? []).map((p) => p.slice(p.lastIndexOf('/') + 1)));
+}
+
+/** The files the compile's log and .blg report as not found (a bare name gets ".tex"), damaged fonts left out. */
+export function notFoundFiles(result: Pick<CompileResult, 'log' | 'blg' | 'damaged'>): string[] {
+  const log = `${result.log}\n${result.blg ?? ''}`;
+  const damaged = damagedNames(result);
+  const out: string[] = [];
+  for (const kind of NOT_FOUND) {
+    for (const m of log.matchAll(kind.re)) {
+      for (const name of kind.names(m)) {
+        if (!(kind.font && damaged.has(name))) {
+          out.push(name.includes('.') ? name : `${name}.tex`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The files this compile's log reports as not found that an installed set which is not an image holds (the
+ * user's package folder): the scan did not see the request (docs/DESIGN.md#engine-and-data), so the next compile
+ * asks for them (the askFiles option) and their package goes into it. The runner asks for each file once per
+ * document, so a file that is still not found does not start another compile.
+ */
+export function filesForNotFound(result: CompileResult, prepared: PreparedCompile): string[] {
+  const packages = prepared.packages;
+  if (!packages) {
+    return [];
+  }
+  const held = packages.installed.filter((i) => !('image' in i)).map((i) => i.set.index.files);
+  return [...new Set(notFoundFiles(result))].filter((f) => held.some((files) => f in files));
 }
 
 /** fontspec's message for a font name XeTeX cannot find ("The font "X" cannot be found"). */
@@ -380,13 +494,7 @@ export function imagesForNotFound(result: CompileResult, prepared: PreparedCompi
   }
   const mounted = new Set((prepared.job.dataImages ?? []).map((i) => i.id));
   const log = `${result.log}\n${result.blg ?? ''}`;
-  const damaged = damagedNames(result);
-  const files = [...log.matchAll(MISSING_FILE)]
-    .filter((m) => m[3] === undefined || !damaged.has(m[3]))
-    .map((m) => {
-      const name = m[1] ?? m[2] ?? m[3];
-      return name.includes('.') ? name : `${name}.tex`;
-    });
+  const files = notFoundFiles(result);
   const byName = MISSING_FONT_NAME.test(log);
   const out = new Set<string>();
   for (const installed of packages.installed) {
@@ -401,20 +509,26 @@ export function imagesForNotFound(result: CompileResult, prepared: PreparedCompi
   return [...out];
 }
 
-/** A "File `x' not found" error, or a Type 1 font file pdfTeX cannot open, names the package and data set that have it. */
+/**
+ * An error that names a file TeX or BibTeX could not find, in any of NOT_FOUND's wordings, names the package and
+ * data set that have it (the first of its names that a set holds).
+ */
 function withPackageHint(d: TexDiagnostic, prepared: PreparedCompile): TexDiagnostic {
-  const m = /File `([^']+)' not found|\(file ([^)\s]+)\): cannot open Type 1 font file/.exec(d.message);
   const packages = prepared.packages;
-  if (!m || !packages) {
+  if (!packages) {
     return d;
   }
-  const name = m[1] ?? m[2];
-  const file = name.includes('.') ? name : `${name}.tex`;
-  const where = [
+  const sets = [
     ...packages.installed.map((i) => ({ label: i.set.label, files: i.set.index.files })),
     ...packages.elsewhere.map((e) => ({ label: e.label, files: e.files })),
-  ].find((s) => file in s.files);
-  return where ? { ...d, message: `${d.message} (${file} is in package ${where.files[file]}, in the ${where.label})` } : d;
+  ];
+  for (const file of notFoundFiles({ log: d.message, blg: null })) {
+    const where = sets.find((s) => file in s.files);
+    if (where) {
+      return { ...d, message: `${d.message} (${file} is in package ${where.files[file]}, in the ${where.label})` };
+    }
+  }
+  return d;
 }
 
 /** The in-memory root document for a Markdown file: "notes.md" -> "notes.tex", in the same folder. */
@@ -439,6 +553,7 @@ export async function prepareMarkdownCompile(options: {
   limits?: CollectLimits;
   packages?: PackageContext;
   mountSets?: ReadonlySet<string>;
+  askFiles?: ReadonlySet<string>;
   nextPass?: NextPassContext;
   /** For SyncTeX, carried in the result's markdown origin. */
   bodyStartLine?: number;
@@ -457,6 +572,7 @@ export async function prepareMarkdownCompile(options: {
     limits: options.limits,
     packages: options.packages,
     mountSets: options.mountSets,
+    askFiles: options.askFiles,
     nextPass: options.nextPass,
   });
   return {
@@ -483,7 +599,11 @@ function texAndBibDiagnostics(result: CompileResult, prepared: PreparedCompile):
   const bibs = prepared.job.files
     .filter((f) => /\.bib$/i.test(f.path))
     .map((f) => ({ path: f.path, text: new TextDecoder().decode(f.data) }));
-  const bib = result.blg && result.bibtexRan ? parseBlg(result.blg, bibs, prepared.job.main) : [];
+  // A style file the scan already lists as missing is not listed again from BibTeX's error.
+  const listed = new Set((prepared.packageScan?.missing ?? []).map((m) => m.file));
+  const bib = (result.blg && result.bibtexRan ? parseBlg(result.blg, bibs, prepared.job.main) : []).filter(
+    (d) => !listed.has(/^I couldn't open style file (\S+)/.exec(d.message)?.[1] ?? ''),
+  );
   // Damaged TeX data (t1c): the plain message alone, and none of pdfTeX's "cannot open" errors for the fonts
   // concerned, whose help would say the core lacks a font it has.
   const damaged = damagedNames(result);
@@ -500,7 +620,7 @@ function texAndBibDiagnostics(result: CompileResult, prepared: PreparedCompile):
   const sites = prepared.figures?.sites ?? new Map();
   const figures = [...(prepared.figures?.notes ?? []), ...figureDiagnostics(result.figures, sites, prepared.figures?.replaced)];
   const placed = prepared.job.figures ? shown.map((d) => onFigureLine(d, prepared.job.figures?.requests, sites)) : shown;
-  return [...prepared.confinement, ...scan, ...figures, ...placed.map((d) => withPackageHint(d, prepared)), ...bib];
+  return [...prepared.confinement, ...scan, ...figures, ...placed.map((d) => withPackageHint(d, prepared)), ...bib.map((d) => withPackageHint(d, prepared))];
 }
 
 /**

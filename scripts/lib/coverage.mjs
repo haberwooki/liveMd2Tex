@@ -702,16 +702,20 @@ export function cnfSettings(text, names) {
 
 /**
  * The TeX errors in a log: lines that start with "!" or, with -file-line-error (both sides use it), with
- * "file:line: ". Errors TeX recovers from are counted too: rule 4 compares them for a document run on another
- * engine than TeX Live's (docs/coverage-method.md).
+ * "file:line: ". Errors TeX recovers from are counted too: rule 4 compares them with TeX Live's, on every engine
+ * (docs/coverage-method.md).
  */
 export function errorsInLog(log) {
   return (log ?? '').split('\n').filter((l) => /^!|^[^\s:]+:\d+: /.test(l)).length;
 }
 
-/** The files a log says were not found ("File `x' not found"), sorted. */
+/**
+ * The files a log says were not found, sorted: TeX's "File `x' not found", and BibTeX's "I couldn't open style
+ * file x.bst" when the caller adds the .blg to the log (rule 1 reads both, docs/coverage-method.md).
+ */
 export function notFoundInLog(log) {
-  return [...new Set([...(log ?? '').matchAll(/File [`']([^`'\s]+)' not found/g)].map((m) => m[1]))].sort();
+  const names = [...(log ?? '').matchAll(/File [`']([^`'\s]+)' not found|^I couldn't open style file (\S+)/gm)].map((m) => m[1] ?? m[2]);
+  return [...new Set(names)].sort();
 }
 
 /**
@@ -764,10 +768,12 @@ export function engineSwapped(ours, reference) {
 /**
  * Whether a compile of ours compiles, against the reference: { compiles, why }. Both sides are held to rules 1 and
  * 2 (brokenRule); a document whose reference breaks one is left out (compiles: null): with a missing file it is
- * broken as submitted, else it does not compile on TeX Live either. Rule 3 then compares the page counts. Either
- * side may be null when it was not measured; the report gives the reason (assemble).
+ * broken as submitted, else it does not compile on TeX Live either. Rule 3 then compares the page counts, and rule 4
+ * the TeX error counts, on every engine. Either side may be null when it was not measured; the report gives the
+ * reason (assemble). `looser`: the looser count, which applies rule 4 only on another engine than TeX Live's (the
+ * rule until 2026-12-08); the report gives it beside the shares so the two can be compared.
  */
-export function judge(ours, reference, tolerance = 1, { swapped = false } = {}) {
+export function judge(ours, reference, tolerance = 1, { swapped = false, looser = false } = {}) {
   if (!ours) {
     return { compiles: null, why: 'not measured' };
   }
@@ -788,14 +794,17 @@ export function judge(ours, reference, tolerance = 1, { swapped = false } = {}) 
   if (Math.abs(ours.pages - reference.pages) > tolerance) {
     return { compiles: false, why: `${ours.pages} page(s), TeX Live ${reference.pages}` };
   }
-  // Rule 4: on another engine than TeX Live's, no more TeX errors than TeX Live's log has (a package that does not
-  // work on that engine often stops with an error TeX recovers from, and the PDF lacks what it does).
-  if (swapped) {
+  // Rule 4: no more TeX errors than TeX Live's log has. An error TeX recovers from can leave a PDF of the right length
+  // that lacks what a package does (a missing font, a package that does not work on the engine the extension ran).
+  if (swapped || !looser) {
     if (typeof ours.errors !== 'number' || typeof reference.errors !== 'number') {
-      return { compiles: null, why: 'not measured: run on another engine than TeX Live, with no error count to compare' };
+      return { compiles: null, why: swapped ? 'not measured: run on another engine than TeX Live, with no error count to compare' : 'not measured: no error count to compare' };
     }
     if (ours.errors > reference.errors) {
-      return { compiles: false, why: `${ours.errors} TeX error(s) on another engine than TeX Live's, which has ${reference.errors}` };
+      return {
+        compiles: false,
+        why: swapped ? `${ours.errors} TeX error(s) on another engine than TeX Live's, which has ${reference.errors}` : `${ours.errors} TeX error(s), TeX Live ${reference.errors}`,
+      };
     }
   }
   return { compiles: true, why: 'compiles' };
@@ -804,9 +813,9 @@ export function judge(ours, reference, tolerance = 1, { swapped = false } = {}) 
 /**
  * One assembled document judged on both sides (assemble): { swapped, core, extra }, each side { compiles, why }. A
  * document not measured is so on both sides; one whose compile with the add-on alone was rejected is not measured
- * on that side only. The report and the bound on "not measured" both judge through this.
+ * on that side only. The report and the bound on "not measured" both judge through this. `looser`: as in judge.
  */
-export function judgeDocument(d, tolerance = 1) {
+export function judgeDocument(d, tolerance = 1, { looser = false } = {}) {
   if (d.notMeasured) {
     const out = { compiles: null, why: `not measured: ${d.notMeasured}` };
     return { swapped: false, core: out, extra: out };
@@ -814,10 +823,10 @@ export function judgeDocument(d, tolerance = 1) {
   const swapped = engineSwapped(d.ourEngine, d.reference);
   return {
     swapped,
-    core: judge(d.core ?? null, d.reference ?? null, tolerance, { swapped }),
+    core: judge(d.core ?? null, d.reference ?? null, tolerance, { swapped, looser }),
     extra: d.extraNotMeasured
       ? { compiles: null, why: `not measured: ${d.extraNotMeasured}` }
-      : judge(d.extra ?? d.core ?? null, d.reference ?? null, tolerance, { swapped }),
+      : judge(d.extra ?? d.core ?? null, d.reference ?? null, tolerance, { swapped, looser }),
   };
 }
 
@@ -1083,11 +1092,16 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
     scanLists: scanLists(d, 'scanMissing'),
     mayNeedLists: scanLists(d, 'scanMayNeed'),
     ...judgeDocument(d, tolerance),
+    // The looser count (rule 4 only on another engine than TeX Live's), kept beside the shares for comparison.
+    looser: judgeDocument(d, tolerance, { looser: true }),
   }));
   const share = (docs, which) => {
     const counted = docs.filter((d) => d[which].compiles !== null);
     return wilson(counted.filter((d) => d[which].compiles).length, counted.length);
   };
+  const looserShares = (docs) => ({ core: share(docs.map((d) => d.looser), 'core'), extra: share(docs.map((d) => d.looser), 'extra') });
+  // The documents that fail by rule 4 alone: more TeX errors than TeX Live's log, on any engine.
+  const moreErrors = (docs, which) => docs.filter((d) => d[which].compiles === false && / TeX error\(s\)/.test(d[which].why)).length;
   const leftOut = (docs) => {
     const counts = { 'not measured': 0, 'broken as submitted': 0, 'fails on TeX Live': 0 };
     for (const d of docs.filter((x) => x.core.compiles === null)) {
@@ -1142,8 +1156,9 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
   const missing = new Map();
   for (const d of judged.filter((x) => x.kind !== 'probe' && x.core.compiles === false)) {
     for (const m of d.missingCore ?? []) {
-      const entry = missing.get(m.package) ?? { package: m.package, documents: 0, inExtra: m.inExtra, files: new Set() };
-      entry.documents++;
+      // A document counts once per package, however many of the package's files it misses.
+      const entry = missing.get(m.package) ?? { package: m.package, keys: new Set(), inExtra: m.inExtra, files: new Set() };
+      entry.keys.add(d.key);
       entry.files.add(m.file);
       entry.inExtra = entry.inExtra || m.inExtra;
       missing.set(m.package, entry);
@@ -1154,6 +1169,7 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
     papers: {
       core: share(papers, 'core'),
       extra: share(papers, 'extra'),
+      looser: looserShares(papers),
       leftOut: leftOut(papers),
       // A sensitivity figure for the CI report only (docs/coverage-method.md, Statistics), not for the README.
       reweighted: { core: reweighted('core'), extra: reweighted('extra') },
@@ -1176,6 +1192,9 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
             documents: docs.length,
             core: share(docs, 'core'),
             extra: share(docs, 'extra'),
+            // The looser count: the same documents with rule 4 applied only on another engine than TeX Live's.
+            looser: looserShares(docs),
+            moreErrors: { core: moreErrors(docs, 'core'), extra: moreErrors(docs, 'extra') },
             leftOut: leftOut(docs),
             worst: { core: bound('core', false), extra: bound('extra', false) },
             best: { core: bound('core', true), extra: bound('extra', true) },
@@ -1195,7 +1214,7 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
     strata,
     engines,
     missingPackages: [...missing.values()]
-      .map((e) => ({ package: e.package, documents: e.documents, where: e.inExtra ? 'extra-data' : 'neither set', files: [...e.files].sort() }))
+      .map((e) => ({ package: e.package, documents: e.keys.size, where: e.inExtra ? 'extra-data' : 'neither set', files: [...e.files].sort() }))
       .sort((a, b) => b.documents - a.documents || (a.package < b.package ? -1 : 1)),
     excluded,
     blocked: judged.filter((d) => (d.blocked ?? []).length > 0).map((d) => ({ key: d.key, blocked: d.blocked })),
@@ -1208,6 +1227,8 @@ export function buildReport(documents, frame = { strata: {} }, tolerance = 1, ma
       ...(d.swapped ? { ranOn: d.ourEngine } : {}),
       core: d.core.why,
       extra: d.extra.why,
+      // The looser count's reasons, where it judges the document otherwise.
+      ...(d.looser.core.why !== d.core.why || d.looser.extra.why !== d.extra.why ? { looser: { core: d.looser.core.why, extra: d.looser.extra.why } } : {}),
       // The preamble scan's lists, beside the log's: rule 1 does not count them, a later review can re-score with them.
       ...(d.scanLists.core.length || d.scanLists.extra.length ? { scanMissing: d.scanLists } : {}),
       ...(d.mayNeedLists.core.length || d.mayNeedLists.extra.length ? { scanMayNeed: d.mayNeedLists } : {}),

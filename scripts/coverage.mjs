@@ -3,7 +3,7 @@
 // takes TeX Live's own example and template documents from the pinned snapshot (the frame without arXiv, the one
 // measured), or the repository's corpus and probes (the rehearsal), and starts TeX Live's programs. Its folders
 // (--dir, --templates, --work, --results, --out) must lie outside the repository, so no document is ever committed;
-// the workflow keeps the documents in the Actions cache. The report and the rehearsal stages also run off CI.
+// the workflow keeps the documents in the Actions cache. The report, rescore and rehearsal stages also run off CI.
 //
 //   node scripts/coverage.mjs --stage sample     --dir D   the harvest (OAI-PMH) and the frame: frame.json, candidates.json
 //                                                          (harvest.json keeps a harvest's progress until it ends)
@@ -17,6 +17,10 @@
 //                                                          without network: W/reference.json
 //   node scripts/coverage.mjs --stage report     --dir D --results R --out O --shards N   the shares:
 //                                                          O/coverage-report.{json,md}
+//   node scripts/coverage.mjs --stage rescore    [--report F] [--results S] [--out O] [--at DATE]   a committed report
+//                                                          judged again with today's rules from its shards' records
+//                                                          (default docs/coverage-report.json, docs/coverage-shards);
+//                                                          --out writes it, --at sets its date (default now)
 //   node scripts/coverage.mjs --stage profile    --texdir T   prints the install-tl profile of the reference (scheme-full)
 //   node scripts/coverage.mjs --stage rehearse   --dir D   the rehearsal's sample, with no arXiv request: the public
 //                                                          corpus (test/corpus) and the probes, as sources/ and papers.json
@@ -585,13 +589,15 @@ async function reference(work, minutes) {
         }
       }
       const text = log();
+      // Rule 1 reads BibTeX's .blg too: a style file BibTeX cannot open is not in TeX's log.
+      const blg = existsSync(at('blg')) ? readFileSync(at('blg'), 'latin1') : '';
       return {
         engine: program,
         pdf: pages !== null,
         pages,
         fatal: fatalInLog(text),
         timedOut,
-        missing: notFoundInLog(text),
+        missing: notFoundInLog(`${text}\n${blg}`),
         errors: errorsInLog(text),
         seconds: Math.round((Date.now() - started) / 1000),
       };
@@ -1045,6 +1051,49 @@ export async function local(
 
 // ---- Stage: report --------------------------------------------------------------------------------------------------
 
+/** The parts of the frame without arXiv, in the report's order. */
+const REPORT_PARTS = ['example', 'template', 'beamer', 'corpus'];
+
+/** Every shard folder under `results` that holds a shard.json: [{ index, count, shard, ours, reference }]. */
+function readShards(results) {
+  const found = [];
+  for (const folder of existsSync(results) ? readdirSync(results).map((f) => path.join(results, f)) : []) {
+    if (existsSync(path.join(folder, 'shard.json'))) {
+      const shard = readJson(path.join(folder, 'shard.json'));
+      const [index, count] = String(shard.shard).split('/').map(Number);
+      const optional = (f) => (existsSync(path.join(folder, f)) ? readJson(path.join(folder, f)) : null);
+      found.push({ index, count, shard, ours: optional('ours.json'), reference: optional('reference.json') });
+    }
+  }
+  return found;
+}
+
+/**
+ * The checks: the rehearsal's, and for the frame without arXiv the bound on what was not measured in each part, the
+ * canaries and the bounds on what TeX Live leaves out. null for the arXiv frame.
+ */
+function reportChecks(mode, documents, found, tolerance) {
+  if (mode === 'arxiv') {
+    return null;
+  }
+  const localSpec = readJson(path.join(root, 'engine', 'coverage-local-frame.json'));
+  const references = found.map((f) => f.reference).filter(Boolean);
+  const offline = references.length > 0 && references.every((r) => r.offline === true);
+  const ghostscript = [...new Set(references.map((r) => r.ghostscript ?? ''))].filter(Boolean);
+  return [
+    ...rehearsalChecks(documents, { offline, ghostscript }),
+    ...(mode === 'local' ? measuredChecks(documents, REPORT_PARTS, localSpec.notMeasuredLimit, tolerance) : []),
+    ...canaryChecks(found.map((f) => ({ index: f.index, canary: f.ours?.canary }))),
+    ...canaryChecks(found.map((f) => ({ index: f.index, canary: f.reference?.canary })), 'tex-live'),
+    ...(mode === 'local'
+      ? [
+          ...texLiveChecks(documents, ['example', 'template', 'beamer'], { fails: localSpec.failsOnTeXLiveLimit, broken: localSpec.brokenAsSubmittedLimit }),
+          ...leftOutShardChecks(documents, ['example', 'template', 'beamer'], localSpec.shardLeftOutChance),
+        ]
+      : []),
+  ];
+}
+
 /** A skip reason without its details, to count reasons ("no source (404)" -> "no source"). */
 const reasonOf = (why) => why.replace(/\s*\(.*$/, '');
 
@@ -1059,15 +1108,7 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
   const papersFile = existsSync(path.join(dir, 'papers.json')) ? readJson(path.join(dir, 'papers.json')) : null;
   const rules = readJson(path.join(root, 'engine', 'coverage-frame.json'));
   const list = readJson(path.join(root, 'engine', 'coverage-templates.json'));
-  const found = [];
-  for (const folder of existsSync(results) ? readdirSync(results).map((f) => path.join(results, f)) : []) {
-    if (existsSync(path.join(folder, 'shard.json'))) {
-      const shard = readJson(path.join(folder, 'shard.json'));
-      const [index, count] = String(shard.shard).split('/').map(Number);
-      const optional = (f) => (existsSync(path.join(folder, f)) ? readJson(path.join(folder, f)) : null);
-      found.push({ index, count, shard, ours: optional('ours.json'), reference: optional('reference.json') });
-    }
-  }
+  const found = readShards(results);
   const shards = Number(shardsArg) || Math.max(1, ...found.map((f) => f.count));
   const byShard = {};
   const notes = [];
@@ -1142,24 +1183,9 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
     skipped,
     ...result,
   };
-  // The checks: the rehearsal's, and for the frame without arXiv the bound on what was not measured in each part.
   const localSpec = readJson(path.join(root, 'engine', 'coverage-local-frame.json'));
-  const parts = ['example', 'template', 'beamer', 'corpus'];
-  const checks =
-    mode !== 'arxiv'
-      ? [
-          ...rehearsalChecks(documents, { offline: references.length > 0 && full.referenceOffline, ghostscript: full.ghostscript }),
-          ...(mode === 'local' ? measuredChecks(documents, parts, localSpec.notMeasuredLimit, rules.compile.pageTolerance) : []),
-          ...canaryChecks(found.map((f) => ({ index: f.index, canary: f.ours?.canary }))),
-          ...canaryChecks(found.map((f) => ({ index: f.index, canary: f.reference?.canary })), 'tex-live'),
-          ...(mode === 'local'
-            ? [
-                ...texLiveChecks(documents, ['example', 'template', 'beamer'], { fails: localSpec.failsOnTeXLiveLimit, broken: localSpec.brokenAsSubmittedLimit }),
-                ...leftOutShardChecks(documents, ['example', 'template', 'beamer'], localSpec.shardLeftOutChance),
-              ]
-            : []),
-        ]
-      : null;
+  const parts = REPORT_PARTS;
+  const checks = reportChecks(mode, documents, found, rules.compile.pageTolerance);
   // Package examples that load PSTricks may need the DVI route without asking for it (docs/coverage-method.md).
   const pst = documents.filter((d) => d.kind === 'example' && d.pstricks);
   const pstLeftOut = pst.filter((d) => result.excluded.some((e) => e.key === d.key && e.as !== 'not measured'));
@@ -1224,6 +1250,16 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
             `| Beamer templates | ${formatShare(result.beamer.core)} | ${formatShare(result.beamer.extra)} |`,
           ]),
     '',
+    // The looser count beside the shares: rule 4 only on another engine than TeX Live's (the rule until 2026-12-08).
+    "The looser count, for comparison (rule 4 only on another engine than TeX Live's, so more TeX errors on the same engine do not fail a document): " +
+      (mode === 'arxiv'
+        ? `papers ${formatShare(result.papers.looser.core)} and ${formatShare(result.papers.looser.extra)}`
+        : (local ? ['example', 'template', 'beamer', 'corpus'] : ['corpus'])
+            .filter((k) => result.kinds[k])
+            .map((k) => `${k} ${formatShare(result.kinds[k].looser.core)} and ${formatShare(result.kinds[k].looser.extra)}`)
+            .join('; ')) +
+      ' (core alone, then core with extra).',
+    '',
     `${local ? 'Package examples' : mode === 'rehearsal' ? 'Corpus documents' : 'Papers'} left out of the shares: ${left['not measured']} not measured, ${left['broken as submitted']} broken as submitted (a file missing on TeX Live too), ` +
       `${left['fails on TeX Live']} that do not compile on TeX Live either. Skipped while the sample was drawn: ${skipped.length}` +
       `${skipped.length ? ` (${counts(skipped.map((s) => reasonOf(s.why)))})` : ''}.`,
@@ -1274,6 +1310,10 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
                 return `${k} ${s.documents} (compile with core alone: ${s.compiles}; fail only for more TeX errors than TeX Live: ${s.moreErrors})`;
               })
               .join(', ') +
+            '.',
+          '',
+          'Fail only for more TeX errors than TeX Live, on any engine (rule 4): ' +
+            parts.map((k) => `${k} ${result.kinds[k]?.moreErrors.core ?? 0} with core alone, ${result.kinds[k]?.moreErrors.extra ?? 0} with the add-on`).join(', ') +
             '.',
           '',
         ]
@@ -1330,6 +1370,54 @@ export function report(dir, results, out, shardsArg, { commit = null } = {}) {
   return { complete: full.complete, checks };
 }
 
+// ---- Stage: rescore -------------------------------------------------------------------------------------------------
+
+/**
+ * A committed report judged again with today's rules, from its shards' records (docs/coverage-shards/<n>/): no
+ * document is compiled again. The sample is the report's own list of documents. Every rule-dependent part (shares,
+ * strata, left out, each document's reason, the checks) is computed again; the run's facts (when it was measured, its
+ * commit, the method's hashes as it ran, the PSTricks list) stay, and `rescored` records when and with which method.
+ * Returns the new report; writes it to `out` when given.
+ */
+export function rescore(reportFile, results, out = null, { at = new Date().toISOString() } = {}) {
+  const old = readJson(reportFile);
+  const found = readShards(results);
+  const byShard = Object.fromEntries(found.filter((f) => f.count === old.shards).map((f) => [f.index, f]));
+  // Records from another run would be judged silently: say so when a shard ran on another commit than the report.
+  const others = found.filter((f) => old.commit && f.shard.commit && f.shard.commit !== old.commit);
+  if (others.length > 0) {
+    console.warn(`rescore: shard(s) ${others.map((f) => f.index).join(', ')} ran on another commit than the report (${old.commit}): ${[...new Set(others.map((f) => f.shard.commit))].join(', ')}`);
+  }
+  const unavailable = /^not measured: its documentation archive could not be fetched \((.*)\)$/;
+  const sample = old.documents.map((d) => ({
+    key: d.key,
+    kind: d.kind,
+    stratum: d.stratum,
+    shard: d.shard,
+    engine: d.engine,
+    ...(unavailable.test(d.core) ? { unavailable: unavailable.exec(d.core)[1] } : {}),
+  }));
+  const { documents } = assemble(sample, old.shards, byShard);
+  const tolerance = old.frame.rules.compile.pageTolerance;
+  const result = buildReport(documents, old.frame, tolerance, old.main);
+  const fileHash = (rel) => sha256(readFileSync(path.join(root, rel)));
+  const checks = reportChecks(old.mode, documents, found, tolerance);
+  const full = {
+    ...old,
+    rescored: {
+      at,
+      what: "The same run's records judged again with the method these hashes name; no document was compiled again.",
+      method: Object.fromEntries(Object.keys(old.method).map((rel) => [rel, fileHash(rel)])),
+    },
+    ...result,
+    ...(checks ? { rehearsal: checks } : {}),
+  };
+  if (out) {
+    writeJson(out, full);
+  }
+  return full;
+}
+
 // ---- Main -----------------------------------------------------------------------------------------------------------
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -1340,13 +1428,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const stage = arg('--stage');
   const dir = path.resolve(arg('--dir') ?? path.join(root, '..', 'coverage-work'));
   const templatesDir = path.resolve(arg('--templates') ?? path.join(dir, 'templates'));
-  for (const p of [dir, templatesDir, arg('--work'), arg('--out'), arg('--results'), arg('--texdir'), arg('--archives')].filter(Boolean)) {
+  // The rescore stage reads the committed report and shard records, and writes a report (no document text).
+  for (const p of (stage === 'rescore' ? [] : [dir, templatesDir, arg('--work'), arg('--out'), arg('--results'), arg('--texdir'), arg('--archives')]).filter(Boolean)) {
     if (!isOutside(root, path.resolve(p))) {
       console.error(`coverage.mjs keeps its files outside the repository: ${p} is inside it.`);
       process.exit(2);
     }
   }
-  if (process.env.CI !== 'true' && stage !== 'report' && stage !== 'rehearse') {
+  if (process.env.CI !== 'true' && stage !== 'report' && stage !== 'rehearse' && stage !== 'rescore') {
     console.error('coverage.mjs fetches and compiles on CI only (docs/coverage-method.md).');
     process.exit(2);
   }
@@ -1376,6 +1465,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (checks && checks.some((c) => !c.ok)) {
         process.exitCode = 1;
       }
+    } else if (stage === 'rescore') {
+      const docs = path.join(root, 'docs');
+      const rescored = rescore(path.resolve(arg('--report') ?? path.join(docs, 'coverage-report.json')), path.resolve(arg('--results') ?? path.join(docs, 'coverage-shards')), arg('--out') ? path.resolve(arg('--out')) : null, {
+        at: arg('--at') ?? new Date().toISOString(),
+      });
+      for (const [k, x] of Object.entries(rescored.kinds)) {
+        console.log(`${k}: core ${formatShare(x.core)}; with extra ${formatShare(x.extra)}; looser count: core ${formatShare(x.looser.core)}, with extra ${formatShare(x.looser.extra)}`);
+      }
+      if (rescored.rehearsal && rescored.rehearsal.some((c) => !c.ok)) {
+        process.exitCode = 1;
+      }
     } else if (stage === 'rehearse') {
       mkdirSync(dir, { recursive: true });
       await rehearse(dir);
@@ -1385,7 +1485,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       mkdirSync(dir, { recursive: true });
       await local(dir, { archives: path.resolve(arg('--archives') ?? path.join(dir, 'archives')) });
     } else {
-      console.error('--stage mirror-check | local | rehearse | prepare | reference | report | profile | templates (sample and fetch wait for arXiv)');
+      console.error('--stage mirror-check | local | rehearse | prepare | reference | report | rescore | profile | templates (sample and fetch wait for arXiv)');
       process.exitCode = 2;
     }
   } catch (err) {

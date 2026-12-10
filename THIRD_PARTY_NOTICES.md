@@ -15,7 +15,7 @@ Some TeX packages in the Extra Packages add-on stay under the AGPL; they are fil
 their licence text ("The data packages"). Copyright (C) 2026 the liveMd2Tex authors (`AUTHORS.md` in the
 repository says who they are).
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.0`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.1`
 of https://github.com/haberwooki/liveMd2Tex. Each release is tagged `v<version>`, with the version in
 `package.json`, on the commit its packages are built from, and its page links the tag's tree. That tree holds the
 whole source, with the engine's build in `engine/build/`. The release workflow

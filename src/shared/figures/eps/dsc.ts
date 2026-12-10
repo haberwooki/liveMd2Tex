@@ -1,7 +1,7 @@
 // The EPS file's framing: the DOS binary header some producers put in front (a TIFF or WMF preview beside the
 // PostScript; "Encapsulated PostScript File Format Specification" 3.0, section "Windows metafile or TIFF"), and the
 // Document Structuring Conventions header comments that give the figure's size (%%BoundingBox and
-// %%HiResBoundingBox, with "(atend)" pointing at the trailer).
+// %%HiResBoundingBox, with "(atend)" pointing at the trailer), and %%Pages for a PostScript page file (.ps).
 
 import { latin1 } from './objects';
 
@@ -12,6 +12,8 @@ export interface EpsHeader {
   box?: [number, number, number, number];
   hiResBox?: [number, number, number, number];
   creator?: string;
+  /** %%Pages, when the header (or, for "(atend)", the trailer) gives a number. */
+  pages?: number;
   /** Notes for the user. */
   notes: string[];
 }
@@ -39,6 +41,14 @@ function parseBox(text: string): [number, number, number, number] | undefined | 
   return [parts[0], parts[1], parts[2], parts[3]];
 }
 
+/** A %%Pages comment's count, "atend" for "(atend)", or undefined. */
+function pageCount(line: string): number | 'atend' | undefined {
+  const t = line.slice(8).trim();
+  if (t.startsWith('(atend)')) return 'atend';
+  const n = Number(t.split(/\s+/)[0]);
+  return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
 /** The lines of a region of the file (lines end at LF, CR or CR LF). */
 function linesOf(bytes: Uint8Array, start: number, end: number): string[] {
   return latin1(bytes, start, end).split(/\r\n|\r|\n/);
@@ -55,6 +65,7 @@ export function readHeader(input: Uint8Array): EpsHeader | { error: string } {
   const lines = linesOf(ps, 0, Math.min(ps.length, 65536));
   let boxAtEnd = false;
   let hiAtEnd = false;
+  let pagesAtEnd = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (i === lines.length - 1 && ps.length > 65536) break; // a cut line
@@ -68,11 +79,15 @@ export function readHeader(input: Uint8Array): EpsHeader | { error: string } {
       const b = parseBox(line.slice(19));
       if (b === 'atend') hiAtEnd = true;
       else if (b) head.hiResBox = b;
+    } else if (line.startsWith('%%Pages:') && head.pages === undefined && !pagesAtEnd) {
+      const n = pageCount(line);
+      if (n === 'atend') pagesAtEnd = true;
+      else if (n !== undefined) head.pages = n;
     } else if (line.startsWith('%%Creator:') && head.creator === undefined) {
       head.creator = line.slice(10).trim();
     }
   }
-  if (boxAtEnd || hiAtEnd) {
+  if (boxAtEnd || hiAtEnd || pagesAtEnd) {
     // The trailer: the last such comment in the file wins (DSC 3.0, "(atend)").
     const from = Math.max(0, ps.length - 65536);
     const tail = linesOf(ps, from, ps.length);
@@ -85,6 +100,10 @@ export function readHeader(input: Uint8Array): EpsHeader | { error: string } {
       if (hiAtEnd && head.hiResBox === undefined && line.startsWith('%%HiResBoundingBox:')) {
         const b = parseBox(line.slice(19));
         if (b && b !== 'atend') head.hiResBox = b;
+      }
+      if (pagesAtEnd && head.pages === undefined && line.startsWith('%%Pages:')) {
+        const n = pageCount(line);
+        if (n !== 'atend' && n !== undefined) head.pages = n;
       }
     }
   }

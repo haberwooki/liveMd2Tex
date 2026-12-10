@@ -616,37 +616,20 @@
   ],
   "papers": {
     "core": {
-      "k": 16,
+      "k": 14,
       "n": 334,
-      "share": 0.04790419161676647,
-      "low": 0.02969862071709664,
-      "high": 0.07639133386516915
+      "share": 0.041916167664670656,
+      "low": 0.025129974378985506,
+      "high": 0.069120112052052
     },
     "extra": {
-      "k": 175,
+      "k": 167,
       "n": 334,
-      "share": 0.5239520958083832,
-      "low": 0.47042278425082196,
-      "high": 0.576936688354091
+      "share": 0.5,
+      "low": 0.44668253247658973,
+      "high": 0.5533174675234103
     },
-    "leftOut": {
-      "not measured": 0,
-      "broken as submitted": 30,
-      "fails on TeX Live": 36
-    },
-    "reweighted": {
-      "core": null,
-      "extra": null
-    }
-  },
-  "main": "example",
-  "stratified": {
-    "core": 0.04831743811992942,
-    "extra": 0.5211834524644626
-  },
-  "kinds": {
-    "example": {
-      "documents": 400,
+    "looser": {
       "core": {
         "k": 16,
         "n": 334,
@@ -660,13 +643,41 @@
         "share": 0.5239520958083832,
         "low": 0.47042278425082196,
         "high": 0.576936688354091
+      }
+    },
+    "leftOut": {
+      "not measured": 0,
+      "broken as submitted": 30,
+      "fails on TeX Live": 36
+    },
+    "reweighted": {
+      "core": null,
+      "extra": null
+    }
+  },
+  "main": "example",
+  "stratified": {
+    "core": 0.042266863923243685,
+    "extra": 0.49754778190925447
+  },
+  "kinds": {
+    "example": {
+      "documents": 400,
+      "core": {
+        "k": 14,
+        "n": 334,
+        "share": 0.041916167664670656,
+        "low": 0.025129974378985506,
+        "high": 0.069120112052052
       },
-      "leftOut": {
-        "not measured": 0,
-        "broken as submitted": 30,
-        "fails on TeX Live": 36
+      "extra": {
+        "k": 167,
+        "n": 334,
+        "share": 0.5,
+        "low": 0.44668253247658973,
+        "high": 0.5533174675234103
       },
-      "worst": {
+      "looser": {
         "core": {
           "k": 16,
           "n": 334,
@@ -682,20 +693,45 @@
           "high": 0.576936688354091
         }
       },
-      "best": {
+      "moreErrors": {
+        "core": 2,
+        "extra": 9
+      },
+      "leftOut": {
+        "not measured": 0,
+        "broken as submitted": 30,
+        "fails on TeX Live": 36
+      },
+      "worst": {
         "core": {
-          "k": 16,
+          "k": 14,
           "n": 334,
-          "share": 0.04790419161676647,
-          "low": 0.02969862071709664,
-          "high": 0.07639133386516915
+          "share": 0.041916167664670656,
+          "low": 0.025129974378985506,
+          "high": 0.069120112052052
         },
         "extra": {
-          "k": 175,
+          "k": 167,
           "n": 334,
-          "share": 0.5239520958083832,
-          "low": 0.47042278425082196,
-          "high": 0.576936688354091
+          "share": 0.5,
+          "low": 0.44668253247658973,
+          "high": 0.5533174675234103
+        }
+      },
+      "best": {
+        "core": {
+          "k": 14,
+          "n": 334,
+          "share": 0.041916167664670656,
+          "low": 0.025129974378985506,
+          "high": 0.069120112052052
+        },
+        "extra": {
+          "k": 167,
+          "n": 334,
+          "share": 0.5,
+          "low": 0.44668253247658973,
+          "high": 0.5533174675234103
         }
       },
       "swapped": {
@@ -714,18 +750,13 @@
         "high": 0.2805818254397295
       },
       "extra": {
-        "k": 18,
+        "k": 16,
         "n": 27,
-        "share": 0.6666666666666666,
-        "low": 0.47824419872105484,
-        "high": 0.8135694555640665
+        "share": 0.5925925925925926,
+        "low": 0.4072638305536409,
+        "high": 0.7548548662714265
       },
-      "leftOut": {
-        "not measured": 0,
-        "broken as submitted": 4,
-        "fails on TeX Live": 1
-      },
-      "worst": {
+      "looser": {
         "core": {
           "k": 3,
           "n": 27,
@@ -741,6 +772,31 @@
           "high": 0.8135694555640665
         }
       },
+      "moreErrors": {
+        "core": 0,
+        "extra": 3
+      },
+      "leftOut": {
+        "not measured": 0,
+        "broken as submitted": 4,
+        "fails on TeX Live": 1
+      },
+      "worst": {
+        "core": {
+          "k": 3,
+          "n": 27,
+          "share": 0.1111111111111111,
+          "low": 0.038519647894987255,
+          "high": 0.2805818254397295
+        },
+        "extra": {
+          "k": 16,
+          "n": 27,
+          "share": 0.5925925925925926,
+          "low": 0.4072638305536409,
+          "high": 0.7548548662714265
+        }
+      },
       "best": {
         "core": {
           "k": 3,
@@ -750,11 +806,11 @@
           "high": 0.2805818254397295
         },
         "extra": {
-          "k": 18,
+          "k": 16,
           "n": 27,
-          "share": 0.6666666666666666,
-          "low": 0.47824419872105484,
-          "high": 0.8135694555640665
+          "share": 0.5925925925925926,
+          "low": 0.4072638305536409,
+          "high": 0.7548548662714265
         }
       },
       "swapped": {
@@ -773,18 +829,13 @@
         "high": 0.0662005744153702
       },
       "extra": {
-        "k": 84,
+        "k": 77,
         "n": 106,
-        "share": 0.7924528301886793,
-        "low": 0.705694607192994,
-        "high": 0.858754563248806
+        "share": 0.7264150943396226,
+        "low": 0.6347509773703678,
+        "high": 0.8022419287781223
       },
-      "leftOut": {
-        "not measured": 0,
-        "broken as submitted": 18,
-        "fails on TeX Live": 24
-      },
-      "worst": {
+      "looser": {
         "core": {
           "k": 2,
           "n": 106,
@@ -800,6 +851,31 @@
           "high": 0.858754563248806
         }
       },
+      "moreErrors": {
+        "core": 0,
+        "extra": 7
+      },
+      "leftOut": {
+        "not measured": 0,
+        "broken as submitted": 18,
+        "fails on TeX Live": 24
+      },
+      "worst": {
+        "core": {
+          "k": 2,
+          "n": 106,
+          "share": 0.018867924528301886,
+          "low": 0.005189500019088127,
+          "high": 0.0662005744153702
+        },
+        "extra": {
+          "k": 77,
+          "n": 106,
+          "share": 0.7264150943396226,
+          "low": 0.6347509773703678,
+          "high": 0.8022419287781223
+        }
+      },
       "best": {
         "core": {
           "k": 2,
@@ -809,11 +885,11 @@
           "high": 0.0662005744153702
         },
         "extra": {
-          "k": 84,
+          "k": 77,
           "n": 106,
-          "share": 0.7924528301886793,
-          "low": 0.705694607192994,
-          "high": 0.858754563248806
+          "share": 0.7264150943396226,
+          "low": 0.6347509773703678,
+          "high": 0.8022419287781223
         }
       },
       "swapped": {
@@ -837,6 +913,26 @@
         "share": 0,
         "low": 0,
         "high": 0.5615060804490177
+      },
+      "looser": {
+        "core": {
+          "k": 0,
+          "n": 3,
+          "share": 0,
+          "low": 0,
+          "high": 0.5615060804490177
+        },
+        "extra": {
+          "k": 0,
+          "n": 3,
+          "share": 0,
+          "low": 0,
+          "high": 0.5615060804490177
+        }
+      },
+      "moreErrors": {
+        "core": 0,
+        "extra": 0
       },
       "leftOut": {
         "not measured": 0,
@@ -896,6 +992,26 @@
         "share": 1,
         "low": 0.5655085052479191,
         "high": 1
+      },
+      "looser": {
+        "core": {
+          "k": 5,
+          "n": 5,
+          "share": 1,
+          "low": 0.5655085052479191,
+          "high": 1
+        },
+        "extra": {
+          "k": 5,
+          "n": 5,
+          "share": 1,
+          "low": 0.5655085052479191,
+          "high": 1
+        }
+      },
+      "moreErrors": {
+        "core": 0,
+        "extra": 0
       },
       "leftOut": {
         "not measured": 0,
@@ -966,11 +1082,11 @@
       "high": 0.2805818254397295
     },
     "extra": {
-      "k": 18,
+      "k": 16,
       "n": 27,
-      "share": 0.6666666666666666,
-      "low": 0.47824419872105484,
-      "high": 0.8135694555640665
+      "share": 0.5925925925925926,
+      "low": 0.4072638305536409,
+      "high": 0.7548548662714265
     }
   },
   "strata": {
@@ -1032,18 +1148,18 @@
         "fails on TeX Live": 7
       },
       "core": {
-        "k": 4,
+        "k": 3,
         "n": 67,
-        "share": 0.05970149253731343,
-        "low": 0.023458971433043554,
-        "high": 0.14369704988776227
+        "share": 0.04477611940298507,
+        "low": 0.01534369693815181,
+        "high": 0.1235803251053932
       },
       "extra": {
-        "k": 12,
+        "k": 9,
         "n": 67,
-        "share": 0.1791044776119403,
-        "low": 0.10553487941259443,
-        "high": 0.28747713612629794
+        "share": 0.13432835820895522,
+        "low": 0.0723100999598399,
+        "high": 0.23600591774727003
       }
     },
     "graphics": {
@@ -1063,11 +1179,11 @@
         "high": 0.12321481165248253
       },
       "extra": {
-        "k": 16,
+        "k": 15,
         "n": 42,
-        "share": 0.38095238095238093,
-        "low": 0.24999520898785943,
-        "high": 0.5318623178000363
+        "share": 0.35714285714285715,
+        "low": 0.22988992501626865,
+        "high": 0.5083391071292063
       }
     },
     "languages": {
@@ -1111,11 +1227,11 @@
         "high": 0.2575779980200754
       },
       "extra": {
-        "k": 17,
+        "k": 16,
         "n": 18,
-        "share": 0.9444444444444444,
-        "low": 0.7424220019799247,
-        "high": 0.9901250641690756
+        "share": 0.8888888888888888,
+        "low": 0.6719975513339578,
+        "high": 0.9689811315464172
       }
     },
     "maths-science": {
@@ -1128,11 +1244,11 @@
         "fails on TeX Live": 4
       },
       "core": {
-        "k": 3,
+        "k": 2,
         "n": 36,
-        "share": 0.08333333333333333,
-        "low": 0.028748089271291785,
-        "high": 0.2182701027691885
+        "share": 0.05555555555555555,
+        "low": 0.015369663767066846,
+        "high": 0.18144974107611211
       },
       "extra": {
         "k": 27,
@@ -1183,11 +1299,11 @@
         "high": 0.22379599071162518
       },
       "extra": {
-        "k": 21,
+        "k": 18,
         "n": 35,
-        "share": 0.6,
-        "low": 0.43572419581519467,
-        "high": 0.7444949506669274
+        "share": 0.5142857142857142,
+        "low": 0.35568539626711626,
+        "high": 0.6700601960874726
       }
     },
     "tables-lists-boxes": {
@@ -1240,7 +1356,7 @@
     },
     {
       "package": "koma-script",
-      "documents": 44,
+      "documents": 34,
       "where": "extra-data",
       "files": [
         "scrartcl.cls",
@@ -1269,74 +1385,6 @@
       ]
     },
     {
-      "package": "archaic",
-      "documents": 17,
-      "where": "extra-data",
-      "files": [
-        "aramaic.sty",
-        "cypriot.sty",
-        "etruscan.sty",
-        "greek4cbc.sty",
-        "greek6cbc.sty",
-        "hieroglf.sty",
-        "linearb.sty",
-        "nabatean.sty",
-        "oands.sty",
-        "oldprsn.sty",
-        "phoenician.sty",
-        "protosem.sty",
-        "runic.sty",
-        "sarabian.sty",
-        "ugarite.sty",
-        "viking.sty"
-      ]
-    },
-    {
-      "package": "computational-complexity",
-      "documents": 14,
-      "where": "extra-data",
-      "files": [
-        "cc.cls",
-        "cc2cite.sty",
-        "ccalgo.sty",
-        "ccaux.sty",
-        "cccite.sty",
-        "ccdbs.sty",
-        "cclayout.sty",
-        "ccproof.sty",
-        "ccqed.sty",
-        "ccref.sty",
-        "ccreltx.sty",
-        "ccthm.sty",
-        "relabel.sty",
-        "thcc.sty"
-      ]
-    },
-    {
-      "package": "ltxdockit",
-      "documents": 12,
-      "where": "extra-data",
-      "files": [
-        "btxdockit.sty",
-        "ltxdockit.cls"
-      ]
-    },
-    {
-      "package": "datatool",
-      "documents": 8,
-      "where": "extra-data",
-      "files": [
-        "databar.sty",
-        "databib.sty",
-        "datagidx.sty",
-        "datapie.sty",
-        "dataplot.sty",
-        "datatool-base.sty",
-        "datatool.sty",
-        "person.sty"
-      ]
-    },
-    {
       "package": "imakeidx",
       "documents": 8,
       "where": "extra-data",
@@ -1353,17 +1401,12 @@
       ]
     },
     {
-      "package": "beamerthemeconcrete",
+      "package": "ltxdockit",
       "documents": 7,
       "where": "extra-data",
       "files": [
-        "beamerthemecbernoulli.sty",
-        "beamerthemecdirichlet.sty",
-        "beamerthemecfermat.sty",
-        "beamerthemecgauss.sty",
-        "beamerthemeclagrange.sty",
-        "beamerthemecmobius.sty",
-        "beamerthemecriemann.sty"
+        "btxdockit.sty",
+        "ltxdockit.cls"
       ]
     },
     {
@@ -1372,33 +1415,6 @@
       "where": "extra-data",
       "files": [
         "ragged2e.sty"
-      ]
-    },
-    {
-      "package": "uantwerpendocs",
-      "documents": 7,
-      "where": "extra-data",
-      "files": [
-        "beamerthemeuantwerpen.sty",
-        "uantwerpenbamathesis.cls",
-        "uantwerpencoursetext.cls",
-        "uantwerpenexam.cls",
-        "uantwerpenletter.cls",
-        "uantwerpenphdthesis.cls",
-        "uantwerpenreport.cls"
-      ]
-    },
-    {
-      "package": "bfh-ci",
-      "documents": 6,
-      "where": "extra-data",
-      "files": [
-        "beamerouterthemeBFH-sidebar.sty",
-        "bfhbeamer.cls",
-        "bfhletter.sty",
-        "bfhpub.cls",
-        "bfhsciposter.cls",
-        "bfhthesis.cls"
       ]
     },
     {
@@ -1431,28 +1447,6 @@
       "where": "extra-data",
       "files": [
         "metalogo.sty"
-      ]
-    },
-    {
-      "package": "univie-ling",
-      "documents": 6,
-      "where": "extra-data",
-      "files": [
-        "univie-ling-expose.cls",
-        "univie-ling-handout.cls",
-        "univie-ling-paper.cls",
-        "univie-ling-poster.cls",
-        "univie-ling-thesis.cls",
-        "univie-ling-wlg.cls"
-      ]
-    },
-    {
-      "package": "...",
-      "documents": 5,
-      "where": "neither set",
-      "files": [
-        "....bst",
-        "....cls"
       ]
     },
     {
@@ -1496,25 +1490,12 @@
       ]
     },
     {
-      "package": "beamerauxtheme",
+      "package": "...",
       "documents": 4,
-      "where": "extra-data",
+      "where": "neither set",
       "files": [
-        "beamerinnerthemesimplelines.sty",
-        "beamerouterthemesidebarwithminiframes.sty",
-        "beamerouterthemesplitwithminiframes.sty",
-        "beamerouterthemetwolines.sty"
-      ]
-    },
-    {
-      "package": "beamertheme-gotham",
-      "documents": 4,
-      "where": "extra-data",
-      "files": [
-        "beamerfontthemegotham.sty",
-        "beamerinnerthemegotham.sty",
-        "beamerouterthemegotham.sty",
-        "beamerthemegotham.sty"
+        "....bst",
+        "....cls"
       ]
     },
     {
@@ -1541,6 +1522,14 @@
       "where": "extra-data",
       "files": [
         "fontawesome.sty"
+      ]
+    },
+    {
+      "package": "fourier",
+      "documents": 4,
+      "where": "extra-data",
+      "files": [
+        "fourier.sty"
       ]
     },
     {
@@ -1632,31 +1621,11 @@
       ]
     },
     {
-      "package": "biblatex-chicago",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "biblatex-chicago.sty",
-        "cmsdocs.sty",
-        "cmsendnotes.sty"
-      ]
-    },
-    {
       "package": "bidi",
       "documents": 3,
       "where": "extra-data",
       "files": [
         "bidi.sty"
-      ]
-    },
-    {
-      "package": "bxcalc",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "bxcalc.sty",
-        "bxcalcize.sty",
-        "bxcalcux.sty"
       ]
     },
     {
@@ -1676,31 +1645,11 @@
       ]
     },
     {
-      "package": "csvsimple",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "csvsimple-l3.sty",
-        "csvsimple-legacy.sty",
-        "csvsimple.sty"
-      ]
-    },
-    {
       "package": "datetime",
       "documents": 3,
       "where": "extra-data",
       "files": [
         "datetime.sty"
-      ]
-    },
-    {
-      "package": "els-cas-templates",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "cas-dc.cls",
-        "cas-model2-names.bst",
-        "cas-sc.cls"
       ]
     },
     {
@@ -1717,14 +1666,6 @@
       "where": "extra-data",
       "files": [
         "fontsetup.sty"
-      ]
-    },
-    {
-      "package": "fourier",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "fourier.sty"
       ]
     },
     {
@@ -1793,26 +1734,6 @@
       ]
     },
     {
-      "package": "ntgclass",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "artikel1.cls",
-        "brief.cls",
-        "rapport3.cls"
-      ]
-    },
-    {
-      "package": "oup-authoring-template",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "oup-abbrvnat.bst",
-        "oup-authoring-template.cls",
-        "oup-plain.bst"
-      ]
-    },
-    {
       "package": "pdflscape",
       "documents": 3,
       "where": "extra-data",
@@ -1821,40 +1742,11 @@
       ]
     },
     {
-      "package": "pictex",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "pictex.sty",
-        "pictexwd.sty"
-      ]
-    },
-    {
       "package": "pst-node",
       "documents": 3,
       "where": "neither set",
       "files": [
         "pst-node.sty"
-      ]
-    },
-    {
-      "package": "quantumarticle",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "quantum.bst",
-        "quantumarticle.cls",
-        "quantumview.cls"
-      ]
-    },
-    {
-      "package": "rwth-ci",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "rwth-beamer.cls",
-        "rwth-letter.sty",
-        "rwth-sciposter.cls"
       ]
     },
     {
@@ -1871,26 +1763,6 @@
       "where": "extra-data",
       "files": [
         "svn-multi.sty"
-      ]
-    },
-    {
-      "package": "talk",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "talk-sidebars.sty",
-        "talk-simple.sty",
-        "talk.cls"
-      ]
-    },
-    {
-      "package": "toptesi",
-      "documents": 3,
-      "where": "extra-data",
-      "files": [
-        "topcoman.sty",
-        "topfront.sty",
-        "toptesi.cls"
       ]
     },
     {
@@ -1934,33 +1806,6 @@
       ]
     },
     {
-      "package": "aastex",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "aasjournalv7.bst",
-        "aastex701.cls"
-      ]
-    },
-    {
-      "package": "adfathesis",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "adfathesis.bst",
-        "adfathesis.cls"
-      ]
-    },
-    {
-      "package": "aomart",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "aomart.cls",
-        "aomplain.bst"
-      ]
-    },
-    {
       "package": "arabluatex",
       "documents": 2,
       "where": "neither set",
@@ -1969,12 +1814,26 @@
       ]
     },
     {
-      "package": "asmejour",
+      "package": "archaic",
       "documents": 2,
       "where": "extra-data",
       "files": [
-        "asmejour.bst",
-        "asmejour.cls"
+        "aramaic.sty",
+        "cypriot.sty",
+        "etruscan.sty",
+        "greek4cbc.sty",
+        "greek6cbc.sty",
+        "hieroglf.sty",
+        "linearb.sty",
+        "nabatean.sty",
+        "oands.sty",
+        "oldprsn.sty",
+        "phoenician.sty",
+        "protosem.sty",
+        "runic.sty",
+        "sarabian.sty",
+        "ugarite.sty",
+        "viking.sty"
       ]
     },
     {
@@ -1983,33 +1842,6 @@
       "where": "neither set",
       "files": [
         "bclogo.sty"
-      ]
-    },
-    {
-      "package": "beamer-rl",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "beamer-rl.cls",
-        "pgfpages-rl.sty"
-      ]
-    },
-    {
-      "package": "bewerbung",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "argetabelle.cls",
-        "bewerbung.cls"
-      ]
-    },
-    {
-      "package": "boites",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "boites.sty",
-        "boites_exemples.sty"
       ]
     },
     {
@@ -2034,15 +1866,6 @@
       "where": "extra-data",
       "files": [
         "cmbright.sty"
-      ]
-    },
-    {
-      "package": "cmpj",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "cmpj.bst",
-        "cmpj3.sty"
       ]
     },
     {
@@ -2158,29 +1981,11 @@
       ]
     },
     {
-      "package": "hitszthesis",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "hitszthesis.cls",
-        "hitszthesis.sty"
-      ]
-    },
-    {
       "package": "icite",
       "documents": 2,
       "where": "neither set",
       "files": [
         "icite.sty"
-      ]
-    },
-    {
-      "package": "ijmart",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "ijmart.bst",
-        "ijmart.cls"
       ]
     },
     {
@@ -2205,15 +2010,6 @@
       "where": "neither set",
       "files": [
         "jarticle.cls"
-      ]
-    },
-    {
-      "package": "kdgdocs",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "kdgcoursetext.cls",
-        "kdgmasterthesis.cls"
       ]
     },
     {
@@ -2289,65 +2085,11 @@
       ]
     },
     {
-      "package": "mathalpha",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "mathalfa.sty",
-        "mathalpha.sty"
-      ]
-    },
-    {
-      "package": "mnras",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "mnras.bst",
-        "mnras.cls"
-      ]
-    },
-    {
-      "package": "nature",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "nature.cls",
-        "naturemag.bst"
-      ]
-    },
-    {
-      "package": "nddiss",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "nddiss2e.bst",
-        "nddiss2e.cls"
-      ]
-    },
-    {
       "package": "newtxtt",
       "documents": 2,
       "where": "extra-data",
       "files": [
         "newtxtt.sty"
-      ]
-    },
-    {
-      "package": "nicetext",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "makedoc.sty",
-        "niceverb.sty"
-      ]
-    },
-    {
-      "package": "nih",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "denselists.sty",
-        "nih.cls"
       ]
     },
     {
@@ -2375,12 +2117,12 @@
       ]
     },
     {
-      "package": "philphys",
+      "package": "pictex",
       "documents": 2,
       "where": "extra-data",
       "files": [
-        "philphys.bst",
-        "philphys.cls"
+        "pictex.sty",
+        "pictexwd.sty"
       ]
     },
     {
@@ -2389,24 +2131,6 @@
       "where": "neither set",
       "files": [
         "polski.sty"
-      ]
-    },
-    {
-      "package": "pressrelease",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "pressrelease-symbols.sty",
-        "pressrelease.cls"
-      ]
-    },
-    {
-      "package": "prtec",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "prtec.bst",
-        "prtec.cls"
       ]
     },
     {
@@ -2434,15 +2158,6 @@
       ]
     },
     {
-      "package": "relenc",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "2sidedoc.sty",
-        "relenc.sty"
-      ]
-    },
-    {
       "package": "revtex4-1",
       "documents": 2,
       "where": "extra-data",
@@ -2456,15 +2171,6 @@
       "where": "neither set",
       "files": [
         "ruby.sty"
-      ]
-    },
-    {
-      "package": "sageep",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "sageep.bst",
-        "sageep.cls"
       ]
     },
     {
@@ -2484,38 +2190,11 @@
       ]
     },
     {
-      "package": "spim-phdthesisthemes",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "spimphdthesis.bst",
-        "spimumlpphdthesis.cls"
-      ]
-    },
-    {
       "package": "stmaryrd",
       "documents": 2,
       "where": "extra-data",
       "files": [
         "stmaryrd.sty"
-      ]
-    },
-    {
-      "package": "subfiles",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "subfiles.cls",
-        "subfiles.sty"
-      ]
-    },
-    {
-      "package": "tabularht",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "tabularht.sty",
-        "tabularkv.sty"
       ]
     },
     {
@@ -2540,15 +2219,6 @@
       "where": "extra-data",
       "files": [
         "tikzducks.sty"
-      ]
-    },
-    {
-      "package": "tipa",
-      "documents": 2,
-      "where": "extra-data",
-      "files": [
-        "extraipa.sty",
-        "tipa.sty"
       ]
     },
     {
@@ -2752,6 +2422,15 @@
       ]
     },
     {
+      "package": "aastex",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "aasjournalv7.bst",
+        "aastex701.cls"
+      ]
+    },
+    {
       "package": "abc",
       "documents": 1,
       "where": "neither set",
@@ -2821,6 +2500,15 @@
       "where": "extra-data",
       "files": [
         "acro.sty"
+      ]
+    },
+    {
+      "package": "adfathesis",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "adfathesis.bst",
+        "adfathesis.cls"
       ]
     },
     {
@@ -2976,6 +2664,15 @@
       ]
     },
     {
+      "package": "aomart",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "aomart.cls",
+        "aomplain.bst"
+      ]
+    },
+    {
       "package": "apa",
       "documents": 1,
       "where": "extra-data",
@@ -3064,6 +2761,15 @@
       ]
     },
     {
+      "package": "asmejour",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "asmejour.bst",
+        "asmejour.cls"
+      ]
+    },
+    {
       "package": "assoccnt",
       "documents": 1,
       "where": "extra-data",
@@ -3128,11 +2834,31 @@
       ]
     },
     {
+      "package": "beamer-rl",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamer-rl.cls",
+        "pgfpages-rl.sty"
+      ]
+    },
+    {
       "package": "beamerappendixnote",
       "documents": 1,
       "where": "extra-data",
       "files": [
         "beamerappendixnote.sty"
+      ]
+    },
+    {
+      "package": "beamerauxtheme",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamerinnerthemesimplelines.sty",
+        "beamerouterthemesidebarwithminiframes.sty",
+        "beamerouterthemesplitwithminiframes.sty",
+        "beamerouterthemetwolines.sty"
       ]
     },
     {
@@ -3205,6 +2931,17 @@
       "where": "extra-data",
       "files": [
         "beamertheme-geode.sty"
+      ]
+    },
+    {
+      "package": "beamertheme-gotham",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamerfontthemegotham.sty",
+        "beamerinnerthemegotham.sty",
+        "beamerouterthemegotham.sty",
+        "beamerthemegotham.sty"
       ]
     },
     {
@@ -3296,6 +3033,20 @@
       ]
     },
     {
+      "package": "beamerthemeconcrete",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamerthemecbernoulli.sty",
+        "beamerthemecdirichlet.sty",
+        "beamerthemecfermat.sty",
+        "beamerthemecgauss.sty",
+        "beamerthemeclagrange.sty",
+        "beamerthemecmobius.sty",
+        "beamerthemecriemann.sty"
+      ]
+    },
+    {
       "package": "beamerthemelagrange",
       "documents": 1,
       "where": "neither set",
@@ -3328,6 +3079,28 @@
       ]
     },
     {
+      "package": "bewerbung",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "argetabelle.cls",
+        "bewerbung.cls"
+      ]
+    },
+    {
+      "package": "bfh-ci",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamerouterthemeBFH-sidebar.sty",
+        "bfhbeamer.cls",
+        "bfhletter.sty",
+        "bfhpub.cls",
+        "bfhsciposter.cls",
+        "bfhthesis.cls"
+      ]
+    },
+    {
       "package": "bgteubner",
       "documents": 1,
       "where": "extra-data",
@@ -3341,6 +3114,16 @@
       "where": "neither set",
       "files": [
         "biblatex-abs-annote.sty"
+      ]
+    },
+    {
+      "package": "biblatex-chicago",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "biblatex-chicago.sty",
+        "cmsdocs.sty",
+        "cmsendnotes.sty"
       ]
     },
     {
@@ -3432,6 +3215,15 @@
       ]
     },
     {
+      "package": "boites",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "boites.sty",
+        "boites_exemples.sty"
+      ]
+    },
+    {
       "package": "bondgraph",
       "documents": 1,
       "where": "neither set",
@@ -3493,6 +3285,16 @@
       "where": "neither set",
       "files": [
         "businesscard-qrcode.cls"
+      ]
+    },
+    {
+      "package": "bxcalc",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "bxcalc.sty",
+        "bxcalcize.sty",
+        "bxcalcux.sty"
       ]
     },
     {
@@ -3760,6 +3562,15 @@
       ]
     },
     {
+      "package": "cmpj",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "cmpj.bst",
+        "cmpj3.sty"
+      ]
+    },
+    {
       "package": "cnltx",
       "documents": 1,
       "where": "extra-data",
@@ -3789,6 +3600,27 @@
       "where": "neither set",
       "files": [
         "comicneue.sty"
+      ]
+    },
+    {
+      "package": "computational-complexity",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "cc.cls",
+        "cc2cite.sty",
+        "ccalgo.sty",
+        "ccaux.sty",
+        "cccite.sty",
+        "ccdbs.sty",
+        "cclayout.sty",
+        "ccproof.sty",
+        "ccqed.sty",
+        "ccref.sty",
+        "ccreltx.sty",
+        "ccthm.sty",
+        "relabel.sty",
+        "thcc.sty"
       ]
     },
     {
@@ -3856,6 +3688,16 @@
       ]
     },
     {
+      "package": "csvsimple",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "csvsimple-l3.sty",
+        "csvsimple-legacy.sty",
+        "csvsimple.sty"
+      ]
+    },
+    {
       "package": "ctable",
       "documents": 1,
       "where": "extra-data",
@@ -3885,6 +3727,21 @@
       "where": "extra-data",
       "files": [
         "koi8-r.def"
+      ]
+    },
+    {
+      "package": "datatool",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "databar.sty",
+        "databib.sty",
+        "datagidx.sty",
+        "datapie.sty",
+        "dataplot.sty",
+        "datatool-base.sty",
+        "datatool.sty",
+        "person.sty"
       ]
     },
     {
@@ -4141,6 +3998,16 @@
       "where": "extra-data",
       "files": [
         "ellipsis.sty"
+      ]
+    },
+    {
+      "package": "els-cas-templates",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "cas-dc.cls",
+        "cas-model2-names.bst",
+        "cas-sc.cls"
       ]
     },
     {
@@ -4696,6 +4563,15 @@
       ]
     },
     {
+      "package": "hitszthesis",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "hitszthesis.cls",
+        "hitszthesis.sty"
+      ]
+    },
+    {
       "package": "homework",
       "documents": 1,
       "where": "extra-data",
@@ -4805,6 +4681,15 @@
       "where": "neither set",
       "files": [
         "ibarra.sty"
+      ]
+    },
+    {
+      "package": "ijmart",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "ijmart.bst",
+        "ijmart.cls"
       ]
     },
     {
@@ -4981,6 +4866,15 @@
       "where": "extra-data",
       "files": [
         "jwjournal.cls"
+      ]
+    },
+    {
+      "package": "kdgdocs",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "kdgcoursetext.cls",
+        "kdgmasterthesis.cls"
       ]
     },
     {
@@ -5408,6 +5302,15 @@
       ]
     },
     {
+      "package": "mathalpha",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "mathalfa.sty",
+        "mathalpha.sty"
+      ]
+    },
+    {
       "package": "mathcomp",
       "documents": 1,
       "where": "extra-data",
@@ -5552,6 +5455,15 @@
       ]
     },
     {
+      "package": "mnras",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "mnras.bst",
+        "mnras.cls"
+      ]
+    },
+    {
       "package": "moderncv",
       "documents": 1,
       "where": "extra-data",
@@ -5680,11 +5592,29 @@
       ]
     },
     {
+      "package": "nature",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "nature.cls",
+        "naturemag.bst"
+      ]
+    },
+    {
       "package": "navydocs",
       "documents": 1,
       "where": "extra-data",
       "files": [
         "navydocs.sty"
+      ]
+    },
+    {
+      "package": "nddiss",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "nddiss2e.bst",
+        "nddiss2e.cls"
       ]
     },
     {
@@ -5733,6 +5663,24 @@
       "where": "neither set",
       "files": [
         "ngerman.sty"
+      ]
+    },
+    {
+      "package": "nicetext",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "makedoc.sty",
+        "niceverb.sty"
+      ]
+    },
+    {
+      "package": "nih",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "denselists.sty",
+        "nih.cls"
       ]
     },
     {
@@ -5789,6 +5737,16 @@
       "where": "extra-data",
       "files": [
         "nowidow.sty"
+      ]
+    },
+    {
+      "package": "ntgclass",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "artikel1.cls",
+        "brief.cls",
+        "rapport3.cls"
       ]
     },
     {
@@ -5861,6 +5819,16 @@
       "where": "extra-data",
       "files": [
         "ou-tma.sty"
+      ]
+    },
+    {
+      "package": "oup-authoring-template",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "oup-abbrvnat.bst",
+        "oup-authoring-template.cls",
+        "oup-plain.bst"
       ]
     },
     {
@@ -6024,6 +5992,15 @@
       ]
     },
     {
+      "package": "philphys",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "philphys.bst",
+        "philphys.cls"
+      ]
+    },
+    {
       "package": "pict2e",
       "documents": 1,
       "where": "extra-data",
@@ -6136,6 +6113,15 @@
       ]
     },
     {
+      "package": "pressrelease",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "pressrelease-symbols.sty",
+        "pressrelease.cls"
+      ]
+    },
+    {
       "package": "preview",
       "documents": 1,
       "where": "extra-data",
@@ -6189,6 +6175,15 @@
       "where": "extra-data",
       "files": [
         "prosper.cls"
+      ]
+    },
+    {
+      "package": "prtec",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "prtec.bst",
+        "prtec.cls"
       ]
     },
     {
@@ -6304,6 +6299,16 @@
       ]
     },
     {
+      "package": "quantumarticle",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "quantum.bst",
+        "quantumarticle.cls",
+        "quantumview.cls"
+      ]
+    },
+    {
       "package": "quotmark",
       "documents": 1,
       "where": "extra-data",
@@ -6341,6 +6346,15 @@
       "where": "extra-data",
       "files": [
         "regulatory.sty"
+      ]
+    },
+    {
+      "package": "relenc",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "2sidedoc.sty",
+        "relenc.sty"
       ]
     },
     {
@@ -6472,6 +6486,16 @@
       ]
     },
     {
+      "package": "rwth-ci",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "rwth-beamer.cls",
+        "rwth-letter.sty",
+        "rwth-sciposter.cls"
+      ]
+    },
+    {
       "package": "ryersonsgsthesis",
       "documents": 1,
       "where": "extra-data",
@@ -6485,6 +6509,15 @@
       "where": "extra-data",
       "files": [
         "ryethesis.cls"
+      ]
+    },
+    {
+      "package": "sageep",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "sageep.bst",
+        "sageep.cls"
       ]
     },
     {
@@ -6688,6 +6721,15 @@
       ]
     },
     {
+      "package": "spim-phdthesisthemes",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "spimphdthesis.bst",
+        "spimumlpphdthesis.cls"
+      ]
+    },
+    {
       "package": "sqrcaps",
       "documents": 1,
       "where": "neither set",
@@ -6752,6 +6794,15 @@
       ]
     },
     {
+      "package": "subfiles",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "subfiles.cls",
+        "subfiles.sty"
+      ]
+    },
+    {
       "package": "sugconf",
       "documents": 1,
       "where": "extra-data",
@@ -6792,11 +6843,30 @@
       ]
     },
     {
+      "package": "tabularht",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "tabularht.sty",
+        "tabularkv.sty"
+      ]
+    },
+    {
       "package": "tagpair",
       "documents": 1,
       "where": "extra-data",
       "files": [
         "tagpair.sty"
+      ]
+    },
+    {
+      "package": "talk",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "talk-sidebars.sty",
+        "talk-simple.sty",
+        "talk.cls"
       ]
     },
     {
@@ -6944,6 +7014,19 @@
       ]
     },
     {
+      "package": "tikzphysics",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "tikzlibrarytikzphysics.code.tex",
+        "tikzlibrarytikzphysics.mechanics.code.tex",
+        "tikzlibrarytikzphysics.optics.code.tex",
+        "tikzlibrarytikzphysics.surface.code.tex",
+        "tikzlibrarytikzphysics.thermodynamics.code.tex",
+        "tikzphysics.sty"
+      ]
+    },
+    {
       "package": "tikzposter",
       "documents": 1,
       "where": "extra-data",
@@ -6957,6 +7040,15 @@
       "where": "neither set",
       "files": [
         "timing-diagrams.sty"
+      ]
+    },
+    {
+      "package": "tipa",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "extraipa.sty",
+        "tipa.sty"
       ]
     },
     {
@@ -6997,6 +7089,16 @@
       "where": "extra-data",
       "files": [
         "TOPletter.cls"
+      ]
+    },
+    {
+      "package": "toptesi",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "topcoman.sty",
+        "topfront.sty",
+        "toptesi.cls"
       ]
     },
     {
@@ -7053,6 +7155,20 @@
       "where": "extra-data",
       "files": [
         "ua-thesis.cls"
+      ]
+    },
+    {
+      "package": "uantwerpendocs",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "beamerthemeuantwerpen.sty",
+        "uantwerpenbamathesis.cls",
+        "uantwerpencoursetext.cls",
+        "uantwerpenexam.cls",
+        "uantwerpenletter.cls",
+        "uantwerpenphdthesis.cls",
+        "uantwerpenreport.cls"
       ]
     },
     {
@@ -7173,6 +7289,19 @@
       "where": "extra-data",
       "files": [
         "unitn-bimrep.cls"
+      ]
+    },
+    {
+      "package": "univie-ling",
+      "documents": 1,
+      "where": "extra-data",
+      "files": [
+        "univie-ling-expose.cls",
+        "univie-ling-handout.cls",
+        "univie-ling-paper.cls",
+        "univie-ling-poster.cls",
+        "univie-ling-thesis.cls",
+        "univie-ling-wlg.cls"
       ]
     },
     {
@@ -8870,7 +8999,11 @@
       "shard": 3,
       "engine": "pdflatex",
       "core": "missing abntex2-ufv.cls",
-      "extra": "compiles",
+      "extra": "5 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing abntex2-ufv.cls",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "abntex2-ufv.cls"
@@ -9262,7 +9395,11 @@
       "shard": 0,
       "engine": "pdflatex",
       "core": "missing latexcolors.sty",
-      "extra": "compiles",
+      "extra": "4 TeX error(s), TeX Live 1",
+      "looser": {
+        "core": "missing latexcolors.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "biblatex.sty",
@@ -9305,7 +9442,11 @@
       "shard": 2,
       "engine": "xelatex",
       "core": "missing fontsetup.sty",
-      "extra": "compiles",
+      "extra": "151 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing fontsetup.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "fontsetup.sty",
@@ -9421,7 +9562,11 @@
       "shard": 8,
       "engine": "pdflatex",
       "core": "missing stmaryrd.sty",
-      "extra": "compiles",
+      "extra": "3 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing stmaryrd.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "biblatex.sty",
@@ -10143,7 +10288,11 @@
       "shard": 5,
       "engine": "xelatex",
       "core": "missing beamerthemelight.sty",
-      "extra": "compiles",
+      "extra": "6 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing beamerthemelight.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "beamerthemelight.sty"
@@ -10314,7 +10463,11 @@
       "shard": 5,
       "engine": "pdflatex",
       "core": "missing bxtexlogo.sty",
-      "extra": "compiles",
+      "extra": "1 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing bxtexlogo.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "bxtexlogo.sty"
@@ -10344,8 +10497,12 @@
       "stratum": "fonts",
       "shard": 7,
       "engine": "pdflatex",
-      "core": "compiles",
-      "extra": "compiles"
+      "core": "512 TeX error(s), TeX Live 0",
+      "extra": "512 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "compiles",
+        "extra": "compiles"
+      }
     },
     {
       "key": "template:umthesis",
@@ -10575,7 +10732,11 @@
       "shard": 9,
       "engine": "pdflatex",
       "core": "missing adfathesis.cls",
-      "extra": "compiles",
+      "extra": "7 TeX error(s), TeX Live 1",
+      "looser": {
+        "core": "missing adfathesis.cls",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "adfathesis.bst",
@@ -10749,7 +10910,11 @@
       "shard": 8,
       "engine": "pdflatex",
       "core": "missing packdoc.sty",
-      "extra": "compiles",
+      "extra": "12 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing packdoc.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "packdoc.sty"
@@ -12773,8 +12938,12 @@
       "stratum": "maths-science",
       "shard": 2,
       "engine": "pdflatex",
-      "core": "compiles",
+      "core": "30 TeX error(s), TeX Live 0",
       "extra": "compiles",
+      "looser": {
+        "core": "compiles",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "fourier.sty",
@@ -12932,7 +13101,11 @@
       "shard": 0,
       "engine": "xelatex",
       "core": "missing bidi.sty",
-      "extra": "compiles"
+      "extra": "60 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing bidi.sty",
+        "extra": "compiles"
+      }
     },
     {
       "key": "template:ucdavisthesis",
@@ -13897,7 +14070,11 @@
       "shard": 0,
       "engine": "pdflatex",
       "core": "missing bfhthesis.cls",
-      "extra": "compiles",
+      "extra": "1 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing bfhthesis.cls",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "beamerouterthemeBFH-sidebar.sty",
@@ -16597,7 +16774,11 @@
       "shard": 4,
       "engine": "pdflatex",
       "core": "missing fei.cls",
-      "extra": "compiles",
+      "extra": "9 TeX error(s), TeX Live 2",
+      "looser": {
+        "core": "missing fei.cls",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "fei.cls"
@@ -17215,7 +17396,11 @@
       "shard": 5,
       "engine": "pdflatex",
       "core": "missing beamerthemegotham.sty",
-      "extra": "compiles",
+      "extra": "82 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing beamerthemegotham.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "appendixnumberbeamer.sty",
@@ -17757,7 +17942,11 @@
       "shard": 1,
       "engine": "xelatex",
       "core": "missing biblatex-chicago.sty",
-      "extra": "compiles",
+      "extra": "50 TeX error(s), TeX Live 22",
+      "looser": {
+        "core": "missing biblatex-chicago.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "biblatex-chicago.sty",
@@ -18385,7 +18574,11 @@
       "shard": 1,
       "engine": "pdflatex",
       "core": "missing abntexto-ufc.cls",
-      "extra": "compiles",
+      "extra": "7 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing abntexto-ufc.cls",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "abntexto-ufc.cls"
@@ -19496,7 +19689,11 @@
       "shard": 5,
       "engine": "pdflatex",
       "core": "missing biblatex.sty",
-      "extra": "compiles",
+      "extra": "1 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing biblatex.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "biblatex.sty",
@@ -20157,7 +20354,11 @@
       "shard": 6,
       "engine": "pdflatex",
       "core": "missing cmpj3.sty",
-      "extra": "compiles",
+      "extra": "13 TeX error(s), TeX Live 0",
+      "looser": {
+        "core": "missing cmpj3.sty",
+        "extra": "compiles"
+      },
       "scanMissing": {
         "core": [
           "cmpj.bst",
@@ -20534,5 +20735,15 @@
       "ok": true,
       "got": "15 of 58 left out; the other shards 98 of 522; chance 0.12"
     }
-  ]
+  ],
+  "rescored": {
+    "at": "2026-12-08",
+    "what": "The same run's records judged again with the method these hashes name; no document was compiled again.",
+    "method": {
+      "docs/coverage-method.md": "7984378db420f241fa6bc9bdeb27161bf68b4e18fb6266fc03271933fa30568b",
+      "engine/coverage-frame.json": "87275dbc3a86044abf17389d94724e6585fcef1bfcbab54835bcb347a0c16f2a",
+      "engine/coverage-local-frame.json": "df9fd9a3156a985d71c0cd6717b996dce7dcef6d021976bf7fee37a8b87263ea",
+      "engine/coverage-templates.json": "4eda8e1f56d2c7824c74987049d4ca12bf375250f6f43ed25293939bdb535937"
+    }
+  }
 }

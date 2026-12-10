@@ -2,12 +2,16 @@
 // which files go into a compile, and the TeX and BibTeX logs to Problems-panel entries.
 
 import * as assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { getHeapStatistics } from 'node:v8';
 import { generatedMainFor, prepareCompile } from '../../src/extension/compile/pipeline';
 import { parseBlg, parseTexLog, projectPath } from '../../src/extension/diagnostics/logParser';
 import { folderConfigAsksForTypesetting, frontMatterAsksForTypesetting } from '../../src/extension/project/markdownOptIn';
 import { collectProject, collectReferenced, fingerprint, type ProjectFs } from '../../src/extension/project/collect';
 import { insideProject, scanGraphicsPaths, scanReferences } from '../../src/extension/project/confine';
-import { chooseEngine, hasDocumentClass, includesFile, magicComment, preamble, stripComments } from '../../src/extension/project/texText';
+import { chooseEngine, hasDocumentClass, includesFile, magicComment, preamble, stripComments, texCode, texCodeOf, unitsToString } from '../../src/extension/project/texText';
+import { clockMessage, timeOf, withinClock } from '../support/clock';
+import { texSamples } from '../support/texSamples';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -41,6 +45,140 @@ function memoryFs(files: Record<string, string>): ProjectFs & { reads: string[] 
 describe('texText: reading a .tex file', () => {
   it('strips comments but keeps \\%', () => {
     assert.equal(stripComments('a % comment\n50\\% off % gone'), 'a \n50\\% off ');
+    // "\\" is an escaped backslash (a line break), so the % after it starts a comment.
+    assert.equal(stripComments('a\\\\% \\usepackage{x}\nb\\\\\\% c'), 'a\\\\\nb\\\\\\% c');
+  });
+
+  it('texCode keeps only the text TeX runs, at the same length and on the same lines', () => {
+    const blankOut = (s: string) => s.replace(/[^\n]/g, ' ');
+    const text = [
+      '\\usepackage{real} % \\usepackage{commented}',
+      '50\\% off, a line break\\\\% \\usepackage{after-break}',
+      '\\begin{document}',
+      '% \\begin{verbatim}',
+      '\\usepackage{after-commented-begin}',
+      '\\begin{verbatim}',
+      '\\usepackage{in-verbatim} % not a comment here \\end{lstlisting}',
+      '\\end{verbatim}',
+      '\\begin{lstlisting}[language=TeX]',
+      '\\usepackage{in-listing}',
+      '\\end{lstlisting}',
+      '\\begin{minted}{latex}\n\\usepackage{in-minted}\n\\end{minted}',
+      '\\begin{comment}\n\\usepackage{in-comment}\n\\end{comment}',
+      '\\begin{Verbatim*}\n\\usepackage{in-fancyvrb}\n\\end{Verbatim*}',
+      'Type \\verb|\\usepackage{in-verb}| or \\verb*!\\input{x}! or \\lstinline{\\usepackage{in-lstinline}}.',
+      '\\verbatiminput{file} and \\begin{itemize}\\item \\usepackage{in-itemize}\\end{itemize}',
+      '\\end{document}',
+      '\\usepackage{after-end}',
+    ].join('\n');
+    const code = texCode(text);
+    assert.equal(code.length, text.length);
+    assert.equal(code.split('\n').length, text.split('\n').length);
+    for (const kept of ['real', 'after-commented-begin', 'in-itemize', 'after-end', '50\\% off', '\\verbatiminput{file}']) {
+      assert.ok(code.includes(kept), kept);
+    }
+    for (const gone of ['commented}', 'after-break', 'in-verbatim', 'not a comment', 'in-listing', 'in-minted', 'in-comment', 'in-fancyvrb', 'in-verb', '\\input{x}', 'in-lstinline']) {
+      assert.ok(!code.includes(gone), gone);
+    }
+    // The \end lines stay, so an environment's own end is still seen.
+    assert.ok(code.includes('\\end{verbatim}') && code.includes('\\end{lstlisting}'));
+    // With endAtDocument, what follows \end{document} is gone too.
+    const root = texCode(text, true);
+    assert.ok(!root.includes('after-end'));
+    assert.ok(root.endsWith(`\\end{document}${blankOut('\n\\usepackage{after-end}')}`));
+    // A verbatim block with no \end (still being typed) blanks nothing; a lone \verb changes nothing.
+    assert.equal(texCode('\\begin{verbatim}\n\\usepackage{x}'), '\\begin{verbatim}\n\\usepackage{x}');
+    assert.equal(texCode('\\verb'), '\\verb');
+    assert.equal(texCode('no commands here'), 'no commands here');
+  });
+
+  it('texCode gives the same output as before it blanked in place, on 20,000 random TeX-like texts', () => {
+    // The hash of the outputs of the earlier texCode, which kept a list of ranges and rebuilt the string from it.
+    const hash = createHash('sha256');
+    for (const text of texSamples(20261209, 20000)) {
+      for (const end of [false, true]) {
+        const r = texCodeOf(text, end);
+        hash.update(r.code);
+        hash.update(`\u0000${r.begin}\u0000`);
+      }
+    }
+    assert.equal(hash.digest('hex'), '63518c3a3a21457fe738b405b3a2a55a9ad62e03febfef2cac68856e25f1f2d7');
+  });
+
+  it('texCode turns code units back into text exactly, across parts, with a leading U+FEFF and lone surrogates', () => {
+    // Seeded random code units, surrogates (paired and lone) and U+FEFF included, in parts of a few units, so pairs
+    // and the mark fall across part boundaries.
+    let seed = 7;
+    const next = () => {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      return seed / 4294967296;
+    };
+    const units = [0x41, 0xfeff, 0xd83d, 0xde00, 0xd800, 0xdc00, 0x0a, 0x25, 0x5c, 0xe9, 0x2500];
+    for (let n = 0; n < 2000; n++) {
+      const chars = Uint16Array.from({ length: Math.floor(next() * 40) }, () => units[Math.floor(next() * units.length)]);
+      const expected = String.fromCharCode(...chars);
+      for (const part of [1, 2, 3, 7]) {
+        assert.equal(unitsToString(chars, true, part), expected);
+      }
+      // Without surrogates the streaming decoder is used, in parts; the leading U+FEFF stays.
+      const plain = chars.filter((c) => c < 0xd800 || c > 0xdfff);
+      for (const part of [1, 2, 3, 7]) {
+        assert.equal(unitsToString(plain, false, part), String.fromCharCode(...plain));
+      }
+    }
+    // Through texCode: what is not blanked stays exactly as it was.
+    const text = '﻿a\ud800b\udc00c😀% x\n';
+    assert.equal(texCodeOf(text).code, '﻿a\ud800b\udc00c😀   \n');
+    assert.equal(texCodeOf('﻿% x').code, '﻿   ');
+  });
+
+  it('texCode keeps nothing per comment: 4 MB of comment lines take little memory and little time', () => {
+    const comments = '%\n'.repeat(2_000_000);
+    const prose = 'Some text with \\emph{words}, see \\cite{key}.\n'.repeat(Math.ceil(comments.length / 45));
+    const reference = timeOf(() => texCodeOf(prose, true));
+    const before = getHeapStatistics().total_heap_size;
+    let code = '';
+    const elapsed = timeOf(() => {
+      code = texCodeOf(comments, true).code;
+    });
+    const grown = getHeapStatistics().total_heap_size - before;
+    assert.equal(code, ' \n'.repeat(2_000_000));
+    // A list of 2,000,000 ranges and string pieces took about 270 MB; one array of the text's characters takes 8 MB.
+    assert.ok(grown < 100e6, `the heap grew by ${Math.round(grown / 1e6)} MB`);
+    assert.ok(withinClock(elapsed, 1000, reference, 10), clockMessage('4 MB of comments', elapsed, 1000, reference, 10));
+    // A \verb whose delimiter never comes back looks at no more than a few times the text in all.
+    const verbs = Array.from({ length: 30000 }, (_, i) => `\\verb${String.fromCharCode(0x2500 + (i % 120))}`).join('');
+    const verbReference = timeOf(() => texCodeOf('x'.repeat(verbs.length)));
+    const verbTime = timeOf(() => texCodeOf(verbs));
+    assert.ok(withinClock(verbTime, 500, verbReference, 50), clockMessage('unclosed \\verb', verbTime, 500, verbReference, 50));
+  });
+
+  it('texCode blanks nothing that TeX still runs', () => {
+    // \end{document} held by a macro in the preamble does not end the text, nor does one before \begin{document}.
+    const macro = '\\documentclass{article}\n\\newcommand\\fin{\\end{document}}\n\\usepackage{siunitx}\n\\begin{document}\nA\\fin';
+    assert.equal(texCode(macro, true), macro);
+    assert.equal(texCode('\\end{document}\n\\usepackage{x}', true), '\\end{document}\n\\usepackage{x}');
+    // A verbatim environment inside braces (a macro) is not one, and one with no \end yet (being typed) blanks nothing.
+    const held = '\\newcommand{\\bv}{\\begin{verbatim}}\n\\usepackage{siunitx}';
+    assert.equal(texCode(held), held);
+    const typing = '\\usepackage{a}\n\\begin{document}\n\\begin{verbatim}\n\\usepackage{b}';
+    assert.equal(texCode(typing, true), typing);
+    // A % in an address is part of it.
+    for (const url of ['\\url{a%20b}\\input{x}', '\\href{https://e.org/a%20b}{text} \\input{x}', '\\path|a%b|\\input{x}', '\\nolinkurl{a%b}\\input{x}']) {
+      assert.equal(texCode(url), url);
+    }
+    // A document inside filecontents is read, but its \begin and \end{document} count for nothing; the root's do.
+    const filed = '\\begin{filecontents}{s.tex}\n\\begin{document}x\\end{document}\n\\end{filecontents}\n\\usepackage{u}\n\\begin{document}\nA\n\\end{document}\nafter';
+    const of = texCodeOf(filed, true);
+    assert.equal(of.begin, filed.indexOf('\\begin{document}\nA'));
+    assert.ok(of.code.includes('\\usepackage{u}') && !of.code.includes('after'));
+    // A \begin{document} held by a macro is not the preamble's end.
+    assert.equal(texCodeOf('\\def\\x{\\begin{document}}\n\\usepackage{u}', true).begin, -1);
+    // Code in another language, and \mintinline, are not TeX.
+    assert.ok(!texCode('\\begin{pycode}\nprint("\\\\input{x}")\n\\end{pycode}').includes('input{x}'));
+    assert.ok(!texCode('\\mintinline{latex}|\\usepackage{x}| and \\mintinline{tex}{\\input{y}}').match(/usepackage\{x\}|input\{y\}/));
+    // The text after an address is still read normally.
+    assert.equal(texCode('\\url{a}% \\input{x}'), `\\url{a}${' '.repeat(11)}`);
   });
 
   it('finds the preamble and the document class', () => {
@@ -123,7 +261,7 @@ describe('confinement: what the project model refuses to read', () => {
       scan.references.map((r) => r.candidates),
       [
         ['shared/macros', 'shared/macros.tex'],
-        ['paper/figs/plot', 'paper/figs/plot.pdf', 'paper/figs/plot.png', 'paper/figs/plot.jpg', 'paper/figs/plot.jpeg', 'paper/figs/plot.eps', 'paper/figs/plot.svg'],
+        ['paper/figs/plot', 'paper/figs/plot.pdf', 'paper/figs/plot.png', 'paper/figs/plot.jpg', 'paper/figs/plot.jpeg', 'paper/figs/plot.eps', 'paper/figs/plot.ps', 'paper/figs/plot.svg'],
         ['paper/refs.bib'],
         ['bib/more.bib'],
         ['paper/sections/parts/intro', 'paper/sections/parts/intro.tex'],
@@ -308,5 +446,25 @@ describe('logParser: TeX and BibTeX logs to Problems entries', () => {
     assert.deepEqual([d[0].file, d[0].line, d[0].severity], ['refs.bib', 4, 'warning']);
     assert.deepEqual([d[1].file, d[1].line, d[1].severity, d[1].message], ['refs.bib', 9, 'error', "I was expecting a `,' or a `}'"]);
     assert.ok(d.some((x) => x.severity === 'error' && x.message.startsWith("I couldn't open style file")));
+  });
+
+  it('lists a style file BibTeX cannot open once, not again on the .aux line that follows it', () => {
+    const blg = [
+      'The top-level auxiliary file: main.aux',
+      "I couldn't open style file alphaurl.bst",
+      '---line 3 of file main.aux',
+      ' : \\bibstyle{alphaurl',
+      ' :                    }',
+      "I'm skipping whatever remains of this command",
+    ].join('\n');
+    assert.deepEqual(
+      parseBlg(blg, [], 'main.tex').map((x) => [x.file, x.line, x.message]),
+      [['main.tex', 0, "I couldn't open style file alphaurl.bst"]],
+    );
+    // Message and .aux place on one line: on the main document as a whole, not on its line 5.
+    assert.deepEqual(
+      parseBlg('Illegal, another \\bibstyle command---line 5 of file main.aux', [], 'main.tex').map((x) => [x.file, x.line]),
+      [['main.tex', 0]],
+    );
   });
 });

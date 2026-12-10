@@ -208,11 +208,14 @@ export function carriedState(previous: ProjectFile[] | undefined, result: Pick<C
   return result.ok ? result.state : (previous ?? []);
 }
 
-/** epstopdf's name for an .eps or .ps figure's converted PDF: "fig.eps" gives "fig-eps-converted-to.pdf". */
-const CONVERTED_EPS = /^(.*)-(eps|EPS|ps|PS)-converted-to\.pdf$/;
+/**
+ * epstopdf's name for a PostScript figure's converted PDF (figureFiles.ts, epsOutput): "fig.eps" gives
+ * "fig-eps-converted-to.pdf", "fig.eps.gz" gives "fig-eps.gz-converted-to.pdf".
+ */
+const CONVERTED_EPS = /^(.*)-(eps\.gz|ps\.gz|eps|EPS|ps|PS)-converted-to\.pdf$/;
 
 /**
- * Whether the paths hold a converted .eps or .ps figure beside its source ("fig-eps-converted-to.pdf" and "fig.eps"):
+ * Whether the paths hold a converted PostScript figure beside its source ("fig-eps-converted-to.pdf" and "fig.eps"):
  * a XeLaTeX job with one gets the graphics rule that includes it (CompileJob.xetexEpsRule).
  */
 export function hasConvertedEps(paths: readonly string[]): boolean {

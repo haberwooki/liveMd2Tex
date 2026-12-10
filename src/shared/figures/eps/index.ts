@@ -2,6 +2,9 @@
 // PostScript interpreter runs the program; nothing outside the extension is called. A program that fails, runs
 // too long or asks for too much memory gives a ConvertFailure that names the cause and, when known, the line.
 
+import { SOURCE_CAP_BYTES } from '../../figureFiles';
+import { InputError } from '../codecs/errors';
+import { gunzip, isGzip } from '../codecs/gzip';
 import type { ConvertFailure, ConvertLimits, Converter, Figure } from '../displayList';
 import { pageBox, readHeader } from './dsc';
 import { ProgramFile } from './files';
@@ -65,11 +68,51 @@ function atOrigin(box: [number, number, number, number], ops: Figure['ops'], war
   return { box: [0, 0, x1 - x0, y1 - y0], ops: moved, warnings };
 }
 
-/** Convert EPS bytes to a Figure, or a failure naming what stopped it. */
-export function convertEps(input: Uint8Array, limits: ConvertLimits, options: EpsOptions = {}): Figure | ConvertFailure {
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/**
+ * A gzipped program (.eps.gz, .ps.gz) inflated with our own gzip reader, within the figure's time and memory and at
+ * most the EPS source cap (SOURCE_CAP_BYTES), so a small file cannot become a huge one; the limits left for the
+ * program after it. A program that is not gzipped comes back as it is.
+ */
+function gunzipped(input: Uint8Array, limits: ConvertLimits): { ps: Uint8Array; limits: ConvertLimits; notes: string[] } | ConvertFailure {
+  if (!isGzip(input)) return { ps: input, limits, notes: [] };
+  const started = now();
+  let charged = 0;
+  try {
+    const r = gunzip(input, {
+      maxOutput: SOURCE_CAP_BYTES.eps,
+      tick: () => {
+        if (now() - started > limits.timeMs) throw new InputError(`the figure took longer than the converter allows (${limits.timeMs} ms)`);
+      },
+      charge: (bytes) => {
+        charged += bytes;
+        if (charged > limits.memoryBytes) throw new InputError("inflating the gzip file needs more memory than the converter's limit");
+      },
+    });
+    const left: ConvertLimits = { ...limits, timeMs: Math.max(1, limits.timeMs - (now() - started)), memoryBytes: Math.max(0, limits.memoryBytes - r.out.length) };
+    return { ps: r.out, limits: left, notes: r.notes };
+  } catch (e) {
+    if (e instanceof InputError) return { failed: true, message: e.message };
+    throw e;
+  }
+}
+
+/**
+ * Convert EPS bytes to a Figure, or a failure naming what stopped it. The same converter takes a PostScript page
+ * (.ps) and either one gzipped (.eps.gz, .ps.gz, told by gzip's magic bytes). Drawing ends at the first showpage: a
+ * file of many pages gives its first, as TeX includes the first page of a converted file.
+ */
+export function convertEps(source: Uint8Array, sourceLimits: ConvertLimits, options: EpsOptions = {}): Figure | ConvertFailure {
+  const unzipped = gunzipped(source, sourceLimits);
+  if ('failed' in unzipped) return unzipped;
+  const { ps: input, limits } = unzipped;
   const head = readHeader(input);
   if ('error' in head) return { failed: true, message: head.error };
-  const warnings: Figure['warnings'] = head.notes.map((message) => ({ message }));
+  const warnings: Figure['warnings'] = [...unzipped.notes, ...head.notes].map((message) => ({ message }));
+  if (head.pages !== undefined && head.pages > 1) {
+    warnings.push({ message: `the file has ${head.pages} pages; the figure is the first, as TeX includes the first page of a converted file` });
+  }
   let box = pageBox(head, options.hiResBox === true);
   if (!box) {
     box = [0, 0, 612, 792];

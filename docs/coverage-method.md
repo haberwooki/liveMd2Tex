@@ -208,32 +208,34 @@ error.
 
 A compile **compiles** when all of these hold:
 
-1. **No missing file.** The log reports no "File ... not found". The preamble scan's list is recorded beside it
-   (`scanMissing` for files the document names, `scanMayNeed` for files only a package's list reaches) but is not
-   counted: the second can name files that a package may load and TeX never asks for. A `.bst` that BibTeX cannot
-   open is not in the TeX log, so on the extension's side only rule 3 can catch it.
+1. **No missing file.** The log reports no "File ... not found", and BibTeX's `.blg` reports no "I couldn't open
+   style file" (from the run after 2026-12-04; see the change table). The preamble scan's list is recorded beside
+   it (`scanMissing` for files the document names, `scanMayNeed` for files only a package's list reaches) but is
+   not counted: the second can name files that a package may load and TeX never asks for. In the runs of 2026-12-04
+   and before, a `.bst` that BibTeX could not open was in no log that rule 1 read, so only rule 3 could catch it.
 2. **No fatal error.** A PDF with pages comes back, the log has no "Emergency stop" and no "Fatal error", the
    engine did not fail, and the compile finished within **300 seconds**.
 3. **The same length.** Its page count is within **one page** of the reference's.
-4. **On another engine, no more errors.** When the extension ran another engine than the reference (a LuaLaTeX
-   request on XeTeX, or the DVI route on pdfLaTeX), its log has no more TeX errors than the reference's. A TeX
-   error is a log line that starts with `!` or, as both sides run with `-file-line-error`, with `file:line:`.
-   Both sides count the last pass's log, written with the same line lengths (see "The reference"). A package
-   that does not work on the other engine often stops with an error TeX recovers from, and the PDF then lacks
-   what the package does; this rule counts that as a failure. A document whose two counts are not both recorded
-   is not measured, and counts in the bound on "not measured" like every other cause.
+4. **No more errors.** Its log has no more TeX errors than the reference's, on every engine. A TeX error is a
+   log line that starts with `!` or, as both sides run with `-file-line-error`, with `file:line:`. Both sides
+   count the last pass's log, written with the same line lengths (see "The reference"). An error TeX recovers
+   from can leave a PDF of the right length that lacks what a package does: a font that is missing, or a package
+   that does not work on the engine the extension ran (a LuaLaTeX request runs on XeTeX, the DVI route on
+   pdfLaTeX). This rule counts that as a failure. A document whose two counts are not both recorded is not
+   measured, and counts in the bound on "not measured" like every other cause.
 
-The reference is held to rules 1 and 2 as well (the preamble scan is the extension's own, and rule 1 is the
-log on both sides). A document whose reference compile breaks one is left out of the shares and listed; it never
+The reference is held to rules 1 and 2 as well (the preamble scan is the extension's own, and rule 1 reads the
+log and BibTeX's `.blg` on both sides). A document whose reference compile breaks one is left out of the shares and listed; it never
 counts against the extension:
 
 - with a file missing on TeX Live too, it is **broken as submitted** (a figure the source lacks, say);
 - otherwise it **does not compile on TeX Live either**.
 
-On the same engine as the reference, TeX errors that TeX recovers from do not count by themselves: the page-count
-rule catches the ones that change the document. On another engine, rule 4 counts them. The report gives, for each
-part, how many documents ran on another engine than the reference, how many of them count as compiling, and how
-many fail only by rule 4.
+Until 2026-12-08, rule 4 applied only when the extension ran another engine than the reference. The report keeps
+that **looser count** beside each share (`looser` in each part, and in each document whose verdict it changes), so
+the two can be compared. The report also gives, for each part, how many documents fail only by rule 4, and how many
+ran on another engine than the reference, how many of those count as compiling, and how many of those fail only by
+rule 4.
 
 With the add-on, a document that compiled with core alone, with no missing file and no "not found" in its log,
 compiles the same way: the add-on is mounted only for a file the core lacks, whether TeX reported it or the document
@@ -311,7 +313,8 @@ a document is not compiled twice; its core result stands for both.
 ## Statistics
 
 - **The shares.** For core, and for core with extra: the documents that compile, over those that are neither left
-  out nor not measured. For each part on its own, and per stratum of (a).
+  out nor not measured. For each part on its own, and per stratum of (a). Beside each part's shares, the looser
+  count (rule 4 only on another engine), with the same interval.
 - **The interval.** The 95 % Wilson score interval (z = 1.96), which stays inside 0 to 100 % and behaves at small
   counts (E. B. Wilson, "Probable inference, the law of succession, and statistical inference", J. Am. Stat. Assoc. 22
   (1927) 209–212). The pooled share of (a) weights each stratum by its counted documents. Proportional allocation
@@ -359,7 +362,9 @@ It cannot run on a laptop. It has run twice on GitHub, both times as job `measur
   of 2026-12-03, the rule 1 change), with the data packages
   `livemd2tex-core-data-2026.10.15.vsix` (SHA-256 aceb333b...) and `livemd2tex-extra-data-2026.10.15.vsix`
   (SHA-256 97709b98...) from `bundle` run 47273942417. All 52 checks passed and no document was left unmeasured.
-  Its report is `docs/coverage-report.json`, with each shard's records in `docs/coverage-shards/`.
+  Its report is `docs/coverage-report.json`, with each shard's records in `docs/coverage-shards/`. On 2026-12-08
+  that report was scored again with rule 4 on every engine, from the same records (`node scripts/coverage.mjs
+  --stage rescore`); no document was compiled again. The report's `rescored` field records this.
 
 The reference needs a full TeX Live (scheme-full, about 4 GB download, 2 GB cached) from TeX Live's Perl
 installer, a Linux network namespace (`unshare --net`, with sudo) and Ghostscript. The data packages come from an
@@ -370,6 +375,8 @@ on GitHub only. The steps of a run, with their times, are in docs/DEVELOPING.md,
 
 - The method's commit is tagged before the first run.
 - The report records the commit it ran on, and the SHA-256 of this note and of the frame files.
+- A re-score keeps those hashes (`method`) as the run had them, and adds `rescored`: its date and the hashes of
+  the files it scored with (`rescored.method`).
 - The report's JSON (package names, file names, outcomes; no document text) is committed after the run, because
   the run's artifacts expire after 7 days.
 
@@ -382,6 +389,8 @@ When the measurement passes, "How many documents compile" gives, for core alone 
   sample size, the journal, conference and thesis templates, and the Beamer packages;
 - beside each share, its worst and best case: the share with every document not measured counted as failing,
   and as compiling, so the reader sees how far the 5 % allowance could move it;
+- the looser count (rule 4 only on another engine) in one sentence beside the table, so the two rules can be
+  compared;
 - the frame in one sentence (TeX Live's own example and template documents of the 2026-10-15 snapshot, one per
   package, stratified by Catalogue topic, the seed), with the biases stated in one sentence: written to compile,
   each exercising its own package, so it measures package coverage, not papers;
@@ -393,11 +402,13 @@ It links this note.
 ## Changes since the method was first written down
 
 The method was first committed in 845b14b (2026-10-26). Every change since, with its effect on the shares, is in
-docs/HISTORY.md, "The coverage method's changes". The latest change of a rule:
+docs/HISTORY.md, "The coverage method's changes". The latest changes of a rule:
 
 | Date | Change | Effect on the shares |
 |---|---|---|
-| 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement was run again on 2026-12-04 (run 47408767076): 92 add-on and 12 core verdicts turned to compiling, and none turned the other way. 17 add-on and 2 core compiles counted as compiling have more TeX errors than TeX Live on the same engine, which rule 4 does not count. Whether rule 4 applies on every engine is an open question for the next run; the README gives both readings. | Can only raise the shares |
+| 2026-12-03 | Rule 1 now counts only the files TeX reports as not found (the log). Before, it also counted the files the preamble scan lists, and with the add-on installed the scan follows each add-on package's list of files it may load, so it named files such as `pdfmetadata.sty` that pdfTeX and XeTeX do not ask for. In the first run, 82 documents whose PDF matched TeX Live's failed this way. The scan's lists are still recorded, apart, as `scanMissing` (files the document names) and `scanMayNeed` in each outcome and in the report, so a review can re-score. The scan itself no longer names such a file as missing. The measurement was run again on 2026-12-04 (run 47408767076): 92 add-on and 12 core verdicts turned to compiling, and none turned the other way. 17 add-on and 2 core compiles counted as compiling have more TeX errors than TeX Live on the same engine, which rule 4 did not count then (see 2026-12-08). | Can only raise the shares |
+| 2026-12-08 | Rule 4 applies on every engine: a compile fails when its log has more TeX errors than TeX Live's, also on the same engine. Before, it applied only when the extension ran another engine than TeX Live. The run of 2026-12-04 was scored again from its shard records (`node scripts/coverage.mjs --stage rescore`); no document was compiled again. With the add-on, the package examples went from 175 to 167 of 334 (52.4 % to 50.0 %), the templates from 84 to 77 of 106 (79.2 % to 72.6 %) and the Beamer packages from 18 to 16 of 27 (66.7 % to 59.3 %). With core alone, the package examples went from 16 to 14 of 334 (4.8 % to 4.2 %); the templates (2 of 106) and the Beamer packages (3 of 27) did not change. The report keeps the earlier rule's shares as the looser count. | Can only lower the shares |
+| 2026-12-08 | Rule 1 also reads BibTeX's `.blg`, on both sides: a style file BibTeX cannot open ("I couldn't open style file x.bst") is a missing file. Before, such a document could count as compiling with an empty bibliography: in the run of 2026-12-04, apalike-ejor, munich and zootaxa-bst (package examples) and iacrj (a template, whose class sets `alphaurl`) did. The preamble scan also changed (docs/DESIGN.md#engine-and-data): it reads only the root and the files it includes, without comments and verbatim text, so `scanMissing` names fewer files; that list is not counted. Takes effect from the next run. The published numbers are the run of 2026-12-04 scored again under rule 4 as it is now and rule 1 as it was: the run's records hold no `.blg`. | On the extension's side it can only lower the shares; a document whose style file TeX Live cannot open either is left out as broken as submitted |
 
 ## The arXiv frame (disabled: it waits for arXiv's permission)
 

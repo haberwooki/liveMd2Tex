@@ -15,11 +15,13 @@ below).
 - Typesets Markdown too. Its own converter writes the LaTeX: pandoc's Markdown with citations,
   cross-references, maths, tables, figures and front matter (see Markdown, below).
 - Goes from a click in the PDF to the source line, and from a source line to its place in the PDF.
-- Lists TeX's errors in the Problems panel on their lines. The 20 most common errors also get a sentence in
+- Lists TeX's errors in the Problems panel on their lines. The 21 most common errors also get a sentence in
   plain words: what usually causes the error, and what to try.
 - Turns `.eps` figures into PDF itself, on pdfLaTeX and on XeLaTeX, with its own PostScript interpreter: TeX
   finds the PDF where epstopdf would have made it. Text in standard PostScript fonts is drawn with TeX Gyre fonts
-  (Symbol and ZapfDingbats with URW's).
+  (Symbol and ZapfDingbats with URW's). PostScript pages (`.ps`, the first page) and gzipped figures (`.eps.gz`,
+  `.ps.gz`, unpacked by the extension's own code) are converted too: on XeLaTeX as they are, on pdfLaTeX when the
+  document declares an epstopdf rule for them, as TeX Live needs.
 - Turns `.svg` figures into PDF itself, for the svg package (`\includesvg`, in the Extra Packages add-on). The
   SVG's text is set by LaTeX, in the document's font, as Inkscape and the svg package do. With
   `inkscapelatex=false` the text is drawn in the PDF instead, in TeX Gyre fonts. Images in the SVG are read only
@@ -203,7 +205,11 @@ folder's settings cannot switch on the HTML view for VS Code's own Markdown prev
 Before each compile the extension reads the preamble. Each file that the document asks for and no installed package
 set has is listed in the Problems panel and in one notification, with what to do. A file that only another package
 loads is not listed, since TeX may never ask for it. If TeX does, its error in the Problems panel names the file and
-where to get it.
+where to get it. The extension reads the main document and the files it includes, without comments, verbatim
+text, or what follows `\end{document}`. A bibliography style that the document class chooses is
+listed from the second compile on, and BibTeX's own error names where to get it. If TeX reports a file as not
+found that your package folder has, which the extension did not see the document load, it compiles once more
+with that package.
 
 - **Install Extra Packages**, when the add-on has it. The button opens VS Code's Extensions view on the add-on,
   and you install it there. In the preview the button finds nothing; install the add-on's `.vsix` (see Preview).
@@ -214,39 +220,42 @@ where to get it.
 
 Packages that need a program outside TeX (minted, gnuplottex, pythontex, sagetex, biblatex with Biber) get their
 own message, with what to use instead. The svg and epstopdf packages are not among them: the extension converts
-`.svg` and `.eps` figures itself.
+`.svg` figures and PostScript figures (`.eps`, `.ps`, `.eps.gz`, `.ps.gz`) itself.
 
 ## How many documents compile
 
 Measured on 2026-12-04, on the 0.2.0 code plus the coverage counting fix, with the 2026-10-15 data: the share
 of TeX Live's own example and template documents that compile, one document per package (2026-10-15 snapshot,
-seed 20261026), with the built-in data alone and with the Extra Packages add-on.
+seed 20261026), with the built-in data alone and with the Extra Packages add-on. On 2026-12-08 the same run's
+results were scored again with a stricter rule (below); no document was compiled again.
 
 | Part | Documents measured | Built-in data alone | With the add-on | Left out: fail on TeX Live too / broken as submitted |
 |---|---|---|---|---|
-| Package examples | 334 | 5 % (95 % interval 3-8 %) | 52 % (47-58 %) | 36 / 30 |
-| Journal, conference and thesis templates | 106 | 2 % (1-7 %) | 79 % (71-86 %) | 24 / 18 |
-| Beamer packages | 27 | 11 % (4-28 %) | 67 % (48-81 %) | 1 / 4 |
+| Package examples | 334 | 4 % (95 % interval 3-7 %) | 50 % (45-55 %) | 36 / 30 |
+| Journal, conference and thesis templates | 106 | 2 % (1-7 %) | 73 % (63-80 %) | 24 / 18 |
+| Beamer packages | 27 | 11 % (4-28 %) | 59 % (41-75 %) | 1 / 4 |
 
 No document was left unmeasured, so each share's worst and best case equal the share.
 
 Each document shows off one package, and the built-in data holds few of them. So these shares measure how many of
 TeX Live's packages the data sets cover, not how often a real paper compiles. Most documents that fail ask for a
 package or font the data does not hold; with the built-in data alone, most of those are in the add-on. With the
-add-on, about 1 failure in 10 has nothing missing but ends in a TeX error or a short PDF, some because the
-extension has no LuaTeX or Biber.
+add-on, about 1 failure in 6 has nothing missing: it has more TeX errors than TeX Live, a fatal error or a PDF
+of another length, some because the extension has no LuaTeX or Biber.
 
-A document counts as compiling when nothing is reported missing and its PDF is within one page of TeX Live's.
-Some documents pass this test with visible faults, such as a missing font. If a document also fails whenever its
-log has more TeX errors than TeX Live's, the package examples give 4 % (14 of 334) with the built-in data and
-50 % (167 of 334) with the add-on, the templates 73 % (77 of 106) and the Beamer packages 59 % (16 of 27) with the
-add-on. The other shares do not change. Three package examples also pass without their bibliography style, which
-neither data set holds, so their bibliography is empty.
+A document counts as compiling when nothing is reported missing, its PDF is within one page of TeX Live's, and
+its last log has no more TeX errors than TeX Live's log for the same document. The error test catches documents
+with visible faults, such as a missing font, whose PDF has the right length. Until 2026-12-08 the error test
+applied only when the extension ran another engine than TeX Live. With that looser rule, the package examples give
+5 % (16 of 334) with the built-in data and 52 % (175 of 334) with the add-on, the templates 79 % (84 of 106) and
+the Beamer packages 67 % (18 of 27) with the add-on. The other shares are the same under both rules. Three package
+examples, and one template with the add-on, also pass without their bibliography style, which neither data set
+holds, so their bibliography is empty. The next run counts such a document as failing.
 
-Fonts are the largest gap. With the add-on, 18 % of the font packages' examples compile (12 of 67). Biber does
+Fonts are the largest gap. With the add-on, 13 % of the font packages' examples compile (9 of 67). Biber does
 not run, so a biblatex bibliography can come out empty. LuaTeX-only, pTeX/CJK and PSTricks documents cannot be
 fixed by adding data. The method is in `docs/coverage-method.md`, and every document's result is in
-`docs/coverage-report.json`. The page and error counts behind the stricter count are in `docs/coverage-shards/`.
+`docs/coverage-report.json`. The page and error counts behind each verdict are in `docs/coverage-shards/`.
 
 ## Speed compared with other TeX tools
 
@@ -276,11 +285,19 @@ The tables, the method, the one-time costs and every per-document number are in 
   12-bit, lossless or arithmetic-coded JPEG images, and the CCITT fax filter. Each gives a note on the figure, or a
   gray box of the figure's size and a warning on its line when the figure cannot be drawn. Fonts a figure names
   without embedding them are drawn with TeX Gyre's equivalents, so its text can be a little wider or narrower. The
-  figure's size is its `%%BoundingBox`, as epstopdf's. `.ps` and `.eps.gz` figures are not converted; they fail.
-  A figure is converted only when the document names its file in plain text: a name built by a macro is not
-  found, and TeX then stops with a missing `...-eps-converted-to.pdf`. A figure over 50 MB, or one that needs
-  more than 10 seconds or more memory than the converter allows, gets the gray box. The PDF goes under epstopdf's
-  default name beside the figure, so epstopdf's `outdir` and `suffix` options are not followed.
+  figure's size is its `%%BoundingBox`, as epstopdf's. A `.ps` file of several pages gives only its first page. On
+  pdfLaTeX, `.ps`, `.eps.gz` and `.ps.gz` figures need a rule in the document, as on TeX Live (pdftex.def has none):
+  `\usepackage{epstopdf}` and, for example,
+  `\epstopdfDeclareGraphicsRule{.ps}{pdf}{.pdf}{ps2pdf -dEPSCrop #1 \OutputFile}` (for a gzipped figure,
+  `{gzip -dc #1 | epstopdf --filter --outfile=\OutputFile}`). The extension never runs the command and needs no
+  shell escape; it converts the figure itself. On TeX Live the command runs only with `-shell-escape`. Without the
+  rule TeX stops with "Unknown graphics extension", and the error's help says what to add. A gzipped figure is named
+  without its folder (graphics.sty drops the folder of a name ending in `.gz`), so it must be in the document's folder
+  or a `\graphicspath` folder. A figure is converted only when the document names its file in plain text: a name built
+  by a macro is not found, and TeX then stops with a missing `...-eps-converted-to.pdf`. A figure over 50 MB (a
+  gzipped one also when unpacked), or one that needs more than 10 seconds or more memory than the converter allows,
+  gets the gray box. The PDF goes under epstopdf's default name beside the figure, so epstopdf's `outdir` and `suffix`
+  options are not followed.
 - Parts of `.svg` figures: filters, masks, blend modes, scripts, HTML (`foreignObject`), animation, flowed text and
   text on a path are left out, with a note on the figure. Text set by LaTeX always sits above the drawing, and it
   ignores a clip or a transparency around it. Text in the SVG may use only common formatting, maths and symbol
@@ -355,7 +372,7 @@ liveMd2Tex authors; `AUTHORS.md` in the repository says who they are. The parts 
 in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The
 command "liveMd2Tex: Show licences" shows them in VS Code.
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.0`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.1`
 of https://github.com/haberwooki/liveMd2Tex. Each release's page links its tag.
 
 The engine is built by this repository (`engine/build/`) from TeX Live's source at commit `6a300188` with

@@ -64,8 +64,9 @@ describe('.eps figures under XeLaTeX (xetexEps.ts)', () => {
       assert.match(line, /\\def\\Gread@epspdf#1\{\\IfFileExists\{\\Gin@epspdf@name\}\{\\let\\Gin@epspdf@base\\Gin@base \\let\\Gin@epspdf@ext\\Gin@ext \\edef\\Gin@base\{\\Gin@base-\\expandafter\\@gobble\\Gin@ext-converted-to\}\\def\\Gin@ext\{\.pdf\}\\Gread@pdf\{\\Gin@base\\Gin@ext\}\\let\\Gin@base\\Gin@epspdf@base \\let\\Gin@ext\\Gin@epspdf@ext\}\{\\Gread@eps\{#1\}\}\}/);
       // The include builds the name itself, so it does not rest on the read (skipped with bb, natwidth, viewport).
       assert.match(line, /\\def\\Ginclude@epspdf#1\{\\IfFileExists\{\\Gin@epspdf@name\}\{\\edef\\Gin@epspdf@file\{\\Gin@epspdf@name\}\\expandafter\\Ginclude@pdf\\expandafter\{\\Gin@epspdf@file\}\}\{\\Ginclude@eps\{#1\}\}\}/);
-      // The four extensions xetex.def sends to Ghostscript, each reading the file xetex.def reads for it.
-      for (const [ext, read] of [['.eps', '.eps'], ['.EPS', '.eps'], ['.ps', '.ps'], ['.PS', '.ps']]) {
+      // The four extensions xetex.def sends to Ghostscript, each reading the file xetex.def reads for it, and the two
+      // gzipped ones its fallback rule reads as they are.
+      for (const [ext, read] of [['.eps', '.eps'], ['.EPS', '.eps'], ['.ps', '.ps'], ['.PS', '.ps'], ['.eps.gz', '.eps.gz'], ['.ps.gz', '.ps.gz']]) {
         assert.ok(line.includes(`\\@namedef{Gin@rule@${ext}}#1{{epspdf}{${read}}{#1}}`), ext);
       }
     });
@@ -84,6 +85,9 @@ describe('.eps figures under XeLaTeX (xetexEps.ts)', () => {
     it('a converted .eps or .ps figure beside its source', () => {
       assert.equal(hasConvertedEps(['main.tex', 'fig.eps', 'fig-eps-converted-to.pdf']), true);
       assert.equal(hasConvertedEps(['figs/a.EPS', 'figs/a-EPS-converted-to.pdf']), true);
+      assert.equal(hasConvertedEps(['a.eps.gz', 'a-eps.gz-converted-to.pdf']), true);
+      assert.equal(hasConvertedEps(['a.ps.gz', 'a-ps.gz-converted-to.pdf']), true);
+      assert.equal(hasConvertedEps(['a.ps.gz', 'a-eps.gz-converted-to.pdf']), false);
       assert.equal(hasConvertedEps(['p.ps', 'p-ps-converted-to.pdf']), true);
       assert.equal(hasConvertedEps(['main.tex', 'fig.eps']), false, 'no converted file');
       assert.equal(hasConvertedEps(['fig-eps-converted-to.pdf']), false, 'no source');
@@ -127,8 +131,10 @@ describe('.eps figures under XeLaTeX (xetexEps.ts)', () => {
       assert.deepEqual(upper.job.figures?.requests.map((r) => r.outputs), [['up-EPS-converted-to.pdf']]);
       assert.equal(upper.job.xetexEpsRule, true);
       const ps = await prepareCompile({ fs: memoryFs({ 'main.tex': project['main.tex'].replace('fig.eps', 'pg.ps'), 'pg.ps': '%!PS' }), mainRel: 'main.tex', engineSetting: 'xelatex' });
-      assert.equal(ps.job.figures, undefined, 'a .ps page is left to TeX');
-      assert.equal(ps.job.xetexEpsRule, undefined);
+      assert.deepEqual(ps.job.figures?.requests.map((r) => r.outputs), [['pg-ps-converted-to.pdf']], 'a .ps page is converted too');
+      assert.equal(ps.job.xetexEpsRule, true);
+      const psOnPdf = await prepareCompile({ fs: memoryFs({ 'main.tex': project['main.tex'].replace('fig.eps', 'pg.ps'), 'pg.ps': '%!PS' }), mainRel: 'main.tex', engineSetting: 'pdflatex' });
+      assert.equal(psOnPdf.job.figures, undefined, 'on pdfLaTeX a .ps without an epstopdf rule is left to TeX');
       const pdf = await prepareCompile({ fs: memoryFs(without), mainRel: 'main.tex', engineSetting: 'pdflatex' });
       assert.equal(pdf.job.figures?.requests.length, 1);
       assert.equal(pdf.job.xetexEpsRule, undefined);

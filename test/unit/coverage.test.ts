@@ -73,7 +73,7 @@ interface Lib {
   fatalInLog(log: string): boolean;
   notFoundInLog(log: string): string[];
   brokenRule(o: Outcome): string | null;
-  judge(ours: Outcome | null, reference: Outcome | null, tolerance?: number, options?: { swapped?: boolean }): { compiles: boolean | null; why: string };
+  judge(ours: Outcome | null, reference: Outcome | null, tolerance?: number, options?: { swapped?: boolean; looser?: boolean }): { compiles: boolean | null; why: string };
   errorsInLog(log: string): number;
   engineSwapped(ours: string | null | undefined, reference: { engine?: string } | null | undefined): boolean;
   wilson(k: number, n: number, z?: number): Share;
@@ -359,8 +359,8 @@ describe('the coverage measurement (pure parts)', () => {
   });
 
   it('rule 1 counts the files TeX reported, not the scan list; the scan list is reported apart', () => {
-    const ref: Outcome = { pdf: true, pages: 10, fatal: false, missing: [] };
-    const scanOnly: Outcome = { pdf: true, pages: 10, fatal: false, missing: [], scanMissing: [], scanMayNeed: ['pdfmetadata.sty', 'luatex85.sty'] };
+    const ref: Outcome = { pdf: true, pages: 10, fatal: false, errors: 0, missing: [] };
+    const scanOnly: Outcome = { pdf: true, pages: 10, fatal: false, errors: 0, missing: [], scanMissing: [], scanMayNeed: ['pdfmetadata.sty', 'luatex85.sty'] };
     assert.deepEqual(lib.judge(scanOnly, ref), { compiles: true, why: 'compiles' });
     assert.deepEqual(lib.judge({ ...scanOnly, missing: ['real.sty'] }, ref), { compiles: false, why: 'missing real.sty' });
     // Through assemble and the report: the document compiles, and its scan list is kept beside the verdict.
@@ -368,7 +368,7 @@ describe('the coverage measurement (pure parts)', () => {
       0: {
         shard: { shard: '0/1', documents: [{ key: 'example:koma' }], unreadable: [] },
         ours: { documents: { 'example:koma': { engine: 'pdflatex', core: scanOnly, extra: scanOnly, missingCore: [] } } },
-        reference: { documents: { 'example:koma': { engine: 'pdflatex', pdf: true, pages: 10, fatal: false, timedOut: false, missing: [] } } },
+        reference: { documents: { 'example:koma': { engine: 'pdflatex', pdf: true, pages: 10, fatal: false, errors: 0, timedOut: false, missing: [] } } },
       },
     };
     const { documents } = lib.assemble([{ key: 'example:koma', kind: 'example', stratum: 'fonts', shard: 0 }], 1, results);
@@ -380,8 +380,8 @@ describe('the coverage measurement (pure parts)', () => {
   });
 
   it('says when a compile compiles: no missing file, no fatal error, within one page of the reference', () => {
-    const ok: Outcome = { pdf: true, pages: 10, fatal: false, missing: [] };
-    const ref: Outcome = { pdf: true, pages: 10, fatal: false, missing: [] };
+    const ok: Outcome = { pdf: true, pages: 10, fatal: false, errors: 0, missing: [] };
+    const ref: Outcome = { pdf: true, pages: 10, fatal: false, errors: 0, missing: [] };
     assert.deepEqual(lib.judge(ok, ref), { compiles: true, why: 'compiles' });
     assert.equal(lib.judge({ ...ok, pages: 11 }, ref).compiles, true);
     assert.equal(lib.judge({ ...ok, pages: 9 }, ref).compiles, true);
@@ -410,6 +410,11 @@ describe('the coverage measurement (pure parts)', () => {
     assert.equal(lib.fatalInLog('!  ==> Fatal error occurred, no output PDF file produced!'), true);
     assert.equal(lib.fatalInLog('./main.tex:3: Undefined control sequence.'), false);
     assert.deepEqual(lib.notFoundInLog("! LaTeX Error: File `revtex4-2.cls' not found.\n! LaTeX Error: File `revtex4-2.cls' not found."), ['revtex4-2.cls']);
+    // BibTeX's .blg, added to the log: a style file it cannot open is a missing file too (rule 1).
+    assert.deepEqual(
+      lib.notFoundInLog("Output written on main.pdf (4 pages).\nThe style file: none\nI couldn't open style file apalike-ejor.bst\n---line 3 of file main.aux"),
+      ['apalike-ejor.bst'],
+    );
 
     // Rule 4: on another engine than TeX Live's (a LuaLaTeX request on XeTeX, the DVI route on pdfLaTeX), a compile
     // counts only with no more TeX errors than TeX Live's log. luacode on XeTeX stops with an error TeX recovers from.
@@ -430,8 +435,18 @@ describe('the coverage measurement (pure parts)', () => {
     const clean = { ...ref, errors: 0 };
     assert.deepEqual(lib.judge({ ...ok, errors: 2 }, clean, 1, { swapped: true }), { compiles: false, why: "2 TeX error(s) on another engine than TeX Live's, which has 0" });
     assert.deepEqual(lib.judge({ ...ok, errors: 1 }, { ...ref, errors: 1 }, 1, { swapped: true }), { compiles: true, why: 'compiles' });
-    assert.deepEqual(lib.judge({ ...ok, errors: 2 }, clean), { compiles: true, why: 'compiles' }, 'on the same engine, errors TeX recovers from do not count by themselves');
-    assert.deepEqual(lib.judge(ok, ref, 1, { swapped: true }), { compiles: null, why: 'not measured: run on another engine than TeX Live, with no error count to compare' });
+    // Rule 4 holds on every engine: on the same engine, more errors than TeX Live's log fail the compile too.
+    assert.deepEqual(lib.judge({ ...ok, errors: 2 }, clean), { compiles: false, why: '2 TeX error(s), TeX Live 0' }, 'on the same engine, more errors fail');
+    assert.deepEqual(lib.judge({ ...ok, errors: 0 }, { ...ref, errors: 3 }), { compiles: true, why: 'compiles' }, 'fewer errors than TeX Live pass');
+    // The looser count, kept beside the shares for comparison, applies rule 4 only on another engine.
+    assert.deepEqual(lib.judge({ ...ok, errors: 2 }, clean, 1, { looser: true }), { compiles: true, why: 'compiles' }, 'the looser count lets same-engine errors pass');
+    assert.deepEqual(lib.judge({ ...ok, errors: 2 }, clean, 1, { swapped: true, looser: true }), { compiles: false, why: "2 TeX error(s) on another engine than TeX Live's, which has 0" });
+    // A compile without both error counts is not measured, on any engine.
+    const { errors: _ours, ...noCount } = ok;
+    const { errors: _theirs, ...refNoCount } = ref;
+    assert.deepEqual(lib.judge(noCount, refNoCount, 1, { swapped: true }), { compiles: null, why: 'not measured: run on another engine than TeX Live, with no error count to compare' });
+    assert.deepEqual(lib.judge(noCount, ref), { compiles: null, why: 'not measured: no error count to compare' });
+    assert.deepEqual(lib.judge(noCount, ref, 1, { looser: true }), { compiles: true, why: 'compiles' });
     // Rules 1 to 3 come first.
     assert.deepEqual(lib.judge({ ...ok, errors: 2, pages: 12 }, clean, 1, { swapped: true }), { compiles: false, why: '12 page(s), TeX Live 10' });
   });
@@ -469,13 +484,13 @@ describe('the coverage measurement (pure parts)', () => {
   });
 
   it('reports the shares per stratum, the reweighted figure, the missing packages and what was left out', () => {
-    const ref = { pdf: true, pages: 5, fatal: false, missing: [] };
-    const good = { pdf: true, pages: 5, fatal: false, missing: [] };
-    const missing = { pdf: true, pages: 4, fatal: false, missing: ['revtex4-2.cls'] };
+    const ref = { pdf: true, pages: 5, fatal: false, errors: 0, missing: [] };
+    const good = { pdf: true, pages: 5, fatal: false, errors: 0, missing: [] };
+    const missing = { pdf: true, pages: 4, fatal: false, errors: 0, missing: ['revtex4-2.cls'] };
     const docs = [
       { key: 'a', kind: 'paper', stratum: 'cs', core: good, reference: ref },
       { key: 'b', kind: 'paper', stratum: 'cs', core: missing, extra: good, reference: ref, missingCore: [{ file: 'revtex4-2.cls', package: 'revtex', inExtra: true }] },
-      { key: 'c', kind: 'paper', stratum: 'math', core: missing, extra: missing, reference: ref, missingCore: [{ file: 'revtex4-2.cls', package: 'revtex', inExtra: true }, { file: 'odd.sty', package: 'odd', inExtra: false }] },
+      { key: 'c', kind: 'paper', stratum: 'math', core: missing, extra: missing, reference: ref, missingCore: [{ file: 'revtex4-2.cls', package: 'revtex', inExtra: true }, { file: 'revtex4-1.cls', package: 'revtex', inExtra: true }, { file: 'odd.sty', package: 'odd', inExtra: false }] },
       { key: 'd', kind: 'paper', stratum: 'math', engine: 'latex', core: good, reference: { ...ref, pdf: false, pages: null } },
       { key: 'e', kind: 'paper', stratum: 'math', notMeasured: 'shard 3 returned no results' },
       { key: 'f', kind: 'paper', stratum: 'cs', core: missing, reference: { ...ref, missing: ['revtex4-2.cls'] } },
@@ -493,8 +508,9 @@ describe('the coverage measurement (pure parts)', () => {
     // cs: core 1/2, math 0/1, weighted 3:1 by the window -> 0.375.
     assert.equal(r.papers.reweighted.core, 0.375);
     assert.deepEqual([r.thesis.core.k, r.thesis.core.n, r.beamer.core.k, r.beamer.core.n], [1, 1, 0, 1]);
+    // A document counts once per package: c misses two revtex files, and revtex still has 2 documents (b and c).
     assert.deepEqual(r.missingPackages, [
-      { package: 'revtex', documents: 2, where: 'extra-data', files: ['revtex4-2.cls'] },
+      { package: 'revtex', documents: 2, where: 'extra-data', files: ['revtex4-1.cls', 'revtex4-2.cls'] },
       { package: 'odd', documents: 1, where: 'neither set', files: ['odd.sty'] },
     ]);
     assert.deepEqual(r.excluded.map((e) => [e.key, e.as, e.why]), [
@@ -509,7 +525,7 @@ describe('the coverage measurement (pure parts)', () => {
     const papers = Array.from({ length: 9 }, (_, i) => ({ key: `2607.0000${i}`, kind: 'paper', stratum: i % 2 ? 'cs' : 'math' }));
     const sample = lib.sampleDocuments(papers, [], '20261022', 3);
     const of = (s: number) => sample.filter((d) => d.shard === s).map((d) => d.key);
-    const ok = { pdf: true, pages: 3, fatal: false, missing: [] };
+    const ok = { pdf: true, pages: 3, fatal: false, errors: 0, missing: [] };
     const [a, b, c] = of(1);
     const results = {
       0: {
@@ -561,11 +577,11 @@ describe('the coverage measurement (pure parts)', () => {
     }
     // The checks: what TeX Live must give for each probe, and the run-wide facts.
     const good: Record<string, Outcome & { engine: string }> = {
-      'probe-eps': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, missing: [] },
-      'probe-dvi': { engine: 'latex', pdf: true, pages: 1, fatal: false, missing: [] },
-      'probe-biber': { engine: 'pdflatex', pdf: true, pages: 4, fatal: false, missing: [] },
-      'probe-missing': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, missing: ['missing-figure.pdf'] },
-      'corpus-P1': { engine: 'pdflatex', pdf: true, pages: 2, fatal: false, missing: [] },
+      'probe-eps': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, errors: 0, missing: [] },
+      'probe-dvi': { engine: 'latex', pdf: true, pages: 1, fatal: false, errors: 0, missing: [] },
+      'probe-biber': { engine: 'pdflatex', pdf: true, pages: 4, fatal: false, errors: 0, missing: [] },
+      'probe-missing': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, errors: 0, missing: ['missing-figure.pdf'] },
+      'corpus-P1': { engine: 'pdflatex', pdf: true, pages: 2, fatal: false, errors: 0, missing: [] },
     };
     // The extension's side: the corpus compiles with core-data, as TeX Live does; `ours` breaks it.
     const docs = (over: Record<string, Partial<Outcome & { engine: string }>> = {}, ours: Record<string, Partial<Outcome>> = {}) =>
@@ -573,7 +589,7 @@ describe('the coverage measurement (pure parts)', () => {
         key,
         stratum: key.startsWith('corpus') ? 'corpus' : 'probe',
         reference: { ...r, ...over[key] },
-        core: { pdf: true, pages: r.pages, fatal: false, missing: [], ...ours[key] },
+        core: { pdf: true, pages: r.pages, fatal: false, errors: 0, missing: [], ...ours[key] },
       }));
     const facts = { offline: true, ghostscript: ['10.02.1'] };
     const all = lib.rehearsalChecks(docs(), facts);
@@ -624,7 +640,7 @@ describe('the coverage measurement (pure parts)', () => {
       assert.equal(keys.filter((k) => k.startsWith('probe-')).length, lib.rehearsalProbes().length);
       // One shard that returns everything, with TeX Live giving what each probe needs.
       const sample = lib.sampleDocuments(papers.papers, [], frame.seed, 1);
-      const ok = { pdf: true, pages: 1, fatal: false, timedOut: false, missing: [] as string[] };
+      const ok = { pdf: true, pages: 1, fatal: false, errors: 0, timedOut: false, missing: [] as string[] };
       const ref = (key: string) =>
         key === 'probe-dvi' ? { ...ok, engine: 'latex' } : key === 'probe-biber' ? { ...ok, engine: 'pdflatex', pages: 5 } : key === 'probe-missing' ? { ...ok, engine: 'pdflatex', missing: ['missing-figure.pdf'] } : { ...ok, engine: 'pdflatex' };
       const results = path.join(tmp, 'results', 'coverage-shard-0');
@@ -660,7 +676,7 @@ describe('the coverage measurement (pure parts)', () => {
       '20261026',
       1,
     );
-    const ok = { pdf: true, pages: 1, fatal: false, missing: [] };
+    const ok = { pdf: true, pages: 1, fatal: false, errors: 0, missing: [] };
     const results = {
       0: {
         shard: { shard: '0/1', documents: [{ key: 'example:a' }, { key: 'example:b' }], unreadable: [] },
@@ -678,7 +694,7 @@ describe('the coverage measurement (pure parts)', () => {
     assert.equal(why('example:c'), 'not measured: its documentation archive could not be fetched (HTTP 503)');
     assert.deepEqual([r.kinds.example.core.k, r.kinds.example.core.n], [0, 1]);
     // An engine host that died twice on a document is the document's failure.
-    const ok1 = { pdf: true, pages: 1, fatal: false, missing: [] };
+    const ok1 = { pdf: true, pages: 1, fatal: false, errors: 0, missing: [] };
     assert.deepEqual(lib.judge({ ...ok1, pdf: false, pages: null, fatal: true, engineStopped: true }, ok1), { compiles: false, why: 'the engine stopped on this document' });
     // So is a death after which the fresh engine could not start: its own reason, never "not measured".
     assert.deepEqual(lib.judge({ ...ok1, pdf: false, pages: null, fatal: true, engineStopped: true, restartFailed: true }, ok1), {
@@ -731,17 +747,24 @@ describe('the coverage measurement (pure parts)', () => {
       },
     }).documents;
     const swappedReport = lib.buildReport(swappedDocs, { strata: {} }, 1, 'example') as unknown as {
-      kinds: Record<string, { swapped: { documents: number; compiles: number; moreErrors: number } }>;
-      documents: { key: string; core: string; ranOn?: string }[];
+      kinds: Record<string, { swapped: { documents: number; compiles: number; moreErrors: number }; moreErrors: { core: number; extra: number }; looser: { core: { k: number; n: number } } }>;
+      documents: { key: string; core: string; ranOn?: string; looser?: { core: string; extra: string } }[];
     };
     assert.deepEqual(swappedReport.kinds.example.swapped, { documents: 2, compiles: 1, moreErrors: 1 });
+    // Rule 4 on every engine: example:plain (pdfLaTeX on both sides, 3 errors against 0) fails too. The looser count,
+    // rule 4 on another engine only, is kept beside the share, with the reasons where it judges otherwise.
+    assert.deepEqual(swappedReport.kinds.example.moreErrors, { core: 2, extra: 2 });
+    assert.deepEqual([swappedReport.kinds.example.looser.core.k, swappedReport.kinds.example.looser.core.n], [2, 3]);
+    assert.deepEqual(swappedReport.documents[2].looser, { core: 'compiles', extra: 'compiles' });
+    assert.equal(swappedReport.documents[0].looser, undefined, 'no looser reasons where both counts agree');
     // A document rule 4 cannot judge (no error count on one side) is not measured, and counts in the 5 % bound
     // like every other cause.
+    const { errors: _count, ...noErrorCount } = ok1;
     const pair = ['example:lua3', 'example:fine3'].map((key) => ({ key, kind: 'example', stratum: 'engines-pdf', shard: 0 }));
     const unjudged = lib.assemble(pair, 1, {
       0: {
         shard: { shard: '0/1', documents: pair.map((d) => ({ key: d.key })), unreadable: [] },
-        ours: { documents: { 'example:lua3': { engine: 'xelatex', core: ok1, missingCore: [] }, 'example:fine3': runOn(0, 'pdflatex') } },
+        ours: { documents: { 'example:lua3': { engine: 'xelatex', core: noErrorCount, missingCore: [] }, 'example:fine3': runOn(0, 'pdflatex') } },
         reference: { documents: { 'example:lua3': { engine: 'lualatex', ...ok1, errors: 0 }, 'example:fine3': { engine: 'pdflatex', ...ok1, errors: 0 } } },
       },
     }).documents;
@@ -754,24 +777,26 @@ describe('the coverage measurement (pure parts)', () => {
       [[false, '1 of 2 (50.0 %) not measured; with the add-on 1 (50.0 %)']],
     );
     // The report passes its page tolerance, which rules 1 to 3 use before rule 4.
-    assert.ok(readFileSync(path.join(root, 'scripts', 'coverage.mjs'), 'utf8').includes('measuredChecks(documents, parts, localSpec.notMeasuredLimit, rules.compile.pageTolerance)'));
+    assert.ok(readFileSync(path.join(root, 'scripts', 'coverage.mjs'), 'utf8').includes('reportChecks(mode, documents, found, rules.compile.pageTolerance)'));
     assert.deepEqual(
       swappedReport.documents.map((d) => [d.key, d.core, d.ranOn ?? null]),
       [
         ['example:lua1', 'compiles', 'xelatex'],
         ['example:lua2', "1 TeX error(s) on another engine than TeX Live's, which has 0", 'xelatex'],
-        ['example:plain', 'compiles', null],
+        ['example:plain', '3 TeX error(s), TeX Live 0', null],
       ],
     );
     // The runner records TeX's error count, and tries a failed start or load once more for the document.
     assert.ok(runner.includes('errors: helpers.errorsInLog(log),'), 'the extension side counts errors');
     assert.ok(runner.includes('workers.startRetried++;'), 'a failed start or load is tried once more');
-    // Rule 1 counts the log only, and the add-on compile still runs for a file the document names that the scan lists.
-    assert.ok(runner.includes('missing: [...new Set(helpers.notFoundInLog(log))].sort(),'), 'rule 1 reads the log only');
+    // Rule 1 counts TeX's log and BibTeX's .blg only, not the scan, and the add-on compile still runs for a file the
+    // document names that the scan lists.
+    assert.ok(runner.includes("missing: [...new Set(helpers.notFoundInLog(`${log}\\n${c.result?.blg ?? ''}`))].sort(),"), 'rule 1 reads the log and the .blg');
     assert.ok(runner.includes('if (core.missing.length > 0 || core.scanMissing.length > 0) {'), 'the add-on compile also follows the scan');
     assert.ok(runner.includes('scanMayNeed: ['), 'the scan lists are recorded apart');
     const script = readFileSync(path.join(root, 'scripts', 'coverage.mjs'), 'utf8');
     assert.ok(script.includes('errors: errorsInLog(text),'), 'the TeX Live side counts errors');
+    assert.ok(script.includes('missing: notFoundInLog(`${text}\\n${blg}`),'), 'the TeX Live side reads its .blg for rule 1');
     // The bound: at most 5 % of a part not measured.
     const part = (n: number, missing: number) => Array.from({ length: n }, (_, i) => ({ kind: 'example', ...(i < missing ? { notMeasured: 'x' } : {}) }));
     assert.equal(lib.measuredChecks(part(20, 1), ['example'], 0.05)[0].ok, true);
@@ -815,7 +840,7 @@ describe('the coverage measurement (pure parts)', () => {
       0: {
         shard: { shard: '0/1', documents: [{ key: 'example:a' }], unreadable: [] },
         ours: { documents: { 'example:a': { engine: 'pdflatex', rejected: 'EngineUnavailableError: the engine failed to start' } } },
-        reference: { documents: { 'example:a': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, missing: [] } } },
+        reference: { documents: { 'example:a': { engine: 'pdflatex', pdf: true, pages: 1, fatal: false, errors: 0, missing: [] } } },
       },
     });
     assert.equal(documents[0].notMeasured, 'the engine rejected its compile (EngineUnavailableError: the engine failed to start)');
@@ -831,7 +856,7 @@ describe('the coverage measurement (pure parts)', () => {
       '20261026',
       1,
     );
-    const page = { pdf: true, pages: 1, fatal: false, missing: [] };
+    const page = { pdf: true, pages: 1, fatal: false, errors: 0, missing: [] };
     const assembled = lib.assemble(two, 1, {
       0: {
         shard: { shard: '0/1', documents: two.map((d) => ({ key: d.key })), unreadable: [] },
@@ -1168,7 +1193,7 @@ describe('the coverage measurement (pure parts)', () => {
 
       // The report: the checks first, the shares of TeX Live's own documents, never of papers.
       const sample = lib.sampleDocuments(papers.papers, [], papers.seed, 1);
-      const ok = { pdf: true, pages: 1, fatal: false, timedOut: false, missing: [] as string[] };
+      const ok = { pdf: true, pages: 1, fatal: false, errors: 0, timedOut: false, missing: [] as string[] };
       const ref = (key: string) =>
         key === 'probe-dvi' ? { ...ok, engine: 'latex' } : key === 'probe-biber' ? { ...ok, engine: 'pdflatex', pages: 5 } : key === 'probe-missing' ? { ...ok, engine: 'pdflatex', missing: ['missing-figure.pdf'] } : { ...ok, engine: 'pdflatex' };
       const results = path.join(tmp, 'results', 'coverage-shard-0');
@@ -1309,7 +1334,7 @@ describe('the coverage measurement (pure parts)', () => {
       writeFileSync(path.join(dir, 'frame.json'), JSON.stringify({ strata: { cs: { window: 60, eligible: 6, quota: 6 } } }));
       const templates = (JSON.parse(readFileSync(path.join(root, 'engine', 'coverage-templates.json'), 'utf8')) as { templates: Template[] }).templates;
       const sample = lib.sampleDocuments(papers, templates, frame.seed, 2);
-      const ok = { pdf: true, pages: 2, fatal: false, missing: [] };
+      const ok = { pdf: true, pages: 2, fatal: false, errors: 0, missing: [] };
       const mine = sample.filter((d) => d.shard === 0);
       const results = path.join(tmp, 'results', 'coverage-shard-0');
       mkdirSync(results, { recursive: true });
@@ -1363,6 +1388,49 @@ describe('the coverage measurement (pure parts)', () => {
         process.env.GITHUB_SHA = sha;
       }
       rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('the committed report is scored with the current rules, and the README quotes its shares', async () => {
+    type Part = { core: Share; extra: Share; looser: { core: Share; extra: Share }; leftOut: LeftOut };
+    type Committed = { kinds: Record<string, Part>; strata: Record<string, { extra: Share }>; rehearsal: { ok: boolean }[]; rescored?: unknown };
+    const { rescore } = await importScript<{ rescore(report: string, results: string): Committed }>('scripts/coverage.mjs');
+    const file = path.join(root, 'docs', 'coverage-report.json');
+    const committed = JSON.parse(readFileSync(file, 'utf8')) as Committed;
+    // Judged again from the committed shard records, the report is the same in every field but the re-score's own
+    // record (its date and hashes).
+    const again = rescore(file, path.join(root, 'docs', 'coverage-shards'));
+    const { rescored: _again, ...fresh } = again;
+    const { rescored: _committed, ...kept } = committed;
+    assert.deepEqual(fresh, kept);
+    assert.ok(again.rehearsal.every((c) => c.ok), 'every check passes');
+    // The README's table gives each share and its interval, rounded to whole percent, and what was left out.
+    const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+    const section = readme.slice(readme.indexOf('## How many documents compile'), readme.indexOf('\n## ', readme.indexOf('## How many documents compile') + 5));
+    const pc = (x: number | null) => Math.round(100 * (x as number));
+    const interval = (s: Share) => `${pc(s.low)}-${pc(s.high)} %`;
+    const rows: [string, string][] = [
+      ['Package examples', 'example'],
+      ['Journal, conference and thesis templates', 'template'],
+      ['Beamer packages', 'beamer'],
+    ];
+    for (const [label, kind] of rows) {
+      const k = committed.kinds[kind];
+      const row = section.split('\n').find((l) => l.startsWith(`| ${label} |`)) ?? '';
+      const core = kind === 'example' ? `${pc(k.core.share)} % (95 % interval ${interval(k.core)})` : `${pc(k.core.share)} % (${interval(k.core)})`;
+      const left = `${k.leftOut['fails on TeX Live']} / ${k.leftOut['broken as submitted']}`;
+      assert.equal(row, `| ${label} | ${k.core.n} | ${core} | ${pc(k.extra.share)} % (${interval(k.extra)}) | ${left} |`, label);
+    }
+    // The text: the fonts share with the add-on, and the looser count, each as a whole figure (" 5 %", never "15 %").
+    const flat = section.replace(/\s+/g, ' ');
+    const fonts = committed.strata.fonts.extra;
+    assert.ok(flat.includes(` ${pc(fonts.share)} % of the font packages' examples compile (${fonts.k} of ${fonts.n})`), 'the fonts share');
+    const looser = (kind: string, which: 'core' | 'extra') => {
+      const x = committed.kinds[kind].looser[which];
+      return ` ${pc(x.share)} % (${x.k} of ${x.n})`;
+    };
+    for (const part of [looser('example', 'core'), looser('example', 'extra'), looser('template', 'extra'), looser('beamer', 'extra')]) {
+      assert.ok(flat.includes(part), `the looser count${part}`);
     }
   });
 });

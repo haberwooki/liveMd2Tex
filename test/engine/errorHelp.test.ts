@@ -1,4 +1,4 @@
-// Plain-words help for the 20 most common TeX errors, on the engine (docs/DESIGN.md#help-for-new-users): each fixture
+// Plain-words help for the 21 most common TeX errors, on the engine (docs/DESIGN.md#help-for-new-users): each fixture
 // in test/fixtures/tex-errors/ makes its error happen with pdfLaTeX; the log goes through the extension's log
 // parser, and the first error must get the help the fixture is named after.
 // In variants/, an undefined command inside a macro and inside an argument gets help that names it.
@@ -14,7 +14,7 @@ import { engineAssetPaths, job, sharedEngine } from './support';
 const dir = path.join(root, 'test', 'fixtures', 'tex-errors');
 const fixtures = readdirSync(dir).filter((f) => f.endsWith('.tex'));
 
-describe('plain-words help for the 20 most common TeX errors, on the engine', function () {
+describe('plain-words help for the 21 most common TeX errors, on the engine', function () {
   this.timeout(600000);
 
   before(function () {

@@ -3,14 +3,15 @@
 // packages are in the add-on (P7: memoir, biblatex) named before the compile with the add-on offered and then reaching
 // a PDF through the Extra Packages route (the real add-on, read the way the extension reads an installed data
 // extension), P2 without its REVTeX files through "Add a package from a file" (the CTAN ZIP), and a real .dtx and .ins
-// package from CTAN (tensor) built by docstrip on the bundled engine and loaded. Needs the staged engine and data
+// package from CTAN (tensor) built by docstrip on the bundled engine and loaded, and a bibliography style that the
+// project's class sets, found from the .aux file on the next compile. Needs the staged engine and data
 // (dist/), and the pinned CTAN files; skips without them.
 
 import * as assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { diagnosticsFor, prepareCompile, type PackageContext } from '../../src/extension/compile/pipeline';
+import { diagnosticsFor, filesForNotFound, nextState, prepareCompile, type PackageContext } from '../../src/extension/compile/pipeline';
 import { readCoreData, readDataExtension, packageContext, type Expected } from '../../src/extension/engine/dataSets';
 import { bundledEngineAssets, EngineService } from '../../src/extension/engine/engineService';
 import { preparePackages, UserPackages, type RunIns } from '../../src/extension/packages/userPackages';
@@ -174,6 +175,60 @@ describe('package help (engine level)', function () {
     record('package-help-P2-file', { files: prepared.files.size, pdfBytes: result.pdf.length });
   });
 
+  it('a package of the user\'s folder loaded where the scan cannot see it: compiled again with it after "not found"', async () => {
+    // A one-file package, added the way "Add a package from a file" adds it, in a folder of its own.
+    const prepared = await preparePackages([{ name: 'hiddenpkg.sty', data: new TextEncoder().encode('\\ProvidesPackage{hiddenpkg}\n\\newcommand\\hiddenword{Found}\n') }], runIns);
+    const user = new UserPackages(path.join(tmp, 'globalStorage', 'hidden-packages'));
+    await user.add(prepared);
+    const set = await user.set();
+    assert.ok(set);
+    const doc = path.join(tmp, 'hidden');
+    mkdirSync(doc, { recursive: true });
+    // The package name is held in a macro, which LaTeX expands and the scan does not.
+    writeFileSync(
+      path.join(doc, 'main.tex'),
+      ['\\documentclass{article}', '\\newcommand\\pkgname{hiddenpkg}', '\\usepackage{\\pkgname}', '\\begin{document}', '\\hiddenword', '\\end{document}', ''].join('\n'),
+    );
+    const first = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([set]) });
+    assert.equal(first.job.texmfFiles, undefined, 'the scan saw the package');
+    const { result } = await engine.compile(first.job);
+    const ask = filesForNotFound(result, first);
+    assert.deepEqual(ask, ['hiddenpkg.sty'], result.log.slice(-1500));
+    const second = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([set]), askFiles: new Set(ask) });
+    const again = await engine.compile(second.job);
+    assert.ok(again.result.pdf, 'no PDF on the second compile');
+    assert.deepEqual(filesForNotFound(again.result, second), [], 'still not found after it was asked for');
+    record('package-help-user-folder-retry', { first: ask, secondPdf: again.result.pdf !== null });
+  });
+
+  it('a TikZ library of the user\'s folder asked for in a file the scan cannot reach: compiled again with it', async () => {
+    // A TikZ library of one file, added the way "Add a package from a file" adds it.
+    const library = '\\def\\mylibword{Found}\n';
+    const prepared = await preparePackages([{ name: 'tikzlibrarymylib.code.tex', data: new TextEncoder().encode(library) }], runIns);
+    const user = new UserPackages(path.join(tmp, 'globalStorage', 'tikz-packages'));
+    await user.add(prepared);
+    const set = await user.set();
+    assert.ok(set);
+    const doc = path.join(tmp, 'tikz-hidden');
+    mkdirSync(doc, { recursive: true });
+    // The file name is held in a macro, so the scan does not read setup.tex.
+    writeFileSync(
+      path.join(doc, 'main.tex'),
+      ['\\documentclass{article}', '\\usepackage{tikz}', '\\newcommand{\\pre}{setup}', '\\input{\\pre}', '\\begin{document}', '\\mylibword', '\\end{document}', ''].join('\n'),
+    );
+    writeFileSync(path.join(doc, 'setup.tex'), '\\usetikzlibrary{mylib}\n');
+    const first = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([set]) });
+    assert.equal(first.job.texmfFiles, undefined, 'the scan saw the library');
+    const { result } = await engine.compile(first.job);
+    const ask = filesForNotFound(result, first);
+    assert.deepEqual(ask, ['tikzlibrarymylib.code.tex'], result.log.slice(-1500));
+    const second = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context([set]), askFiles: new Set(ask) });
+    const again = await engine.compile(second.job);
+    assert.ok(again.result.pdf, 'no PDF on the second compile');
+    assert.deepEqual(filesForNotFound(again.result, second), [], 'still not found after it was asked for');
+    record('package-help-tikz-library-retry', { first: ask, secondPdf: again.result.pdf !== null });
+  });
+
   it('a .dtx and .ins package from CTAN (tensor 2.2): built by docstrip on the bundled engine, then loaded', async function () {
     const dir = path.join(assets, 'ctan-tensor');
     if (!existsSync(path.join(dir, 'tensor.dtx'))) {
@@ -223,5 +278,42 @@ describe('package help (engine level)', function () {
     assert.ok(messages.some((m) => /font package/.test(m) && /a copy of the \.sty is not enough/.test(m)));
     assert.ok(messages.some((m) => /minted needs Pygments, a Python program/.test(m)));
     assert.ok(messages.some((m) => /Biber/.test(m) && /backend=bibtex/.test(m)));
+  });
+
+  it('names neither code nor other files TeX never reads, and finds a bibliography style the class sets', async () => {
+    const doc = path.join(tmp, 'class-style');
+    mkdirSync(doc, { recursive: true });
+    // The project's class sets a style no data set has, as iacrj.cls sets alphaurl.
+    writeFileSync(path.join(doc, 'mine.cls'), ['\\NeedsTeXFormat{LaTeX2e}', '\\ProvidesClass{mine}', '\\LoadClass{article}', '\\bibliographystyle{nowhere-style}', ''].join('\n'));
+    writeFileSync(path.join(doc, 'refs.bib'), '@misc{key,\n  title = {A title},\n  year = {2026}\n}\n');
+    writeFileSync(
+      path.join(doc, 'main.tex'),
+      [
+        '\\documentclass{mine}',
+        '% \\usepackage{commented-package}',
+        '\\begin{document}',
+        'A citation \\cite{key}, and a preamble shown as code:',
+        '\\begin{verbatim}',
+        '\\usepackage{shown-package}',
+        '\\bibliographystyle{shown-style}',
+        '\\end{verbatim}',
+        '\\bibliography{refs}',
+        '\\end{document}',
+        '',
+      ].join('\n'),
+    );
+    // A manual beside it that TeX never reads.
+    writeFileSync(path.join(doc, 'manual.tex'), '\\documentclass{article}\n\\usepackage{manual-package}\n\\begin{document}\\end{document}\n');
+    const first = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context() });
+    assert.deepEqual(first.packageScan?.missing.map((m) => m.file), [], 'a name from a comment, verbatim text or another file was taken');
+    const { result } = await engine.compile(first.job);
+    assert.ok(result.bibtexRan, 'BibTeX did not run');
+    const bib = diagnosticsFor(result, first).filter((d) => d.source === 'BibTeX' && /couldn't open style file/.test(d.message));
+    assert.deepEqual(bib.map((d) => d.message), ["I couldn't open style file nowhere-style.bst"], 'the style file error is listed once');
+    // The next compile reads the style from the .aux file the first one wrote.
+    const second = await prepareCompile({ fs: nodeFs(doc), mainRel: 'main.tex', engineSetting: 'pdflatex', packages: context(), previous: nextState(result, first) });
+    const missing = second.packageScan?.missing ?? [];
+    assert.deepEqual(missing.map((m) => [m.file, 'line' in m.via ? m.via.line : -1]), [['nowhere-style.bst', 0]]);
+    record('package-help-class-style', { first: [], second: missing.map((m) => m.file) });
   });
 });

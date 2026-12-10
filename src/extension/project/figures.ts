@@ -3,17 +3,18 @@
 // files, and the files' times when it can read them.
 //
 // - \includegraphics: the file TeX will pick, by graphics' own order (each extension in the driver's list, in each
-//   search folder), is an .eps: it becomes "<name>-eps-converted-to.pdf" beside it. On pdfLaTeX epstopdf includes
-//   it; on XeLaTeX our own graphics rule does (src/engine-host/engine/xetexEps.ts), and that rule also takes an
-//   uppercase .EPS ("<name>-EPS-converted-to.pdf"), so .EPS is requested there too. A .ps file is never requested:
-//   it is a PostScript page, not an encapsulated figure.
+//   search folder), is a PostScript figure: it becomes "<name>-<extension>-converted-to.pdf" beside it. On pdfLaTeX
+//   epstopdf includes it: an .eps always, and any other (.ps, .eps.gz...) only when the document declares an
+//   epstopdf rule for its extension, since pdftex.def has none (TeX stops with "Unknown graphics extension"). On
+//   XeLaTeX our own graphics rule includes it (src/engine-host/engine/xetexEps.ts), for .eps, .EPS, .ps, .PS,
+//   .eps.gz and .ps.gz.
 // - \includesvg on either engine: the .svg svg.sty finds (in \svgpath's folders, then \graphicspath's) becomes
 //   "svg-inkscape/<name>_svg-tex.pdf" and its ".pdf_tex" in the main file's folder.
 // - A file of the user's under those names wins, unless the source is newer on disk: then ours replaces it, with a note.
 
 import { posix } from 'node:path';
 import type { EngineName, FigureOutcome, FigureRequest } from '../../shared/engineJobs';
-import { figureOutputs, MAX_FIGURE_REQUESTS, outputGroups, SVG_IMAGE_BYTES, SVG_IMAGE_FILES, svgImageHrefs, svgImagePath } from '../../shared/figureFiles';
+import { figureOutputs, MAX_FIGURE_REQUESTS, outputGroups, postScriptExtension, SVG_IMAGE_BYTES, SVG_IMAGE_FILES, svgImageHrefs, svgImagePath } from '../../shared/figureFiles';
 import type { TexDiagnostic } from '../diagnostics/logParser';
 import type { Reference } from './confine';
 
@@ -31,19 +32,29 @@ function graphicsExtensions(engine: EngineName): string[] {
   return engine === 'xelatex' ? XETEX_GRAPHICS : PDFTEX_GRAPHICS;
 }
 
+/** The gzipped PostScript extensions our XeLaTeX rule adds to xetex.def's. */
+const XETEX_GZIP = ['.eps.gz', '.ps.gz'];
+
 /**
- * The .eps figures an engine's route converts: on pdfLaTeX only ".eps" (pdftex.def has no rule for ".EPS"); on
- * XeLaTeX ".eps" and ".EPS", the two our graphics rule maps to "-eps-" and "-EPS-converted-to.pdf".
+ * The PostScript figures an engine's route converts: on pdfLaTeX ".eps" (epstopdf's own rule) and each extension the
+ * document gives an epstopdf rule (`rules`); on XeLaTeX every PostScript extension, all of which our rule takes.
  */
-function isEpsFor(engine: EngineName, path: string): boolean {
-  return engine === 'xelatex' ? /\.(eps|EPS)$/.test(path) : /\.eps$/.test(path);
+function isEpsFor(engine: EngineName, path: string, rules: ReadonlySet<string>): boolean {
+  const ext = postScriptExtension(path);
+  return ext !== null && (engine === 'xelatex' || ext === '.eps' || rules.has(ext));
+}
+
+/** A name's extension as graphics.sty reads it: the last one, or with a final lowercase ".gz" the last two. */
+function graphicsExtension(name: string): string | undefined {
+  const base = name.slice(name.lastIndexOf('/') + 1);
+  return /\.[^./]+\.gz$/.exec(base)?.[0] ?? /\.[^./]+$/.exec(base)?.[0];
 }
 
 /** Where a figure is included: each line that names it. */
 export type FigureSites = Map<string, { file: string; line: number }[]>;
 
 /** The file a figure reference resolves to, as TeX would find it on `engine`, or null. */
-export function resolveFigure(ref: Reference, has: (path: string) => boolean, engine: EngineName = 'pdflatex'): string | null {
+export function resolveFigure(ref: Reference, has: (path: string) => boolean, engine: EngineName = 'pdflatex', rules: ReadonlySet<string> = new Set()): string | null {
   const bases = ref.bases ?? [];
   if (ref.command === 'includesvg') {
     for (const b of bases) {
@@ -58,8 +69,11 @@ export function resolveFigure(ref: Reference, has: (path: string) => boolean, en
     return null;
   }
   const extensions = graphicsExtensions(engine);
-  const ext = /\.[^./]+$/.exec(ref.target)?.[0];
-  if (ext !== undefined && extensions.some((e) => e.toLowerCase() === ext.toLowerCase())) {
+  // A name whose extension has a rule is taken as it is: the driver's list, the document's epstopdf rules on
+  // pdfLaTeX, our gzip rules on XeLaTeX.
+  const ext = graphicsExtension(ref.target);
+  const ruled = [...extensions, ...(engine === 'xelatex' ? XETEX_GZIP : rules)];
+  if (ext !== undefined && ruled.some((e) => e.toLowerCase() === ext.toLowerCase())) {
     return bases.find(has) ?? null;
   }
   for (const e of extensions) {
@@ -73,9 +87,10 @@ export function resolveFigure(ref: Reference, has: (path: string) => boolean, en
 }
 
 /**
- * The figures to request for these references: one request per source, with the lines that include it. EPS on both
- * engines (epstopdf on pdfLaTeX, our graphics rule on XeLaTeX), SVG on both. An uppercase ".EPS" is requested on
- * XeLaTeX only: pdftex.def has no rule for it, so on pdfLaTeX it is left to TeX. ".ps" is never requested. At
+ * The figures to request for these references: one request per source, with the lines that include it. PostScript
+ * figures on both engines (epstopdf on pdfLaTeX, our graphics rule on XeLaTeX), SVG on both. On pdfLaTeX only ".eps"
+ * and the extensions in `rules` (the document's \epstopdfDeclareGraphicsRule): pdftex.def has no rule for the
+ * others (".EPS", ".ps", ".eps.gz"...), so they are left to TeX. On XeLaTeX every PostScript extension. At
  * most MAX_FIGURE_REQUESTS figures; the rest are left to TeX, with one note. Two .svg files with the same name share
  * svg.sty's output name: the later one's PDF is the one both lines show, with a note.
  */
@@ -84,6 +99,7 @@ export function figureCandidates(
   files: ReadonlySet<string>,
   mainRel: string,
   engine: EngineName,
+  rules: ReadonlySet<string> = new Set(),
 ): { requests: FigureRequest[]; sites: FigureSites; notes: TexDiagnostic[] } {
   const requests = new Map<string, FigureRequest>();
   const sites: FigureSites = new Map();
@@ -92,11 +108,11 @@ export function figureCandidates(
   const has = (p: string) => files.has(posix.normalize(p));
   let over = 0;
   for (const ref of references) {
-    const found = resolveFigure(ref, has, engine);
+    const found = resolveFigure(ref, has, engine, rules);
     if (found === null) {
       continue;
     }
-    const kind = ref.command === 'includesvg' ? 'svg' : isEpsFor(engine, found) ? 'eps' : null;
+    const kind = ref.command === 'includesvg' ? 'svg' : isEpsFor(engine, found, rules) ? 'eps' : null;
     if (kind === null) {
       continue;
     }

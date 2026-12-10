@@ -1,7 +1,7 @@
 // Plain-words help for TeX errors (src/extension/diagnostics/errorHelp.ts): the matcher on messages as the log
 // parser gives them, including the variants the engine fixtures do not make (an image or an \input file not found,
 // a subscript, a character the log prints as itself). The engine test (test/engine/errorHelp.test.ts) makes each
-// of the 20 errors happen.
+// of the 21 errors happen.
 // On a Markdown line the help uses the Markdown wording.
 
 import * as assert from 'node:assert/strict';
@@ -10,9 +10,9 @@ import { parseTexLog } from '../../src/extension/diagnostics/logParser';
 import { clockMessage, timeOf, withinClock } from '../support/clock';
 
 describe('plain-words help for TeX errors', () => {
-  it('has twenty errors, each with its own id', () => {
-    assert.equal(HELP_IDS.length, 20);
-    assert.equal(new Set(HELP_IDS).size, 20);
+  it('has twenty-one errors, each with its own id', () => {
+    assert.equal(HELP_IDS.length, 21);
+    assert.equal(new Set(HELP_IDS).size, 21);
   });
 
   it('names what the message names', () => {
@@ -26,6 +26,13 @@ describe('plain-words help for TeX errors', () => {
     assert.match(helpFor('Double subscript. (at: $x_a_')?.help ?? '', /x_\{ab\}/);
     assert.match(helpFor('LaTeX Error: Unicode character ≠ (U+2260) not set up for use with LaTeX.')?.help ?? '', /character ≠ \(U\+2260\)/);
     assert.match(helpFor('LaTeX Error: Unicode character ^^e2^^89^^a0 (U+2260)')?.help ?? '', /character U\+2260 here/);
+    assert.match(helpFor('LaTeX Error: Unknown graphics extension: .ps.')?.help ?? '', /\\epstopdfDeclareGraphicsRule\{\.ps\}/);
+    assert.match(helpFor('LaTeX Error: Unknown graphics extension: .ps.')?.help ?? '', /\{ps2pdf -dEPSCrop #1 \\OutputFile\}\..*needs no shell escape; on TeX Live the command runs only with -shell-escape/);
+    assert.match(helpFor('LaTeX Error: Unknown graphics extension: .eps.gz.')?.help ?? '', /\\epstopdfDeclareGraphicsRule\{\.eps\.gz\}\{pdf\}\{\.pdf\}\{gzip -dc #1 \| epstopdf --filter --outfile=\\OutputFile\}.*XeLaTeX/);
+    assert.match(helpFor("LaTeX Error: File `figs/plot.eps.gz' not found.")?.help ?? '', /without its folder.*\\graphicspath/);
+    assert.doesNotMatch(helpFor("LaTeX Error: File `plot.eps.gz' not found.")?.help ?? '', /without its folder/, 'a name with no folder');
+    assert.match(helpFor("LaTeX Error: File `plot.eps.gz' not found.")?.help ?? '', /\\includegraphics/);
+    assert.match(helpFor('LaTeX Error: Unknown graphics extension: .tif.')?.help ?? '', /no rule for \.tif files/);
   });
 
   it('gives no help for messages it does not know, and no help for warnings', () => {

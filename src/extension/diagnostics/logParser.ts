@@ -174,6 +174,9 @@ export interface BibSource {
   text: string;
 }
 
+/** BibTeX's errors that stand on a line of their own in the .blg. */
+const BLG_ERROR = /^I couldn't open|^I found no|^Illegal, another|^Sorry---you've exceeded/;
+
 /** BibTeX's .blg: warnings and errors, placed on the .bib entry or line where possible. */
 export function parseBlg(blg: string, bibs: BibSource[], mainRel: string): TexDiagnostic[] {
   const out: TexDiagnostic[] = [];
@@ -197,13 +200,21 @@ export function parseBlg(blg: string, bibs: BibSource[], mainRel: string): TexDi
     }
     // "I was expecting a `,' or a `}'---line 9 of file refs.bib" (the message may also stand on the line before).
     const lineOf = /^(.*?)-{3,}line (\d+) of file (.+)$/.exec(line);
-    if (lineOf) {
-      const bib = bibs.find((b) => posix.basename(b.path) === posix.basename(lineOf[3].trim())) ?? null;
-      const message = lineOf[1].trim() || (lines[i - 1] ?? '').trim() || 'BibTeX error';
-      out.push({ file: bib?.path ?? mainRel, line: Number(lineOf[2]), severity: 'error', message, source: 'BibTeX' });
+    // A place in an .aux file ("I couldn't open style file x.bst", then "---line 3 of file main.aux"; or "Illegal,
+    // another \bibstyle command---line 5 of file main.aux" on one line) is not a line of the user's files: the
+    // error goes on the main document as a whole (line 0). When its message stood on the line before, that line
+    // has already listed it.
+    const inAux = lineOf !== null && /\.aux$/i.test(lineOf[3].trim());
+    if (lineOf && inAux && !lineOf[1].trim() && BLG_ERROR.test(lines[i - 1] ?? '')) {
       continue;
     }
-    if (/^I couldn't open|^I found no|^Illegal, another|^Sorry---you've exceeded/.test(line)) {
+    if (lineOf) {
+      const bib = inAux ? null : (bibs.find((b) => posix.basename(b.path) === posix.basename(lineOf[3].trim())) ?? null);
+      const message = lineOf[1].trim() || (lines[i - 1] ?? '').trim() || 'BibTeX error';
+      out.push({ file: bib?.path ?? mainRel, line: inAux ? 0 : Number(lineOf[2]), severity: 'error', message, source: 'BibTeX' });
+      continue;
+    }
+    if (BLG_ERROR.test(line)) {
       out.push({ file: mainRel, line: 0, severity: 'error', message: line.trim(), source: 'BibTeX' });
     }
   }

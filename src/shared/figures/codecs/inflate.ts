@@ -1,6 +1,7 @@
 // Our own inflate (DEFLATE, RFC 1951, inside the zlib wrapper of RFC 1950) and base64 decoder, so the converters
 // run wherever JavaScript does (Node, a web worker) with no Node module. Shared by the figure converters (the SVG
-// converter's PNG images and data: URLs; Flate streams in EPS files). The output is capped: a stream that
+// converter's PNG images and data: URLs; Flate streams in EPS files; gzipped PostScript figures, through gzip.ts,
+// which reads gzip's own framing). The output is capped: a stream that
 // would inflate past `maxOutput` bytes stops with an error, so a small file cannot become a large one.
 
 import { InputError } from './errors';
@@ -29,7 +30,8 @@ function build(lengths: ArrayLike<number>, n: number): Huffman {
     if (lengths[i] > max) max = lengths[i];
   }
   count[0] = 0;
-  // Over-subscribed code sets are not valid DEFLATE.
+  // Over-subscribed code sets are not valid DEFLATE. Incomplete ones are let through (zlib refuses some of them); a
+  // code that is not in the set still fails when it is read.
   let left = 1;
   for (let len = 1; len <= 15; len++) {
     left = (left << 1) - count[len];
@@ -56,6 +58,15 @@ function build(lengths: ArrayLike<number>, n: number): Huffman {
   }
   return { table, bits };
 }
+
+/** Thrown inside inflateUsed when a `cut` stream reaches its most bytes; never leaves it. */
+const CUT = new Error('cut');
+
+/**
+ * Thrown by a caller's `tick` to end a `cut` stream where it is: inflateUsed then gives the output so far, as when it
+ * reaches its most bytes. Any other stream lets it through.
+ */
+export class InflateStop extends Error {}
 
 let FIXED_LIT: Huffman | undefined;
 let FIXED_DIST: Huffman | undefined;
@@ -92,7 +103,14 @@ export function inflateUsed(
   tick?: () => void,
   /** Called with each output buffer's size before it is made (the first, and each one the output grows into). */
   charge?: (bytes: number) => void,
-): { out: Uint8Array; used: number } {
+  /**
+   * With `cut`, output past `maxOutput` ends the stream there instead of failing: `out` holds the first `maxOutput`
+   * bytes, `cut` is true and `used` is not known (0). For reading only the start of a large stream.
+   */
+  cut = false,
+  /** The first output buffer's size (default: four times the input, at least 1 KB); it grows by doubling. */
+  firstSize?: number,
+): { out: Uint8Array; used: number; cut?: boolean } {
   let pos = 0;
   if (!raw) {
     if (data.length < 2) throw new InputError('the compressed data is cut short');
@@ -104,7 +122,7 @@ export function inflateUsed(
   }
   let bitBuf = 0;
   let bitCnt = 0;
-  const first = Math.min(maxOutput, Math.max(1024, data.length * 4));
+  const first = Math.min(maxOutput, firstSize !== undefined ? Math.max(1, firstSize) : Math.max(1024, data.length * 4));
   charge?.(first);
   let out = new Uint8Array(first);
   let op = 0;
@@ -137,7 +155,10 @@ export function inflateUsed(
   };
   const room = (n: number): void => {
     if (op + n <= out.length) return;
-    if (op + n > maxOutput) throw new InputError('the compressed data inflates to more than its expected size');
+    if (op + n > maxOutput) {
+      if (cut) throw CUT;
+      throw new InputError('the compressed data inflates to more than its expected size');
+    }
     let size = out.length * 2;
     while (size < op + n) size *= 2;
     charge?.(Math.min(maxOutput, size));
@@ -146,80 +167,85 @@ export function inflateUsed(
     out = grown;
   };
   let nextTick = 65536;
-  for (;;) {
-    tick?.();
-    const final = bits(1);
-    const type = bits(2);
-    if (type === 0) {
-      bitBuf = 0;
-      bitCnt = 0;
-      if (pos + 4 > data.length) throw new InputError('the compressed data is cut short');
-      const len = data[pos] | (data[pos + 1] << 8);
-      const nlen = data[pos + 2] | (data[pos + 3] << 8);
-      if ((len ^ 0xffff) !== nlen) throw new InputError('the compressed data has a bad stored block');
-      pos += 4;
-      if (pos + len > data.length) throw new InputError('the compressed data is cut short');
-      room(len);
-      out.set(data.subarray(pos, pos + len), op);
-      op += len;
-      pos += len;
-    } else if (type === 1 || type === 2) {
-      let lit: Huffman;
-      let dist: Huffman;
-      if (type === 1) [lit, dist] = fixedTables();
-      else {
-        const hlit = bits(5) + 257;
-        const hdist = bits(5) + 1;
-        const hclen = bits(4) + 4;
-        const cl = new Uint8Array(19);
-        for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
-        const clh = build(cl, 19);
-        const lens = new Uint8Array(hlit + hdist);
-        for (let i = 0; i < hlit + hdist; ) {
-          const sym = decode(clh);
-          if (sym < 16) lens[i++] = sym;
+  try {
+    for (;;) {
+      tick?.();
+      const final = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bitBuf = 0;
+        bitCnt = 0;
+        if (pos + 4 > data.length) throw new InputError('the compressed data is cut short');
+        const len = data[pos] | (data[pos + 1] << 8);
+        const nlen = data[pos + 2] | (data[pos + 3] << 8);
+        if ((len ^ 0xffff) !== nlen) throw new InputError('the compressed data has a bad stored block');
+        pos += 4;
+        if (pos + len > data.length) throw new InputError('the compressed data is cut short');
+        room(len);
+        out.set(data.subarray(pos, pos + len), op);
+        op += len;
+        pos += len;
+      } else if (type === 1 || type === 2) {
+        let lit: Huffman;
+        let dist: Huffman;
+        if (type === 1) [lit, dist] = fixedTables();
+        else {
+          const hlit = bits(5) + 257;
+          const hdist = bits(5) + 1;
+          const hclen = bits(4) + 4;
+          const cl = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) cl[CL_ORDER[i]] = bits(3);
+          const clh = build(cl, 19);
+          const lens = new Uint8Array(hlit + hdist);
+          for (let i = 0; i < hlit + hdist; ) {
+            const sym = decode(clh);
+            if (sym < 16) lens[i++] = sym;
+            else {
+              let rep: number;
+              let val = 0;
+              if (sym === 16) {
+                if (!i) throw new InputError('the compressed data repeats a length before the first');
+                val = lens[i - 1];
+                rep = 3 + bits(2);
+              } else if (sym === 17) rep = 3 + bits(3);
+              else rep = 11 + bits(7);
+              if (i + rep > hlit + hdist) throw new InputError('the compressed data has too many code lengths');
+              lens.fill(val, i, i + rep);
+              i += rep;
+            }
+          }
+          if (!lens[256]) throw new InputError('the compressed data has no end-of-block code');
+          lit = build(lens.subarray(0, hlit), hlit);
+          dist = build(lens.subarray(hlit), hdist);
+        }
+        for (;;) {
+          if (op >= nextTick) {
+            nextTick = op + 65536;
+            tick?.();
+          }
+          const sym = decode(lit);
+          if (sym < 256) {
+            room(1);
+            out[op++] = sym;
+          } else if (sym === 256) break;
           else {
-            let rep: number;
-            let val = 0;
-            if (sym === 16) {
-              if (!i) throw new InputError('the compressed data repeats a length before the first');
-              val = lens[i - 1];
-              rep = 3 + bits(2);
-            } else if (sym === 17) rep = 3 + bits(3);
-            else rep = 11 + bits(7);
-            if (i + rep > hlit + hdist) throw new InputError('the compressed data has too many code lengths');
-            lens.fill(val, i, i + rep);
-            i += rep;
+            const li = sym - 257;
+            if (li >= 29) throw new InputError('the compressed data has a bad length code');
+            const len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+            const di = decode(dist);
+            if (di >= 30) throw new InputError('the compressed data has a bad distance code');
+            const d = DIST_BASE[di] + bits(DIST_EXTRA[di]);
+            if (d > op) throw new InputError('the compressed data refers back before its start');
+            room(len);
+            for (let k = 0; k < len; k++, op++) out[op] = out[op - d];
           }
         }
-        if (!lens[256]) throw new InputError('the compressed data has no end-of-block code');
-        lit = build(lens.subarray(0, hlit), hlit);
-        dist = build(lens.subarray(hlit), hdist);
-      }
-      for (;;) {
-        if (op >= nextTick) {
-          nextTick = op + 65536;
-          tick?.();
-        }
-        const sym = decode(lit);
-        if (sym < 256) {
-          room(1);
-          out[op++] = sym;
-        } else if (sym === 256) break;
-        else {
-          const li = sym - 257;
-          if (li >= 29) throw new InputError('the compressed data has a bad length code');
-          const len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
-          const di = decode(dist);
-          if (di >= 30) throw new InputError('the compressed data has a bad distance code');
-          const d = DIST_BASE[di] + bits(DIST_EXTRA[di]);
-          if (d > op) throw new InputError('the compressed data refers back before its start');
-          room(len);
-          for (let k = 0; k < len; k++, op++) out[op] = out[op - d];
-        }
-      }
-    } else throw new InputError('the compressed data has a bad block type');
-    if (final) break;
+      } else throw new InputError('the compressed data has a bad block type');
+      if (final) break;
+    }
+  } catch (e) {
+    if (e !== CUT && !(cut && e instanceof InflateStop)) throw e;
+    return { out: out.subarray(0, op), used: 0, cut: true };
   }
   // Input bytes taken: what was read, less whole bytes still unused in the bit buffer, plus the Adler-32 checksum.
   const consumed = Math.min(data.length, pos - (bitCnt >> 3));

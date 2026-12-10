@@ -5,6 +5,7 @@ import * as assert from 'node:assert/strict';
 import * as zlib from 'node:zlib';
 import type { ConvertFailure, ConvertLimits, Figure } from '../../../../src/shared/figures/displayList';
 import { makeTrueType, makeType1 } from './fontkit';
+import { clockMessage, withinClock } from '../../../support/clock';
 import { eps, figure } from './helpers';
 
 const fast = (memoryMb = 64): ConvertLimits => ({ timeMs: 1000, memoryBytes: memoryMb << 20 });
@@ -55,12 +56,15 @@ describe('EPS limits: no hang inside one operator', () => {
   });
 
   it('an Indexed image expanded pixel by pixel checks the clock', () => {
-    const { r, ms } = timed('[/Indexed /DeviceRGB 1 <ff000000ff00>] setcolorspace << /ImageType 1 /Width 7000 /Height 7000 /BitsPerComponent 8 /Decode [0 255] /ImageMatrix [7000 0 0 -7000 0 7000] /DataSource <0001> >> image', {
-      timeMs: 500,
-      memoryBytes: 512 << 20,
-    });
+    const image = (n: number) =>
+      `[/Indexed /DeviceRGB 1 <ff000000ff00>] setcolorspace << /ImageType 1 /Width ${n} /Height ${n} /BitsPerComponent 8 /Decode [0 255] /ImageMatrix [${n} 0 0 -${n} 0 ${n}] /DataSource <0001> >> image`;
+    // The reference: a whole 2000 x 2000 image, a twelfth of the pixels, under the same load. Expanding all
+    // 49 million pixels takes about 18 times as long; stopped by its 500 ms clock it takes about 5 times.
+    const small = timed(image(2000), { timeMs: 60_000, memoryBytes: 512 << 20 });
+    assert.ok(!('failed' in small.r), 'the reference image is drawn');
+    const { r, ms } = timed(image(7000), { timeMs: 500, memoryBytes: 512 << 20 });
     assert.ok('failed' in r);
-    assert.ok(ms < 2500, `${ms} ms`);
+    assert.ok(withinClock(ms, 2500, small.ms, 10), clockMessage('a 7000 x 7000 Indexed image with a 500 ms limit', ms, 2500, small.ms, 10));
   });
 });
 
