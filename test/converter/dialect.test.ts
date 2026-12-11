@@ -171,9 +171,9 @@ describe('dialect: CommonMark and GFM basics', () => {
     assert.equal(r.lineMap[lines.findIndex((l) => l.startsWith('  7\\footnote'))], 8);
     // An empty cell stays empty.
     assert.match(convertMarkdown(md.replace('7[^n]', '7')).latex, /\n {2}7 & {2}& \\mdwrapcell\{short\} \\\\\n/);
-    // A table without long text columns is the same under REVTeX as under article.
+    // A table without long text columns is the same under one-column REVTeX as under article.
     const small = '| a | b |\n|---|---|\n| 1 | 2 |';
-    assert.equal(body(`---\ndocumentclass: revtex4-2\n---\n\n${small}`), body(small));
+    assert.equal(body(`---\ndocumentclass: revtex4-2\nclassoption: [preprint]\n---\n\n${small}`), body(small));
     assert.doesNotMatch(convertMarkdown(`---\ndocumentclass: revtex4-2\n---\n\n${small}`).latex, /mdcolwidth/);
   });
 

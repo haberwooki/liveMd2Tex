@@ -649,6 +649,35 @@ dialect aims at pandoc's Markdown, so existing documents work, plus the GitHub a
   then not counted. A TeX error in such a cell shows twice, the first time on the table's first line. The class
   is the one named in the front matter or the folder config: a preset document whose own preamble loads REVTeX
   still gets `tabularx`.
+  In a two-column document a table too wide for one column spans the page (`table*`). The class and its options say
+  whether the body is in two columns (`twoColumnBody` in `src/converter/classes.ts`): `twocolumn` for any class;
+  REVTeX when the last of its column options (`reprint`, `twocolumn`, `lengthcheck`, `onecolumn`, `galley`) sets two
+  columns (`reprint` is its template default; `preprint` sets the style, not the columns), but not with the aip, aapm
+  or sor societies; IEEEtran unless `onecolumn` or `peerreview`; elsarticle with `5p` and without `1p`. acmart is left
+  out: at the end of the document it balances the last page's two columns, and that can drop a table that waits behind
+  a table spanning both columns, so its tables stay as in one column. Options given as one string with commas count
+  one by one, as `\documentclass` gets them. When unsure it says one column, and then nothing changes: the converter's
+  output for a one-column document is the same as before. A `\twocolumn` or `multicols` in the document's own LaTeX is
+  not seen. In two columns, TeX measures each table before it starts, with the same `\mdkeepcolumn` and `\mdcell` as
+  above, on lines that end with `%` (the table may follow a line of text). `\mdifwide{wide}{narrow}` then begins and
+  ends a `table*` (placed `[tp]`, the only places LaTeX gives a float across both columns) or the table's usual
+  environment: `table` with a caption, `center` without. The cells are measured in the text's font. IEEEtran sets
+  table floats in `\footnotesize`, so a captioned table there can span although it would just fit in the column.
+  - A table with no long text column: `\mdsetwide{gaps}` sets `\ifmdwide` when the widest cells and the gaps are
+    wider than `\linewidth`.
+  - A table with long text columns: `\mdsetwrapwide{gaps}{n}` sets `\ifmdwide` when what the other columns and
+    the gaps leave of `\linewidth` gives each of the n long columns less than 8em. 8em is about 16 characters, two
+    or three words a line, and twice the 4em floor of the REVTeX boxes; a narrower column sets most words on a
+    line of their own. When the table spans, its long columns wrap to the text width (`\linewidth` is `\textwidth`
+    inside `table*`); when it stays, it wraps in the column as in a one-column document. Under REVTeX the cells
+    are measured twice: before the table to decide, and inside it for the boxes' width.
+  - A table without a caption thus stays where it is when it fits, and floats to the top of a page when it does
+    not, since only a float can span two columns.
+  - A table inside a callout box, a footnote or the abstract is left as in one column: a float cannot go there.
+  - Presets set their own tables and are not changed.
+  - Many spanning tables in a row with almost no text between them (about 30 or more) are more floats than LaTeX
+    can hold at once: it stops with "Too many unprocessed floats" or "Output loop", and tables are lost. A
+    paragraph of text between the tables avoids it.
 - Math: `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, GitHub's `` $`...`$ `` and ```` ```math ````, passed through
   untouched; `$$...$$ {#eq:id}` becomes a numbered `equation` with a label.
 - Raw LaTeX (pandoc's `raw_tex`): `\ref{a}`, `\cite{k}`, `\SI{3}{\metre}` and any `\begin{...}...\end{...}` pass

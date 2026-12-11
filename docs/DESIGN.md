@@ -215,7 +215,11 @@ converted figure therefore loads one graphics rule of ours, which includes the s
   outside Latin Modern.
 - Tables: long text columns wrap with `tabularx`. REVTeX replaces the array package's internals with older ones
   that do not fit the array package `tabularx` loads, so under REVTeX the long cells are fixed-width boxes in `l`
-  columns instead (docs/DEVELOPING.md, "Markdown to LaTeX").
+  columns instead (docs/DEVELOPING.md, "Markdown to LaTeX"). In a two-column document a table too wide for one
+  column spans the page as a `table*` float. TeX measures the table in the text's font to decide; a class that
+  sets tables in a smaller font (IEEEtran) may span a table that would just fit. A table with long text columns
+  spans when each of them would get less than 8em of the column, and then wraps to the text width. acmart's tables
+  do not span: its end-of-document column balancing can drop a table that waits behind a spanning one.
 
 ## Figures
 

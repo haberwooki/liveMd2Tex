@@ -254,3 +254,51 @@ export function classTemplate(name: string): ClassTemplate | undefined {
 export function articleTemplate(): ClassTemplate {
   return article;
 }
+
+/**
+ * Whether the body is set in two columns, from the class and its options (the front matter's, else the class
+ * template's defaults; an option string with commas counts as several options). Careful on purpose: when unsure
+ * it says no, and the document is treated as one column.
+ * - REVTeX: the last of its column options decides: `reprint`, `twocolumn` or `lengthcheck` for two columns,
+ *   `onecolumn` or `galley` for one (REVTeX reads its options in the order given; `preprint` sets the style, not
+ *   the columns). Never for the aip, aapm or sor societies, some of whose journals force one column.
+ * - beamer and acmart: never. acmart balances the last page's columns at the end of the document, which can drop a
+ *   table that waits behind a table spanning both columns, so its tables are left as in one column.
+ * - Every class below: `onecolumn` means one column.
+ * - IEEEtran: two columns unless `peerreview` or `peerreviewca` (their two columns start at a command the converter
+ *   does not write).
+ * - elsarticle: `1p` means one column whatever else is given, else `5p` two columns, else `twocolumn` as below.
+ * - Any other class: `twocolumn`.
+ */
+export function twoColumnBody(documentclass: string, classoptions: string[]): boolean {
+  if (documentclass === 'beamer' || documentclass === 'acmart') {
+    return false;
+  }
+  const given = classoptions.length > 0 ? classoptions : (classTemplate(documentclass)?.defaultOptions ?? []);
+  // The template writes the options joined by commas, so "reprint, aps" in one string is two options.
+  const options = given.flatMap((o) => o.split(',')).map((o) => o.trim());
+  const has = (...names: string[]) => names.some((n) => options.includes(n));
+  if (/^revtex4(-[12])?$/.test(documentclass)) {
+    if (has('aip', 'aapm', 'sor')) {
+      return false;
+    }
+    const last = options.filter((o) => ['reprint', 'twocolumn', 'lengthcheck', 'onecolumn', 'galley'].includes(o)).pop();
+    return last === 'reprint' || last === 'twocolumn' || last === 'lengthcheck';
+  }
+  if (has('onecolumn')) {
+    return false;
+  }
+  if (documentclass === 'IEEEtran') {
+    return !has('peerreview', 'peerreviewca');
+  }
+  if (documentclass === 'elsarticle') {
+    // 1p turns two columns off at \begin{document}, whatever else is given.
+    if (has('1p')) {
+      return false;
+    }
+    if (has('5p')) {
+      return true;
+    }
+  }
+  return has('twocolumn');
+}

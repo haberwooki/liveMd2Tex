@@ -12,3 +12,4 @@ Markdown-to-PDF tests (docs/DESIGN.md#testing) and are dedicated to the public d
 | `unsupported.md` | one plain warning per unsupported construct |
 | `tex-error.md` | a TeX error shown on its Markdown line |
 | `revtex-table.md` | wide tables under REVTeX: long cells wrap in boxes, with a caption, a label, math, a citation, bold text and a table reference |
+| `two-column-tables.md` | tables in two-column documents: tables too wide for a column span the page, with and without a caption, with and without wrapping columns; narrow tables stay in the column |

@@ -94,7 +94,8 @@ export type Feature =
   | 'float'
   | 'line-block'
   | 'missing-char'
-  | 'wrap-cell';
+  | 'wrap-cell'
+  | 'span-table';
 
 /**
  * Classes whose tabular code does not fit the array package that tabularx loads. REVTeX's ltxutil.sty puts its
@@ -116,6 +117,8 @@ export interface WriterOptions {
   resolveImage?: (path: string) => string | undefined;
   /** The preset mode in force (the general dialect when absent). */
   mode?: PresetMode;
+  /** The body is set in two columns (classes.ts, twoColumnBody): a table too wide for a column spans the page. */
+  twoColumn?: boolean;
 }
 
 export interface InlineContext {
@@ -227,6 +230,8 @@ export class LatexWriter {
   /** Lists and quotes open around the current block (LaTeX allows six, and four of each list kind). */
   private listDepth = 0;
   private inFootnote = 0;
+  /** Callout boxes (or an abstract) around the current block: a table there must not become a float. */
+  private inBox = 0;
   private fallbackLine = 1;
   private readonly blockHtml: { name: string; closer: string }[] = [];
   /** blockHtml entries below this index belong to an enclosing container (see renderBlocks). */
@@ -680,7 +685,9 @@ export class LatexWriter {
       this.out.line('\\begin{quote}', this.first(open));
     }
     this.out.indent();
+    this.inBox += callout ? 1 : 0;
     this.renderBlocks(tokens, i + 1, next - 1);
+    this.inBox -= callout ? 1 : 0;
     this.out.dedent();
     this.out.line(end, this.last(open));
   }
@@ -772,17 +779,20 @@ export class LatexWriter {
     const last = this.last(open);
     const captionLine = caption ? caption.line + 1 : first;
     const env = usesX ? 'tabularx' : 'tabular';
-    if (caption) {
-      this.out.line('\\begin{table}[htbp]', Math.min(captionLine, first));
-      this.out.indent();
-      this.out.line('\\centering', Math.min(captionLine, first));
-      const label = caption.attrs?.id ? `\\label{${labelKey(caption.attrs.id)}}` : '';
-      this.out.multiline(`\\caption{${this.inlineString(caption.text, captionLine, { inCaption: true })}}${label}`, captionLine);
-    } else {
-      this.out.line('\\begin{center}', first);
-      this.out.indent();
-    }
-    // The cells of the rows that are written, converted once, in row order.
+    // In two columns (not inside a callout box, a footnote or the abstract, where a float must not go), TeX
+    // measures the columns that do not wrap (\mdkeepcolumn) before the table and decides whether it spans the page
+    // as a table* float. A table without wrapping columns spans when it is wider than the line (\mdsetwide); one
+    // with wrapping columns spans when each wrapping column would get less than 8em of the line
+    // (\mdsetwrapwide), and then wraps to the text width (\linewidth is \textwidth inside table*).
+    // \mdifwide{wide}{narrow} picks the environment.
+    const twoColumn = this.options.twoColumn === true && this.inBox === 0 && this.inFootnote === 0;
+    const narrowBegin = caption ? '\\begin{table}[htbp]' : '\\begin{center}';
+    const narrowEnd = caption ? '\\end{table}' : '\\end{center}';
+    const begin = twoColumn ? `\\mdifwide{\\begin{table*}[tp]}{${narrowBegin}}` : narrowBegin;
+    const end = twoColumn ? `\\mdifwide{\\end{table*}}{${narrowEnd}}` : narrowEnd;
+    // The caption, then the cells of the rows that are written, converted once, in row order.
+    const label = caption?.attrs?.id ? `\\label{${labelKey(caption.attrs.id)}}` : '';
+    const captionText = caption ? this.inlineString(caption.text, captionLine, { inCaption: true }) : '';
     const headerEmpty = !headerRow || headerRow.cells.every((c) => c.inline.content.trim() === '');
     const written = rows.filter((r) => !r.header || !headerEmpty);
     const texts = written.map((r) =>
@@ -791,15 +801,36 @@ export class LatexWriter {
         return cell ? this.inline(cell.inline.children ?? [], { inTable: true, cellBreaks: wraps[k], line: r.line }) : '';
       }),
     );
-    if (boxed) {
-      // TeX measures every non-empty cell of each column that does not wrap (\mdkeepcolumn, \mdcell) and keeps
-      // the widest; the wrapping columns share the rest. Line marks are dropped: the measured copy has no line.
+    // TeX measures every non-empty cell of each column that does not wrap (\mdkeepcolumn, \mdcell) and keeps the
+    // widest. Line marks are dropped: the measured copy has no line. Before the table the lines end with % (it may
+    // follow a line of text, inside a paragraph).
+    const keepColumns = (end: string) => {
       for (let k = 0; k < columns; k++) {
         const cells = wraps[k] ? [] : texts.map((row) => stripLineMarks(row[k]).replace(/\n/g, ' ')).filter((t) => t.trim() !== '');
         if (cells.length > 0) {
-          this.out.line(`\\mdkeepcolumn{${cells.map((t) => `\\mdcell{${t}}`).join('')}}`, first);
+          this.out.line(`\\mdkeepcolumn{${cells.map((t) => `\\mdcell{${t}}`).join('')}}${end}`, first);
         }
       }
+    };
+    if (twoColumn) {
+      this.features.add('span-table');
+      keepColumns('%');
+      const gaps = `${2 * (columns - 1)}\\tabcolsep`;
+      const wrapping = wraps.filter((w) => w).length;
+      this.out.line(wrapping > 0 ? `\\mdsetwrapwide{${gaps}}{${wrapping}}%` : `\\mdsetwide{${gaps}}%`, first);
+    }
+    this.out.line(begin, caption ? Math.min(captionLine, first) : first);
+    this.out.indent();
+    if (caption || twoColumn) {
+      this.out.line('\\centering', caption ? Math.min(captionLine, first) : first);
+    }
+    if (caption) {
+      this.out.multiline(`\\caption{${captionText}}${label}`, captionLine);
+    }
+    if (boxed) {
+      // The wrapping columns share what the other columns leave of the line (in two columns the cells are
+      // measured again here: the line is \textwidth if the table spans).
+      keepColumns('');
       this.out.line(`\\mdsetcolwidth{${2 * (columns - 1)}\\tabcolsep}{${wraps.filter((w) => w).length}}`, first);
     }
     this.out.line(usesX ? `\\begin{tabularx}{\\linewidth}{@{}${specs.join('')}@{}}` : `\\begin{tabular}{@{}${specs.join('')}@{}}`, first);
@@ -814,7 +845,7 @@ export class LatexWriter {
     this.out.line('\\bottomrule', last);
     this.out.line(`\\end{${env}}`, last);
     this.out.dedent();
-    this.out.line(caption ? '\\end{table}' : '\\end{center}', Math.max(last, caption && captionLine > last ? captionLine : last));
+    this.out.line(end, Math.max(last, caption && captionLine > last ? captionLine : last));
   }
 
   private definitionList(tokens: Token[], i: number, next: number): void {
@@ -873,7 +904,9 @@ export class LatexWriter {
     if (callout) {
       this.features.add('callout');
       const title = attrs.values.title ? this.inlineString(attrs.values.title, first) : this.text(capitalize(callout));
+      this.inBox++;
       wrap(`\\begin{mdcallout}{${CALLOUT_COLOURS[callout] ?? 'note'}}{${title}}${label}`, '\\end{mdcallout}');
+      this.inBox--;
       return;
     }
     const layout = classes.find((c) => LAYOUT_DIVS[c]);
@@ -1350,7 +1383,10 @@ export class LatexWriter {
     const savedSource = this.options.sourceLines;
     this.options.sourceLines = markdown.split('\n');
     this.fallbackLine = line;
+    // An abstract's tables stay as in one column: a float would leave the abstract.
+    this.inBox++;
     this.renderBlocks(tokens, 0, tokens.length);
+    this.inBox--;
     const lines = this.out.lines;
     this.out = saved;
     this.fallbackLine = savedFallback;

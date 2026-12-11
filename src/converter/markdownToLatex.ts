@@ -23,7 +23,7 @@ import { compileSafePattern, MAX_TEXT_LENGTH, PATTERN_BUDGET, withPatternBudget 
 import { splitPresetFront, type PresetFront } from './preset/frontMatter';
 import { defaultMode, type PresetMode } from './preset/types';
 import { buildDocument } from './template';
-import { classTemplate } from './classes';
+import { classTemplate, twoColumnBody } from './classes';
 
 export interface ConvertOptions {
   /** File name shown in the generated file's first line. */
@@ -226,6 +226,8 @@ function convertOnce(text: string, options: ConvertOptions, preset: PresetMode |
     env,
     sourceLines: body.split('\n'),
     mode,
+    // Two columns: wide tables span the page. Not for presets, which set their own tables.
+    twoColumn: !preset && twoColumnBody(meta.documentclass, meta.classoptions),
     resolveImage: (path: string) => {
       if (!images.includes(path)) {
         images.push(path);

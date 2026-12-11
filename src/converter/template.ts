@@ -294,6 +294,28 @@ export function featureDefinitions(f: Set<Feature>, theorems: Set<string>, decla
       out.push('  \\setlength\\mdcolkept{0pt}\\ifdim\\mdcolwidth<4em\\setlength\\mdcolwidth{4em}\\fi}');
       out.push('\\newcommand\\mdwrapcell[1]{\\parbox[t]{\\mdcolwidth}{\\raggedright#1\\strut}}');
     }
+    if (f.has('span-table')) {
+      // A table in two columns that spans the page only when it is too wide for the line. The cells of each column
+      // that does not wrap are measured as above (the same \mdcell and \mdkeepcolumn). \mdsetwide{gaps} sets
+      // \ifmdwide when those columns and the gaps between them are wider than \linewidth; \mdsetwrapwide{gaps}{n}
+      // sets it when each of n wrapping columns would get less than 8em of what they leave. \mdifwide{wide}{narrow}
+      // then leaves its first or its second argument, so the table is a table* or stays as it was (table, or
+      // center without a caption). The \relax after 8em stops TeX from expanding \mdwidetrue while it looks for
+      // the end of the unit, which would open a conditional in the text it then skips.
+      if (!f.has('wrap-cell')) {
+        out.push('\\newlength\\mdcolkept\\newlength\\mdcolmax\\newsavebox\\mdcellbox');
+        out.push('\\newcommand\\mdcell[1]{\\sbox\\mdcellbox{\\renewcommand\\footnote[2][]{}\\def\\label##1{}\\def\\mdnote##1{}#1}%');
+        out.push('  \\ifdim\\wd\\mdcellbox>\\mdcolmax\\setlength\\mdcolmax{\\wd\\mdcellbox}\\fi}');
+        out.push('\\newcommand\\mdkeepcolumn[1]{\\setlength\\mdcolmax{0pt}#1\\addtolength\\mdcolkept{\\mdcolmax}}');
+      }
+      out.push('\\newif\\ifmdwide');
+      out.push('\\newcommand*\\mdsetwide[1]{\\ifdim\\dimexpr\\mdcolkept+(#1)\\relax>\\linewidth\\mdwidetrue\\else\\mdwidefalse\\fi');
+      out.push('  \\setlength\\mdcolkept{0pt}}');
+      out.push('\\newcommand*\\mdsetwrapwide[2]{\\ifdim\\dimexpr(\\linewidth-(#1)-\\mdcolkept)/#2\\relax<8em\\relax\\mdwidetrue\\else\\mdwidefalse\\fi');
+      out.push('  \\setlength\\mdcolkept{0pt}}');
+      out.push('\\newcommand\\mdwidefirst[2]{#1}\\newcommand\\mdwidesecond[2]{#2}');
+      out.push('\\newcommand\\mdifwide{\\ifmdwide\\expandafter\\mdwidefirst\\else\\expandafter\\mdwidesecond\\fi}');
+    }
     if (f.has('missing-char')) {
       // A character no shipped font has, by its code point.
       out.push('\\newcommand*\\mdmissingchar[1]{{\\footnotesize[U+#1]}}');

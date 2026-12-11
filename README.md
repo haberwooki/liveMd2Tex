@@ -112,7 +112,9 @@ extension's own converter writes the LaTeX; there is no pandoc and no other prog
 Markdown, so existing documents work, plus the GitHub and Obsidian habits people use:
 
 - tables with column alignment, footnotes, definition lists, task lists, strikeout and smart quotes; long text
-  in a table wraps in its column (with `tabularx`, or under REVTeX in boxes of a fixed width);
+  in a table wraps in its column (with `tabularx`, or under REVTeX in boxes of a fixed width); in a two-column
+  document a table spans both columns, at the top of a page (a `table*` float), when it is too wide for a
+  column, or when its long text columns would get less than 8em each there (not under acmart);
 - maths between `$...$` and `$$...$$` (also `\(...\)`, `\[...\]` and GitHub's forms); `$$...$$ {#eq:id}` is a
   numbered equation;
 - LaTeX written in the text, such as `\ref{a}` or `\SI{3}{\metre}`, passes through as written;
@@ -354,6 +356,10 @@ The tables, the method, the one-time costs and every per-document number are in 
   So `\section` headings, which are bold `\Large`, do not appear.
 - In Markdown: CSL styles and citeproc (natbib or biblatex is used instead), grid, simple and multiline tables,
   example lists, letter and Roman list markers, and Markdown to Beamer slides. Each gives one plain warning.
+- In a two-column Markdown document, about 30 or more tables wide enough to span both columns, one right after the
+  other with almost no text between them, are more floats than LaTeX can hold: it stops with "Too many
+  unprocessed floats" and tables are lost. A paragraph of text between the tables avoids it. Tables in an acmart
+  document do not span (acmart can drop a table at the end of the document otherwise).
 
 ## Remote windows
 

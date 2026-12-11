@@ -2,9 +2,9 @@
 // extension's own route (test/engine/markdownRoute.ts) with zero "Missing character" lines: the Markdown corpus
 // P9, P10, P16 and P17, and the CC0 stand-ins of test/converter/markdownPdf (the XeTeX notes template with its font
 // fallback, accented names in Latin Modern, the example preset's letter mode, the biblatex mapping, wide tables
-// under REVTeX, one warning per unsupported construct). The PDF's text is read as the viewer reads it (pdf.js).
-// Private documents are typeset the same way by the private test overlay, when there is one. Results (numbers
-// only) go to ../s1_runs/.
+// under REVTeX, tables in two columns, one warning per unsupported construct). The PDF's text is read as the viewer
+// reads it (pdf.js). Private documents are typeset the same way by the private test overlay, when there is one.
+// Results (numbers only) go to ../s1_runs/.
 
 import * as assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -204,6 +204,153 @@ describe('Markdown typeset through the engine, public documents (Node)', functio
     assert.ok(flat.includes('ABCDEFGHIJKLMNOPQRSTUVWX'), 'the capitals are not in the PDF text');
     assert.equal(flat.split('Asmallnote.').length - 1, 1, 'the footnote is not in the PDF text once');
   });
+
+  // In two columns a table too wide for a column spans the page (table*). TeX measures each table and picks table*
+  // or the narrow environment: a table without wrapping columns when it is wider than the column, one with them when
+  // each would get less than 8em. To see its choice, the test compiles the LaTeX again with a \typeout after each
+  // \mdsetwide and \mdsetwrapwide (on the same line, so the line map holds).
+  const twoColumn: [string, (text: string) => string][] = [
+    ['revtex reprint', (text) => text],
+    ['IEEEtran', (text) => text.replace(/^documentclass: .*$/m, 'documentclass: IEEEtran').replace(/^classoption: .*\n/m, '')],
+    ['article twocolumn', (text) => text.replace(/^documentclass: .*$/m, 'documentclass: article').replace(/^classoption: .*$/m, 'classoption: [twocolumn]')],
+  ];
+  for (const [name, variant] of twoColumn) {
+    it(`two-column tables (${name}): wide ones span the page, narrow ones stay in the column, no overfull box`, async () => {
+      const t = await typesetMarkdown(service, standIn('two-column-tables.md'), 'two-column-tables.md', variant(read('two-column-tables.md')));
+      summary(`two-column-tables ${name}`, t);
+      const measuring = /^(\\mdset(?:wrap)?wide\{[^\n]*\})%$/gm;
+      assert.equal(t.conversion.latex.match(measuring)?.length, 6, 'six tables are measured');
+      assertClean(name, t);
+      assert.doesNotMatch(t.result.log, /Overfull \\hbox/);
+      assert.doesNotMatch(t.result.log, /There were undefined (citations|references)/);
+      const flat = squeeze(await pdfText(t.result.pdf as Uint8Array));
+      for (const s of ['Wednesday', '−1.5', 'Wind(km/h)', 'Hill', '220m', 'x=2.5', 'Screen', 'Vane', 'April']) {
+        assert.ok(flat.includes(s), `${name}: "${s}" is not in the PDF's text`);
+      }
+      if (name === 'revtex reprint') {
+        assert.equal(flat.split('Thecalmestmorningoftheweek.').length - 1, 1, 'the footnote is not in the PDF text once');
+      }
+      const latex = t.conversion.latex.replace(measuring, '$1\\typeout{mdwide=\\ifmdwide yes\\else no\\fi}%');
+      const job = { ...t.prepared.job, id: t.prepared.job.id + 200000, files: t.prepared.job.files.map((f) => (f.path === t.prepared.job.main ? { ...f, data: new TextEncoder().encode(latex) } : f)) };
+      const { result } = await service.compile(job);
+      // The week (ten columns), the units (seven) and the sites (four narrow columns and two that wrap) span; the
+      // words (one narrow column and one that wraps), the tools and the months stay in the column.
+      assert.deepEqual(result.log.match(/mdwide=(yes|no)/g)?.slice(-6), ['mdwide=yes', 'mdwide=yes', 'mdwide=yes', 'mdwide=no', 'mdwide=no', 'mdwide=no']);
+      // The check is real: kept in the column, the wide tables run past its edge.
+      const narrow = t.conversion.latex.replace(measuring, '$1\\mdwidefalse%');
+      const kept = await service.compile({ ...job, id: job.id + 100000, files: job.files.map((f) => (f.path === job.main ? { ...f, data: new TextEncoder().encode(narrow) } : f)) });
+      assert.match(kept.result.log, /Overfull \\hbox/, `${name}: the wide tables fit the column even without table*: the test would prove nothing`);
+    });
+  }
+
+  // Both sides of the 8em limit: the narrow column holds a rule that leaves the wrapping column 7.5em or 8.5em of
+  // the line. 7.5em spans; 8.5em stays in the column and wraps there, with no overfull box.
+  for (const [name, head] of [
+    ['revtex reprint, boxes', 'documentclass: revtex4-2\nclassoption: [reprint, aps]'],
+    ['IEEEtran, tabularx', 'documentclass: IEEEtran'],
+  ]) {
+    it(`a wrapping table spans when its wrapping column would get less than 8em (${name})`, async () => {
+      const long = 'Words that wrap in the second column, which gets what the rule in the first column leaves of the line.';
+      const table = (em: string) => [`| Mark | Words |`, '|:--|:--|', `| \\testrule{${em}} | ${long} |`].join('\n');
+      const text = [
+        '---',
+        head,
+        'header-includes: |',
+        '  \\newcommand\\testrule[1]{\\rule{\\dimexpr\\linewidth-2\\tabcolsep-#1em\\relax}{1pt}}',
+        '---',
+        '',
+        'Before the tables.',
+        '',
+        table('7.5'),
+        '',
+        table('8.5'),
+        '',
+        'After the tables.',
+      ].join('\n');
+      const t = await typesetMarkdown(service, standIn('limit.md'), 'limit.md', text);
+      summary(`two-column-limit ${name}`, t);
+      assert.match(t.conversion.latex, /\\mdcell\{\\testrule\{7\.5\}\}/);
+      assertClean(name, t);
+      assert.doesNotMatch(t.result.log, /Overfull \\hbox/);
+      const measuring = /^(\\mdsetwrapwide\{[^\n]*\})%$/gm;
+      const latex = t.conversion.latex.replace(measuring, '$1\\typeout{mdwide=\\ifmdwide yes\\else no\\fi}%');
+      const job = { ...t.prepared.job, id: t.prepared.job.id + 300000, files: t.prepared.job.files.map((f) => (f.path === t.prepared.job.main ? { ...f, data: new TextEncoder().encode(latex) } : f)) };
+      const { result } = await service.compile(job);
+      assert.deepEqual(result.log.match(/mdwide=(yes|no)/g)?.slice(-2), ['mdwide=yes', 'mdwide=no']);
+    });
+  }
+
+  // A narrow table that waits behind a spanning one near the end of the document: both must print. acmart balances
+  // the last page's columns at the end and can drop such a table, so acmart's tables do not span; in the classes
+  // that do span, the waiting table prints after the spanning one.
+  for (const [name, head] of [
+    ['acmart sigconf', 'documentclass: acmart'],
+    ['IEEEtran', 'documentclass: IEEEtran'],
+    ['revtex reprint', 'documentclass: revtex4-2\nclassoption: [reprint, aps]'],
+    ['elsarticle 5p', 'documentclass: elsarticle\nclassoption: [5p]'],
+    ['article twocolumn', 'documentclass: article\nclassoption: [twocolumn]'],
+  ]) {
+    it(`a narrow table after a spanning one at the end of the document is in the PDF (${name})`, async () => {
+      const para = 'The wind came from the west on most days of the month, and the rain gauge filled slowly overnight. '.repeat(4);
+      const head12 = Array.from({ length: 12 }, (_, k) => `Day ${k + 1}`);
+      const text = [
+        '---',
+        'title: Weather at the end',
+        'author: A. Gardener',
+        head,
+        '---',
+        '',
+        ...Array.from({ length: 14 }, (_, k) => [`${para}Paragraph ${k + 1}.`, '']).flat(),
+        'Table: Rain on twelve days {#tbl:twelve}',
+        '',
+        `| ${head12.join(' | ')} |`,
+        `|${'--:|'.repeat(12)}`,
+        `| ${head12.map((_, k) => (k * 1.5).toFixed(1)).join(' | ')} |`,
+        '',
+        'The tools are in [@tbl:tools].',
+        '',
+        'Table: Garden tools {#tbl:tools}',
+        '',
+        '| Tool | Use |',
+        '|:--|:--|',
+        '| Rake | Leaves |',
+        '',
+        'The last line of the notes.',
+      ].join('\n');
+      const t = await typesetMarkdown(service, standIn('end.md'), 'end.md', text);
+      summary(`two-column-end ${name}`, t);
+      assert.equal(/mdifwide/.test(t.conversion.latex), name !== 'acmart sigconf');
+      assertClean(name, t);
+      assert.doesNotMatch(t.result.log, /There were undefined references|Float\(s\) lost|Too many unprocessed floats/);
+      // Captions in any case (IEEEtran sets them in capitals).
+      const flat = squeeze(await pdfText(t.result.pdf as Uint8Array)).toLowerCase();
+      for (const s of ['gardentools', 'rake', 'leaves', 'rainontwelvedays', 'day12', 'thelastlineofthenotes.']) {
+        assert.ok(flat.includes(s), `${name}: "${s}" is not in the PDF's text`);
+      }
+      assert.ok(!flat.includes('??'), `${name}: a reference prints as ??`);
+      if (name === 'acmart sigconf') {
+        // The check is real: with the twelve-day table as a table*, acmart drops the tools table.
+        const spanning = t.conversion.latex.replace('\\begin{table}[htbp]', '\\begin{table*}[tp]').replace('\\end{table}', '\\end{table*}');
+        const job = { ...t.prepared.job, id: t.prepared.job.id + 400000, files: t.prepared.job.files.map((f) => (f.path === t.prepared.job.main ? { ...f, data: new TextEncoder().encode(spanning) } : f)) };
+        const lost = squeeze(await pdfText((await service.compile(job)).result.pdf as Uint8Array));
+        assert.ok(lost.includes('Day12') && !lost.includes('Leaves'), 'acmart kept the tools table behind a table*: the test would prove nothing');
+      }
+    });
+  }
+
+  for (const [name, options] of [
+    ['revtex preprint', 'classoption: [preprint, aps, prb]'],
+    ['article', 'documentclass: article'],
+  ]) {
+    it(`the same tables in one column (${name}): no table*, no TeX error, no overfull box`, async () => {
+      const text = read('two-column-tables.md').replace(name === 'article' ? /^documentclass: .*\nclassoption: .*$/m : /^classoption: .*$/m, options);
+      const t = await typesetMarkdown(service, standIn('two-column-tables.md'), 'two-column-tables.md', text);
+      summary(`two-column-tables ${name}`, t);
+      assert.doesNotMatch(t.conversion.latex, /table\*|mdsetwide|mdsetwrapwide|ifmdwide/);
+      assertClean(name, t);
+      assert.doesNotMatch(t.result.log, /Overfull \\hbox/);
+    });
+  }
 
   it('one plain warning per unsupported construct, on its line, and no TeX error', async () => {
     const t = await typesetMarkdown(service, standIn('unsupported.md'), 'unsupported.md', read('unsupported.md'));
