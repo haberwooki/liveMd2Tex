@@ -228,7 +228,7 @@ export class EngineService implements CompileBackend {
       this.loaded = undefined;
       this.host = undefined;
       await host.stop().catch(() => undefined);
-      const message = `The TeX engine could not be loaded: ${err instanceof Error ? err.message : String(err)}. Run "Compile this document now" to try again.`;
+      const message = `The TeX engine could not be loaded: ${err instanceof Error ? err.message : String(err)}. Run "Compile This Document" to try again.`;
       this.failure = { key, message };
       this.options.log(message);
       throw new EngineUnavailableError(message, true);

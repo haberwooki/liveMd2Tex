@@ -6,7 +6,7 @@
 import type MarkdownIt from 'markdown-it';
 import { latexLength, type Attributes } from './attributes';
 import { Diagnostics } from './diagnostics';
-import { Emitter, markFromLine } from './emitter';
+import { Emitter, markFromLine, stripLineMarks } from './emitter';
 import {
   CLOSED_EM_DASH,
   DEFAULT_TEXT_OPTIONS,
@@ -93,7 +93,14 @@ export type Feature =
   | 'missing-image'
   | 'float'
   | 'line-block'
-  | 'missing-char';
+  | 'missing-char'
+  | 'wrap-cell';
+
+/**
+ * Classes whose tabular code does not fit the array package that tabularx loads. REVTeX's ltxutil.sty puts its
+ * own older versions of the array internals in place at \begin{document}; X and p columns then fail or hang.
+ */
+const OLD_ARRAY_CLASSES = /^revtex4(-[12])?$/;
 
 export interface WriterOptions {
   meta: DocumentMeta;
@@ -115,7 +122,7 @@ export interface InlineContext {
   inHeading?: boolean;
   inCaption?: boolean;
   inTable?: boolean;
-  /** The column breaks lines (an X column), so <br> may become \newline. */
+  /** The column breaks lines (an X column, or a box under REVTeX), so <br> may become \newline. */
   cellBreaks?: boolean;
   /** Source line used for diagnostics from this inline run. */
   line: number;
@@ -745,9 +752,21 @@ export class LatexWriter {
     );
     const wide = columns > 1 && width.reduce((a, b) => a + b, 0) > 90;
     const specs = aligns.map((a, k) => (wide && width[k] > 24 && !numeric[k] ? 'L' : a === 'center' ? 'c' : a === 'right' ? 'r' : 'l'));
-    const usesX = specs.includes('L');
+    const wraps = specs.map((s) => s === 'L');
+    // Under REVTeX a wrapping column is an l column whose cells are top-aligned boxes of a fixed width
+    // (\mdwrapcell). The boxes share what is left of \linewidth after the column gaps and the other columns.
+    const boxed = wraps.includes(true) && OLD_ARRAY_CLASSES.test(this.meta.documentclass);
+    const usesX = wraps.includes(true) && !boxed;
     if (usesX) {
       this.features.add('tabularx');
+    }
+    if (boxed) {
+      this.features.add('wrap-cell');
+      wraps.forEach((w, k) => {
+        if (w) {
+          specs[k] = 'l';
+        }
+      });
     }
     const first = this.first(open);
     const last = this.last(open);
@@ -763,24 +782,35 @@ export class LatexWriter {
       this.out.line('\\begin{center}', first);
       this.out.indent();
     }
-    this.out.line(usesX ? `\\begin{tabularx}{\\linewidth}{@{}${specs.join('')}@{}}` : `\\begin{tabular}{@{}${specs.join('')}@{}}`, first);
-    this.out.line('\\toprule', first);
-    const renderRow = (r: (typeof rows)[number]) =>
+    // The cells of the rows that are written, converted once, in row order.
+    const headerEmpty = !headerRow || headerRow.cells.every((c) => c.inline.content.trim() === '');
+    const written = rows.filter((r) => !r.header || !headerEmpty);
+    const texts = written.map((r) =>
       Array.from({ length: columns }, (_, k) => {
         const cell = r.cells[k];
-        return cell ? this.inline(cell.inline.children ?? [], { inTable: true, cellBreaks: specs[k] === 'L', line: r.line }) : '';
-      }).join(' & ') + ' \\\\';
-    const headerEmpty = !headerRow || headerRow.cells.every((c) => c.inline.content.trim() === '');
-    for (const r of rows) {
-      if (r.header) {
-        if (!headerEmpty) {
-          this.out.line(renderRow(r), r.line);
-          this.out.line('\\midrule', r.line + 1);
+        return cell ? this.inline(cell.inline.children ?? [], { inTable: true, cellBreaks: wraps[k], line: r.line }) : '';
+      }),
+    );
+    if (boxed) {
+      // TeX measures every non-empty cell of each column that does not wrap (\mdkeepcolumn, \mdcell) and keeps
+      // the widest; the wrapping columns share the rest. Line marks are dropped: the measured copy has no line.
+      for (let k = 0; k < columns; k++) {
+        const cells = wraps[k] ? [] : texts.map((row) => stripLineMarks(row[k]).replace(/\n/g, ' ')).filter((t) => t.trim() !== '');
+        if (cells.length > 0) {
+          this.out.line(`\\mdkeepcolumn{${cells.map((t) => `\\mdcell{${t}}`).join('')}}`, first);
         }
-      } else {
-        this.out.line(renderRow(r), r.line);
       }
+      this.out.line(`\\mdsetcolwidth{${2 * (columns - 1)}\\tabcolsep}{${wraps.filter((w) => w).length}}`, first);
     }
+    this.out.line(usesX ? `\\begin{tabularx}{\\linewidth}{@{}${specs.join('')}@{}}` : `\\begin{tabular}{@{}${specs.join('')}@{}}`, first);
+    this.out.line('\\toprule', first);
+    const rowLine = (row: string[]) => row.map((text, k) => (boxed && wraps[k] && text.trim() !== '' ? `\\mdwrapcell{${text}}` : text)).join(' & ') + ' \\\\';
+    written.forEach((r, i) => {
+      this.out.line(rowLine(texts[i]), r.line);
+      if (r.header) {
+        this.out.line('\\midrule', r.line + 1);
+      }
+    });
     this.out.line('\\bottomrule', last);
     this.out.line(`\\end{${env}}`, last);
     this.out.dedent();

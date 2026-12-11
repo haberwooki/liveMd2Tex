@@ -1,4 +1,4 @@
-// The starting documents of "New document from template" (docs/DESIGN.md#help-for-new-users, #presets): LaTeX
+// The starting documents of "New Document from Template" (docs/DESIGN.md#help-for-new-users, #presets): LaTeX
 // documents for the standard classes (article, report, beamer) and three journal classes (REVTeX, IEEEtran,
 // elsarticle), and Markdown documents for the converter's templates, its class templates and the example preset.
 // Every one compiles with the core data alone (test/engine/newDocuments.test.ts); the packages they need that are

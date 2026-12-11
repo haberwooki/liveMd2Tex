@@ -1,6 +1,6 @@
 // The package commands (docs/DESIGN.md#engine-and-data): "Install Extra Packages" (VS Code's own Extensions view),
-// "Add a package from a file" (a .sty, .cls, .dtx with .ins, or a CTAN .zip; a .dtx is built with docstrip on the
-// bundled engine as a tool job) and "Report a missing package" (the issue tracker, through VS Code's link prompt).
+// "Add a Package from a File" (a .sty, .cls, .dtx with .ins, or a CTAN .zip; a .dtx is built with docstrip on the
+// bundled engine as a tool job) and "Report a Missing Package" (the issue tracker, through VS Code's link prompt).
 
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
@@ -39,12 +39,12 @@ export class PackageCommands {
     await vscode.commands.executeCommand('workbench.extensions.search', `@id:${EXTRA_DATA_ID}`);
   }
 
-  /** "Add a package from a file": the user picks a .sty, .cls, .dtx with .ins, or a CTAN .zip. */
+  /** "Add a Package from a File": the user picks a .sty, .cls, .dtx with .ins, or a CTAN .zip. */
   async addPackageFromFile(): Promise<void> {
     const picked = await vscode.window.showOpenDialog({
       canSelectMany: true,
       openLabel: 'Add package',
-      title: `${DISPLAY_NAME}: Add a package from a file (.sty, .cls, .dtx with .ins, or a .zip from CTAN)`,
+      title: `${DISPLAY_NAME}: Add a Package from a File (.sty, .cls, .dtx with .ins, or a .zip from CTAN)`,
       filters: { 'TeX packages': ['sty', 'cls', 'dtx', 'ins', 'zip', 'bst', 'clo', 'cfg', 'def', 'fd'] },
     });
     if (!picked?.length) {
@@ -133,7 +133,7 @@ export class PackageCommands {
     return { packages: prepared.packages, built: prepared.built };
   }
 
-  /** "Report a missing package": the issue tracker in the browser, through VS Code's own link prompt. */
+  /** "Report a Missing Package": the issue tracker in the browser, through VS Code's own link prompt. */
   async reportMissingPackage(): Promise<void> {
     const name = await vscode.window.showInputBox({ title: 'Which package is missing?', prompt: 'The package name, for example siunitx' });
     if (name === undefined) {

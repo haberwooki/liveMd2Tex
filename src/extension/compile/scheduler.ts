@@ -15,10 +15,9 @@
 //   is logged, cancelled and released, so one stuck compile never stops all the others.
 // - Time comes from options.now and the timers from options.setTimer and clearTimer, so tests can run the
 //   scheduler on a fake clock.
-// - Tool jobs (runTool): other work for the engine, such as building a package's .ins file for "Add a package
-//   from a file". They take the same single slot, before waiting compiles; a compile never cancels a tool job and
-//   a tool job never cancels a compile, because the engine runs one job at a time and a new job would cancel the
-//   running one.
+// - Tool jobs (runTool): other work for the engine, such as building a package's .ins file for "Add a Package from a
+//   File". They take the same single slot, before waiting compiles; a compile never cancels a tool job and a tool job
+//   never cancels a compile, because the engine runs one job at a time and a new job would cancel the running one.
 
 export type PassKind = 'quick' | 'full';
 export type Trigger = 'edit' | 'save' | 'file' | 'command' | 'rerun';

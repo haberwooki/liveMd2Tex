@@ -1,6 +1,6 @@
 // Package help in VS Code (docs/DESIGN.md#testing): a corpus document whose packages are in the Extra Packages add-on
 // (P7: memoir and biblatex) is told what is missing before it compiles, then reaches a PDF through the Extra Packages
-// route, with the add-on installed from its VSIX into the throwaway profile. "Add a package from a file" takes the CTAN
+// route, with the add-on installed from its VSIX into the throwaway profile. "Add a Package from a File" takes the CTAN
 // ZIP (REVTeX, for P2 without its own copies) and a .dtx with its .ins built by docstrip. The compile command answers
 // with its own compile, never an older one still running. Uses the compile-route workspace and the add-on VSIX that
 // scripts/run-integration.mjs prepares (the pinned extra-data package, or LIVEMD2TEX_EXTRA_DATA); the add-on route
@@ -118,7 +118,7 @@ describe('package help in VS Code', function () {
     assert.ok(tex.some((d) => d.source === 'TeX' && /memoir\.cls is in package memoir, in the Extra Packages add-on/.test(d.message)), tex.map((d) => d.message).join('\n'));
   });
 
-  it('"Add a package from a file" with the CTAN ZIP: the same document reaches a PDF', async function () {
+  it('"Add a Package from a File" with the CTAN ZIP: the same document reaches a PDF', async function () {
     const zip = path.join(assets, 'ctan-revtex', 'revtex.tds.zip');
     if (!existsSync(zip)) {
       this.skip();

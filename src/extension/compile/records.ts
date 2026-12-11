@@ -63,6 +63,8 @@ export interface CompileRecord {
   /** What happened to the early run of the document when this job came (docs/DESIGN.md#live-behaviour). */
   early?: EarlyOutcome;
   error?: string;
+  /** The "could not compile" pop-up was shown for this compile's error (only a thrown error shows one). */
+  errorShown?: boolean;
 }
 
 /** The records kept in memory, and the event each finished compile fires. */
@@ -89,13 +91,19 @@ export class CompileRecords implements vscode.Disposable {
    */
   nextFinished(key: string, from = 0): Promise<CompileRecord> {
     return new Promise((resolve) => {
-      const sub = this.onCompiled((record) => {
-        if (record.root === key && !record.cancelled && record.generation >= from) {
-          sub.dispose();
-          resolve(record);
-        }
-      });
+      this.onNextFinished(key, from, resolve);
     });
+  }
+
+  /** Calls `then` once, with the record nextFinished would give. Disposing the result stops the wait. */
+  onNextFinished(key: string, from: number, then: (record: CompileRecord) => void): vscode.Disposable {
+    const sub = this.onCompiled((record) => {
+      if (record.root === key && !record.cancelled && record.generation >= from) {
+        sub.dispose();
+        then(record);
+      }
+    });
+    return sub;
   }
 
   dispose(): void {

@@ -1,4 +1,4 @@
-// "New document from template" (docs/DESIGN.md#help-for-new-users): the user picks a starting document
+// "New Document from Template" (docs/DESIGN.md#help-for-new-users): the user picks a starting document
 // (catalog.ts) and a place; the extension makes a new folder there with the document and what it needs (its
 // bibliography, a preset), opens the main file and shows its preview. Nothing is overwritten (place.ts): the folder
 // gets a free name (paper, paper-2, ...), a parent that cannot be listed or a folder that is already there is
@@ -88,7 +88,7 @@ export async function newDocument(extensionUri: vscode.Uri, id?: string, parent?
     (
       await vscode.window.showQuickPick(
         TEMPLATES.map((t) => ({ label: t.label, description: t.kind === 'tex' ? 'LaTeX' : 'Markdown', detail: t.detail, template: t })),
-        { title: 'New document from template', placeHolder: 'Pick a starting document', matchOnDetail: true },
+        { title: 'New Document from Template', placeHolder: 'Pick a starting document', matchOnDetail: true },
       )
     )?.template;
   if (!template) {

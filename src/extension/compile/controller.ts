@@ -7,7 +7,8 @@
 //   - outputs.ts: the PDF next to the source, the Problems panel, the missing-package notices;
 //   - previews.ts: the preview panels and the one rule for bringing one to the front;
 //   - records.ts, status.ts, trust.ts, settings.ts: the records, the status bar, Restricted Mode, the settings;
-//   - ../packages/commands.ts: Install Extra Packages, Add a package from a file, Report a missing package.
+//   - noPdfNote.ts: the note a compile command gives when its compile made no PDF;
+//   - ../packages/commands.ts: Install Extra Packages, Add a Package from a File, Report a Missing Package.
 //
 // A preview the user closed stays closed while its document stays open, until a command opens it;
 // the compile records keep the last 200, and a target with no preview and no editor tab is forgotten
@@ -17,13 +18,15 @@ import * as vscode from 'vscode';
 import { COMMAND_PREFIX, DISPLAY_NAME } from '../../shared/identity';
 import { DataResolver } from '../engine/dataResolver';
 import type { EngineService } from '../engine/engineService';
-import { isMarkdownDocument, isTexDocument } from '../languages';
+import { isMarkdownDocument, isTexDocument, planPreview } from '../languages';
 import { ConversionService } from '../markdown/conversion';
 import { PackageCommands } from '../packages/commands';
 import { SyncService } from '../sync/syncService';
 import type { PreviewPanel } from '../viewer/previewPanel';
 import { DocumentEvents } from './events';
+import { noPdfAction, SHOW_LOG, SHOW_PROBLEMS } from './noPdfNote';
 import { MissingNotices, ProblemsPanel } from './outputs';
+import { previewClickAction, statusKeyFromArgument } from './previewClick';
 import { Previews } from './previews';
 import { CompileRecords, type CompileRecord } from './records';
 import { CompileRunner } from './runner';
@@ -32,6 +35,7 @@ import { config } from './settings';
 import { StatusItems } from './status';
 import { Targets } from './targets';
 import { Trust } from './trust';
+import { decideCompile, pickViewer, titleBarClick, type Candidate } from '../viewer/viewerTarget';
 
 export { MAX_RECORDS, type CompileRecord } from './records';
 export { setRestrictedAnswerForTests } from './trust';
@@ -54,6 +58,8 @@ export class TexCompiler implements vscode.Disposable {
   private readonly scheduler: CompileScheduler;
   private readonly events: DocumentEvents;
   private readonly disposables: vscode.Disposable[] = [];
+  /** Per document, a compile command's wait for the compile that replaced its own (answer). */
+  private readonly follows = new Map<string, vscode.Disposable>();
   private disposing = false;
 
   constructor(
@@ -200,6 +206,7 @@ export class TexCompiler implements vscode.Disposable {
     if (!target || this.disposing || this.previews.has(key) || this.scheduler.runningKey === key || this.targets.shownInTabs(key)) {
       return;
     }
+    this.stopFollow(key);
     this.previews.forget(key);
     this.scheduler.forget(key);
     this.sync.forget(key);
@@ -215,32 +222,110 @@ export class TexCompiler implements vscode.Disposable {
 
   // ---- Commands --------------------------------------------------------------------------------------
 
-  /** The command: a full compile of the active document now, with its PDF written (Markdown: open its preview). */
-  async compileActive(): Promise<CompileRecord | undefined> {
+  /**
+   * The command: a full compile of the active document now, with its PDF written (Markdown: open its preview).
+   * The active text editor comes first. With no .tex or Markdown editor, the active preview's document is compiled
+   * (no text editor is active while a preview has focus). A click on a preview's title bar passes that editor's
+   * resource: it names the preview, even when a text editor is open (viewerTarget.ts).
+   */
+  async compileActive(titleBarArg?: unknown): Promise<CompileRecord | undefined> {
+    const click = titleBarClick(titleBarArg);
     const doc = vscode.window.activeTextEditor?.document;
-    if (doc && isMarkdownDocument(doc)) {
-      return this.openMarkdownPreview();
+    const candidates = this.previews.candidates();
+    // Without a click only the active preview counts; with one, a lone visible preview is the one clicked.
+    const picked = pickViewer(
+      candidates.map((c) => (click ? c : { ...c, visible: false })),
+      click,
+    );
+    const target = picked && picked !== 'ambiguous' ? this.targets.get(picked.item.key) : undefined;
+    const choice = decideCompile({
+      click,
+      textKind: !doc ? undefined : isMarkdownDocument(doc) ? 'markdown' : isTexDocument(doc) ? 'tex' : 'other',
+      preview: picked === 'ambiguous' ? picked : picked ? { key: picked.item.key } : undefined,
+      previewHasTarget: target !== undefined,
+    });
+    if (choice.kind === 'preview' && target) {
+      return target.source === 'markdown' ? this.compileMarkdown(target.uri) : this.compileTex(async () => target.uri);
     }
-    if (!doc || !isTexDocument(doc)) {
-      void vscode.window.showWarningMessage('Open a .tex file to compile it.');
+    if (choice.kind === 'ambiguous') {
+      void vscode.window.showInformationMessage('Several previews are showing. Click the one to compile, then try again.');
       return undefined;
     }
+    if (choice.kind === 'text' && doc) {
+      return choice.doc === 'markdown' ? this.openMarkdownPreview() : this.compileTex(() => this.targets.resolveRoot(doc), doc);
+    }
+    void vscode.window.showWarningMessage('Open a .tex file to compile it.');
+    return undefined;
+  }
+
+  /** A full compile of the .tex root `root` now; `doc` is the editor's document that named it, if any. */
+  private async compileTex(findRoot: () => Promise<vscode.Uri>, doc?: vscode.TextDocument): Promise<CompileRecord | undefined> {
     if (!(await this.trust.allowedManually())) {
       return undefined;
     }
-    const target = this.targets.texTarget(await this.targets.resolveRoot(doc));
+    const target = this.targets.texTarget(await findRoot());
     const key = target.key;
     // The command is the user's way to start over: a fresh read of the folder, and a new try at the engine.
     this.targets.cacheFor(target)?.clear();
     this.engine.retry();
     this.previews.reopen(key);
-    this.targets.rootOf.set(doc.uri.toString(), key);
+    if (doc) {
+      this.targets.rootOf.set(doc.uri.toString(), key);
+    }
+    this.stopFollow(key);
     this.scheduler.request(key, true);
-    return this.recordBook.nextFinished(key, this.scheduler.generation(key));
+    return this.answer(await this.recordBook.nextFinished(key, this.scheduler.generation(key)));
   }
 
   /**
-   * The "Open LaTeX preview" command for a Markdown file: convert, typeset and show it now, and again after
+   * A compile command's record, after the note for a compile that made no PDF (noPdfNote.ts). When a newer event
+   * replaced the compile, the note waits for the next compile of the document instead; the command does not. The
+   * note is not awaited either: neither the command nor the compile queue waits for a click.
+   */
+  private answer(record: CompileRecord, follows = 0): CompileRecord {
+    const key = record.root;
+    const action = noPdfAction({
+      label: record.main,
+      cancelled: record.cancelled,
+      superseded: this.scheduler.generation(key) > record.generation,
+      follows,
+      pdf: record.pdfBytes > 0,
+      errorShown: record.errorShown === true,
+      engineError: record.errorShown ? undefined : record.error,
+      errors: record.errors,
+      previewOpen: this.previews.isOpen(key),
+    });
+    if (action.kind === 'follow') {
+      // One wait per document: it ends with that compile, a newer command, or the document being forgotten.
+      this.follows.get(key)?.dispose();
+      this.follows.set(
+        key,
+        this.recordBook.onNextFinished(key, record.generation + 1, (next) => {
+          this.follows.delete(key);
+          this.answer(next, follows + 1);
+        }),
+      );
+    } else if (action.kind === 'note') {
+      void vscode.window.showWarningMessage(action.note.text, ...action.note.buttons).then((choice) => {
+        if (choice === SHOW_PROBLEMS) {
+          // Opens the Problems view; the "View: Show Problems" command would close it if it had the focus.
+          void vscode.commands.executeCommand('workbench.panel.markers.view.focus');
+        } else if (choice === SHOW_LOG) {
+          void vscode.commands.executeCommand(`${COMMAND_PREFIX}.showLog`);
+        }
+      });
+    }
+    return record;
+  }
+
+  /** A newer command, or a forgotten document, ends the wait an earlier command left for its note. */
+  private stopFollow(key: string): void {
+    this.follows.get(key)?.dispose();
+    this.follows.delete(key);
+  }
+
+  /**
+   * The "Open LaTeX Preview" command for a Markdown file: convert, typeset and show it now, and again after
    * each pause and save for the rest of the session.
    */
   async openMarkdownPreview(): Promise<CompileRecord | undefined> {
@@ -249,23 +334,91 @@ export class TexCompiler implements vscode.Disposable {
       void vscode.window.showWarningMessage('Open a Markdown file to see its LaTeX preview.');
       return undefined;
     }
+    this.previews.ask(doc.uri.toString());
+    const record = await this.compileMarkdown(doc.uri);
+    if (record === undefined) {
+      this.previews.unask(doc.uri.toString());
+    }
+    return record;
+  }
+
+  private async compileMarkdown(uri: vscode.Uri): Promise<CompileRecord | undefined> {
     if (!(await this.trust.allowedManually())) {
       return undefined;
     }
-    this.targets.markdownOptIn.add(doc.uri.toString());
-    const target = this.targets.markdownTarget(doc.uri);
+    this.targets.markdownOptIn.add(uri.toString());
+    const target = this.targets.markdownTarget(uri);
     const key = target.key;
-    // As for .tex (compileActive): the command starts over, with a fresh read and a new try at the engine
+    // As for .tex (compileTex): the command starts over, with a fresh read and a new try at the engine
     // and a fresh conversion.
     this.targets.cacheFor(target)?.clear();
     this.engine.retry();
-    this.conversions.forget(doc.uri);
+    this.conversions.forget(uri);
     this.previews.reopen(key);
+    this.stopFollow(key);
     this.scheduler.request(key, true);
-    return this.recordBook.nextFinished(key, this.scheduler.generation(key));
+    return this.answer(await this.recordBook.nextFinished(key, this.scheduler.generation(key)));
   }
 
-  async showPreview(): Promise<void> {
+  /**
+   * The command, for a .tex or a Markdown file: bring the preview of the active document forward, or make it. A
+   * menu passes the file's URI (the Explorer has not necessarily opened it): the file is shown in the editor
+   * first, then it is the active document. The status bar passes the
+   * preview key of the document its state is about (`statusKey`, see previewClick.ts): that preview comes
+   * forward in its own column whatever editor is active. While that document compiles, a click starts and
+   * stops nothing: it lets the running compile open the preview. Without a preview the document is shown
+   * (unless the active editor belongs to it) and compiled, as the command does for it. The command asks for
+   * the preview (previews.ts, ask), so the compile opens it even when `openPreviewOnCompile` is off.
+   */
+  async showPreview(arg?: unknown): Promise<void> {
+    const statusKey = statusKeyFromArgument(arg);
+    if (statusKey !== undefined) {
+      const open = this.previews.get(statusKey);
+      const activeDoc = vscode.window.activeTextEditor?.document;
+      const action = previewClickAction({
+        panelOpen: open !== undefined && !open.isDisposed,
+        compiling: this.scheduler.runningKey === statusKey,
+        activeEditorIsDocument: activeDoc !== undefined && (await this.previewKeyFor(activeDoc)) === statusKey,
+      });
+      if (action === 'reveal' && open) {
+        open.panel.reveal(undefined, true);
+        return;
+      }
+      if (action === 'ask') {
+        this.previews.ask(statusKey);
+        return;
+      }
+      if (action === 'show-and-compile') {
+        try {
+          await vscode.window.showTextDocument(vscode.Uri.parse(statusKey));
+        } catch (err) {
+          this.log.debug(`show preview: ${String(err)}`);
+          void vscode.window.showWarningMessage('The document of this preview could not be opened.');
+          return;
+        }
+      }
+    } else {
+      // Only a real vscode.Uri is a file from a menu.
+      const uri = arg instanceof vscode.Uri ? arg : undefined;
+      const open = new Map(vscode.workspace.textDocuments.map((d) => [d.uri.toString(), isTexDocument(d) || isMarkdownDocument(d)] as const));
+      const plan = planPreview(uri && { path: uri.path, key: uri.toString() }, vscode.window.activeTextEditor?.document.uri.toString(), open);
+      if (plan.kind === 'refuse') {
+        void vscode.window.showWarningMessage('Open a .tex or Markdown file to see its preview.');
+        return;
+      }
+      if (uri && plan.kind !== 'active') {
+        try {
+          const doc = await vscode.workspace.openTextDocument(uri);
+          // A file already shown in a group is revealed there, not opened a second time. It opens as a normal tab,
+          // not an italic one, because the user chose to work on it and the next click should not replace it.
+          const shown = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === uri.toString());
+          await vscode.window.showTextDocument(doc, { viewColumn: shown?.viewColumn, preview: false });
+        } catch {
+          void vscode.window.showWarningMessage('This file could not be opened.');
+          return;
+        }
+      }
+    }
     const doc = vscode.window.activeTextEditor?.document;
     if (!doc || (!isTexDocument(doc) && !isMarkdownDocument(doc))) {
       void vscode.window.showWarningMessage('Open a .tex or Markdown file to see its preview.');
@@ -274,9 +427,13 @@ export class TexCompiler implements vscode.Disposable {
     const key = isTexDocument(doc) ? (await this.resolveRoot(doc)).toString() : doc.uri.toString();
     const panel = this.previews.get(key);
     if (panel && !panel.isDisposed) {
-      panel.panel.reveal(vscode.ViewColumn.Beside, true);
+      panel.panel.reveal(undefined, true);
     } else {
-      await this.compileActive();
+      this.previews.ask(key);
+      if ((await this.compileActive()) === undefined) {
+        // No compile started (for one, the user said no in Restricted Mode): nothing is waiting for the preview.
+        this.previews.unask(key);
+      }
     }
   }
 
@@ -308,6 +465,11 @@ export class TexCompiler implements vscode.Disposable {
 
   // ---- Previews ---------------------------------------------------------------------------------------
 
+  /** The open document previews, as candidates for the choice of a command's target. */
+  previewCandidates(): Candidate<PreviewPanel>[] {
+    return this.previews.candidates().map((c) => ({ ...c, item: c.item.panel }));
+  }
+
   /** The preview the viewer commands act on: the active one, else a visible one, else the most recently shown. */
   currentPreview(): PreviewPanel | undefined {
     return this.previews.current();
@@ -331,6 +493,9 @@ export class TexCompiler implements vscode.Disposable {
 
   dispose(): void {
     this.disposing = true;
+    for (const key of [...this.follows.keys()]) {
+      this.stopFollow(key);
+    }
     this.previews.dispose();
     this.targets.dispose();
     for (const d of this.disposables) {

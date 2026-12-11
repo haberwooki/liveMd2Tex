@@ -2,7 +2,7 @@
 // Extra Packages add-on installed when the tests have it, support.ts extraAddOn), a corpus document whose class and
 // packages are in the add-on (P7: memoir, biblatex) named before the compile with the add-on offered and then reaching
 // a PDF through the Extra Packages route (the real add-on, read the way the extension reads an installed data
-// extension), P2 without its REVTeX files through "Add a package from a file" (the CTAN ZIP), and a real .dtx and .ins
+// extension), P2 without its REVTeX files through "Add a Package from a File" (the CTAN ZIP), and a real .dtx and .ins
 // package from CTAN (tensor) built by docstrip on the bundled engine and loaded, and a bibliography style that the
 // project's class sets, found from the .aux file on the next compile. Needs the staged engine and data
 // (dist/), and the pinned CTAN files; skips without them.
@@ -160,7 +160,7 @@ describe('package help (engine level)', function () {
     assert.match(extra.problem, /built from TeX Live 2025, but this version of the extension uses TeX Live 2026/);
   });
 
-  it('"Add a package from a file" with the CTAN ZIP: P2 reaches a PDF from the user\'s package folder', async () => {
+  it('"Add a Package from a File" with the CTAN ZIP: P2 reaches a PDF from the user\'s package folder', async () => {
     const zip = readFileSync(path.join(assets, 'ctan-revtex', 'revtex.tds.zip'));
     const prepared = await preparePackages([{ name: 'revtex.tds.zip', data: new Uint8Array(zip) }], runIns);
     assert.deepEqual(prepared.packages, ['revtex']);
@@ -176,7 +176,7 @@ describe('package help (engine level)', function () {
   });
 
   it('a package of the user\'s folder loaded where the scan cannot see it: compiled again with it after "not found"', async () => {
-    // A one-file package, added the way "Add a package from a file" adds it, in a folder of its own.
+    // A one-file package, added the way "Add a Package from a File" adds it, in a folder of its own.
     const prepared = await preparePackages([{ name: 'hiddenpkg.sty', data: new TextEncoder().encode('\\ProvidesPackage{hiddenpkg}\n\\newcommand\\hiddenword{Found}\n') }], runIns);
     const user = new UserPackages(path.join(tmp, 'globalStorage', 'hidden-packages'));
     await user.add(prepared);
@@ -202,7 +202,7 @@ describe('package help (engine level)', function () {
   });
 
   it('a TikZ library of the user\'s folder asked for in a file the scan cannot reach: compiled again with it', async () => {
-    // A TikZ library of one file, added the way "Add a package from a file" adds it.
+    // A TikZ library of one file, added the way "Add a Package from a File" adds it.
     const library = '\\def\\mylibword{Found}\n';
     const prepared = await preparePackages([{ name: 'tikzlibrarymylib.code.tex', data: new TextEncoder().encode(library) }], runIns);
     const user = new UserPackages(path.join(tmp, 'globalStorage', 'tikz-packages'));

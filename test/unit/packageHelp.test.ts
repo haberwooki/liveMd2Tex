@@ -512,7 +512,7 @@ describe('the preamble scan finds a bibliography style that a class sets', () =>
     assert.deepEqual(
       diagnosticsFor(result, { ...prepared, packageScan: scan }).map((d) => d.message),
       [
-        `"nowhere.bst" (bibliography style nowhere) is not inside the installed packages. Add it with "liveMd2Tex: Add a package from a file" (download it from CTAN: https://ctan.org/pkg/nowhere), or put a copy in the project folder.`,
+        `"nowhere.bst" (bibliography style nowhere) is not inside the installed packages. Add it with "liveMd2Tex: Add a Package from a File" (download it from CTAN: https://ctan.org/pkg/nowhere), or put a copy in the project folder.`,
         "I couldn't open style file cmpj.bst (cmpj.bst is in package cmpj, in the Extra Packages add-on)",
       ],
     );
@@ -617,7 +617,7 @@ describe('the preamble scan resolves through the data sets', () => {
     );
     assert.equal(
       missingMessage({ ...base, file: 'foo.sty', package: 'foo' }),
-      '"foo.sty" (package foo) is not inside the installed packages. Add it with "liveMd2Tex: Add a package from a file" (download it from CTAN: https://ctan.org/pkg/foo), or put a copy in the project folder.',
+      '"foo.sty" (package foo) is not inside the installed packages. Add it with "liveMd2Tex: Add a Package from a File" (download it from CTAN: https://ctan.org/pkg/foo), or put a copy in the project folder.',
     );
   });
 });
@@ -665,7 +665,7 @@ describe('data sets must fit the engine', () => {
   });
 });
 
-describe('"Add a package from a file" prepares the files', () => {
+describe('"Add a Package from a File" prepares the files', () => {
   it('places files by kind', () => {
     assert.equal(texmfPathFor('foo', 'foo.sty'), 'tex/latex/foo/foo.sty');
     assert.equal(texmfPathFor('foo', 'foo.bst'), 'bibtex/bst/foo/foo.bst');

@@ -1,9 +1,10 @@
 // The Markdown exit criteria at Node level (docs/DESIGN.md#testing), on public documents: Markdown typeset through the
 // extension's own route (test/engine/markdownRoute.ts) with zero "Missing character" lines: the Markdown corpus
 // P9, P10, P16 and P17, and the CC0 stand-ins of test/converter/markdownPdf (the XeTeX notes template with its font
-// fallback, accented names in Latin Modern, the example preset's letter mode, the biblatex mapping, one warning
-// per unsupported construct). The PDF's text is read as the viewer reads it (pdf.js). Private documents are
-// typeset the same way by the private test overlay, when there is one. Results (numbers only) go to ../s1_runs/.
+// fallback, accented names in Latin Modern, the example preset's letter mode, the biblatex mapping, wide tables
+// under REVTeX, one warning per unsupported construct). The PDF's text is read as the viewer reads it (pdf.js).
+// Private documents are typeset the same way by the private test overlay, when there is one. Results (numbers
+// only) go to ../s1_runs/.
 
 import * as assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -149,6 +150,59 @@ describe('Markdown typeset through the engine, public documents (Node)', functio
     assert.doesNotMatch(t.result.log, /There were undefined (citations|references)|Citation .* undefined/);
     const text = squeeze(await pdfText(t.result.pdf as Uint8Array));
     assert.ok(text.includes('Callaway1959') || text.includes('Callaway(1959)'), 'the citation did not resolve');
+  });
+
+  // REVTeX replaces the array package's internals with older ones, so tabularx fails there and a p column hangs.
+  // Long cells are boxes in l columns instead; the table fits the column, in one and in two columns.
+  for (const [name, options] of [
+    ['revtex-table', '[reprint, aps, prb]'],
+    ['revtex-table-onecolumn', '[onecolumn, aps, prb]'],
+  ]) {
+    it(`a REVTeX document with wide tables (${options}): a PDF, no TeX error, no overfull box, the cells wrap`, async () => {
+      const text = read('revtex-table.md').replace(/^classoption: .*$/m, `classoption: ${options}`);
+      const t = await typesetMarkdown(service, standIn('revtex-table.md'), 'revtex-table.md', text);
+      summary(name, t);
+      assert.doesNotMatch(t.conversion.latex, /tabularx/);
+      assert.match(t.conversion.latex, /\\mdwrapcell\{/);
+      assertClean(name, t);
+      assert.doesNotMatch(t.result.log, /Overfull \\hbox/);
+      assert.doesNotMatch(t.result.log, /There were undefined (citations|references)/);
+      const pdf = await pdfText(t.result.pdf as Uint8Array);
+      const flat = squeeze(pdf);
+      for (const s of ['TABLEI.Gardentoolsandwhateachisfor', 'Asmallhandtrowel', '3×d', '12.5', 'Fernsandhostasdidwell,withnosign', 'Short']) {
+        assert.ok(flat.includes(s), `${name}: "${s}" is not in the PDF's text`);
+      }
+      // The long cell of the first table is broken over lines: no line holds all of it.
+      const lines = pdf.split('\n');
+      const cell = 'A long-handled spade with a treaded blade for turning over heavy clay soil in early spring';
+      assert.ok(lines.some((l) => l.startsWith('A long-handled spade')), `${name}: the long cell is not in the PDF's text`);
+      assert.ok(!lines.some((l) => l.includes(cell)), `${name}: the long cell did not wrap`);
+    });
+  }
+
+  it('a REVTeX table whose narrow column holds 24 capitals and a footnote: TeX measures it, no overfull box', async () => {
+    const long = 'Words that wrap in the second column of the table, which shares what the first column leaves free.';
+    const text = [
+      '---',
+      'documentclass: revtex4-2',
+      'classoption: [reprint, aps, prb]',
+      '---',
+      '',
+      'Before the table.',
+      '',
+      '| Code | Long text |',
+      '|:--|:--|',
+      `| ABCDEFGHIJKLMNOPQRSTUVWX | ${long} |`,
+      `| A^[A small note.] | ${long} |`,
+    ].join('\n');
+    const t = await typesetMarkdown(service, standIn('capitals.md'), 'capitals.md', text);
+    summary('revtex-table-capitals', t);
+    assert.match(t.conversion.latex, /\\mdkeepcolumn\{\\mdcell\{Code\}\\mdcell\{ABCDEFGHIJKLMNOPQRSTUVWX\}\\mdcell\{A\\footnote/);
+    assertClean('revtex-table-capitals', t);
+    assert.doesNotMatch(t.result.log, /Overfull \\hbox/);
+    const flat = squeeze(await pdfText(t.result.pdf as Uint8Array));
+    assert.ok(flat.includes('ABCDEFGHIJKLMNOPQRSTUVWX'), 'the capitals are not in the PDF text');
+    assert.equal(flat.split('Asmallnote.').length - 1, 1, 'the footnote is not in the PDF text once');
   });
 
   it('one plain warning per unsupported construct, on its line, and no TeX error', async () => {

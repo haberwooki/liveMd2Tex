@@ -11,3 +11,4 @@ Markdown-to-PDF tests (docs/DESIGN.md#testing) and are dedicated to the public d
 | `biblatex.md`, `refs.bib` | the biblatex mapping on bibtex8 |
 | `unsupported.md` | one plain warning per unsupported construct |
 | `tex-error.md` | a TeX error shown on its Markdown line |
+| `revtex-table.md` | wide tables under REVTeX: long cells wrap in boxes, with a caption, a label, math, a citation, bold text and a table reference |

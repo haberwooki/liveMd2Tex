@@ -781,7 +781,7 @@ export function missingMessage(m: MissingFile): string {
     return `${head} is not inside the installed packages. The ${m.offer.label} has it: run "${DISPLAY_NAME}: Install Extra Packages".`;
   }
   return (
-    `${head} is not inside the installed packages. Add it with "${DISPLAY_NAME}: Add a package from a file" ` +
+    `${head} is not inside the installed packages. Add it with "${DISPLAY_NAME}: Add a Package from a File" ` +
     `(download it from CTAN: https://ctan.org/pkg/${encodeURIComponent(m.package)}), or put a copy in the project folder.`
   );
 }

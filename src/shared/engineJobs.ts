@@ -79,7 +79,7 @@ export interface CompileJob {
   readBack?: string[];
   /**
    * Return every file the steps made in the project folder (except logs), as bytes: what a docstrip run of an
-   * .ins file generates ("Add a package from a file", docs/DESIGN.md#engine-and-data).
+   * .ins file generates ("Add a Package from a File", docs/DESIGN.md#engine-and-data).
    */
   returnNewFiles?: boolean;
   /**

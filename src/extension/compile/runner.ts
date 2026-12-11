@@ -1,7 +1,7 @@
 // One compile, from the editors' unsaved text to its record (docs/DESIGN.md#live-behaviour, #engine-and-data): the
 // project files are collected (pipeline.ts), missing packages are announced, the engine compiles, and the result
 // goes to the Problems panel, the preview, SyncTeX, the PDF next to the source on save, the status bar and the
-// log. A Markdown file takes the same road after the converter (src/converter) when the "Open LaTeX preview"
+// log. A Markdown file takes the same road after the converter (src/converter) when the "Open LaTeX Preview"
 // command, its front matter or the folder config asks; its problems are shown on Markdown lines through the line
 // map.
 //
@@ -143,8 +143,8 @@ export class CompileRunner {
     const { log, previews, targets } = this.o;
     const eventAt = request.lastEventAt;
     previews.markFresh(key);
-    this.o.status.set('compiling');
-    this.o.status.show();
+    const subject = { key, label: target.label };
+    this.o.status.set('compiling', {}, subject);
 
     // Unsaved editors inside the project folder are compiled as shown (docs/DESIGN.md#live-behaviour).
     const overrides = new Map<string, Uint8Array>();
@@ -290,7 +290,7 @@ export class CompileRunner {
           }
         }
         record.saveToDoneMs = Math.round(performance.now() - eventAt);
-        if ((config('openPreviewOnCompile', true) && !previews.closedByUserHas(key)) || previews.has(key)) {
+        if (previews.showsOnCompile(key, config('openPreviewOnCompile', true))) {
           const panel = previews.panelFor(key, target.panelTitle);
           // Several documents' previews share the column beside the editor; the one being edited comes to front,
           // unless the user put it in the editor's own group (revealBesideEditor).
@@ -326,11 +326,14 @@ export class CompileRunner {
       const firstTime = err instanceof EngineUnavailableError ? err.firstTime && !this.shownErrors.has(record.error) : !this.shownErrors.has(record.error);
       if (firstTime || request.triggers.includes('command')) {
         this.shownErrors.add(record.error);
+        record.errorShown = true;
         void vscode.window.showErrorMessage(`${DISPLAY_NAME} could not compile ${target.label}: ${record.error}`);
       }
     }
     const seconds = (record.saveToDoneMs / 1000).toFixed(1);
-    this.o.status.set(record.errors > 0 || !record.ok ? 'failed' : 'done', record.errors > 0 ? `${record.errors}` : `${seconds} s`);
+    this.o.status.set(record.errors > 0 || !record.ok ? 'failed' : 'done', { errors: record.errors, seconds }, subject);
+    // The first compile may end while no editor change has shown the item yet.
+    this.o.status.updateVisibility(vscode.window.activeTextEditor, true);
     log.info(
       `${target.label}${target.source === 'markdown' ? ` (as ${mainRel})` : ''}: ${record.pass} pass for ${record.trigger}, ` +
         `generation ${record.generation}; ${record.engine} (${record.engineReason}); ${record.passes} pass(es)${record.bibtexRan ? ' + bibtex8' : ''}; ` +

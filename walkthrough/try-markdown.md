@@ -8,7 +8,8 @@ makes the PDF.
 
 1. Click **Make a Markdown article** on the left, and choose a folder as before.
 2. `article.md` opens with its PDF beside it. The line `latex-preview: true` at the top asks for the PDF. A
-   Markdown file without that line gets a PDF only when you run **Open LaTeX preview**.
+   Markdown file without that line gets a PDF only when you ask for one: click the PDF button at the top right
+   of the editor, or run **Open LaTeX Preview**.
 
 What you can write:
 
@@ -18,7 +19,7 @@ What you can write:
 - LaTeX commands such as `\ref{...}`, which pass through as written;
 - tables, with a caption line such as `Table: Results. {#tbl:results}`.
 
-A click in the PDF goes to the Markdown line. **Show generated LaTeX** opens the converted LaTeX beside the
+A click in the PDF goes to the Markdown line. **Show Generated LaTeX** opens the converted LaTeX beside the
 Markdown. **Export LaTeX** saves it as a `.tex` file next to the Markdown file.
 
 The **Markdown notes** starting document uses XeTeX, so Unicode text and symbols (κ, ≈, ✓) print as written.

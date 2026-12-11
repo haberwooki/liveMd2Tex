@@ -1,4 +1,4 @@
-// "liveMd2Tex: Show licences": opens THIRD_PARTY_NOTICES.md and the package's licence files in read-only text
+// "liveMd2Tex: Show Licences": opens THIRD_PARTY_NOTICES.md and the package's licence files in read-only text
 // documents (a virtual document has no file behind it, so it cannot be saved over the package's own copy). It reads
 // the package's own files through VS Code's file system, so it needs no network, no workspace and no trust.
 // It shows the files. It makes no claim about what any licence requires (docs/DEVELOPING.md, "Licences, notices

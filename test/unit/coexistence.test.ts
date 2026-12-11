@@ -139,7 +139,7 @@ describe('LaTeX Workshop coexistence', () => {
     for (const name of names) {
       assert.match(name, /^`?\$\{COMMAND_PREFIX\}|^COMMAND_PREFIX$/, `a diagnostics collection without our prefix: ${name}`);
     }
-    assert.match(readFileSync(path.join(root, 'src', 'extension', 'viewer', 'previewPanel.ts'), 'utf8'), /createWebviewPanel\(\s*`\$\{COMMAND_PREFIX\}\.viewer`/);
+    assert.match(readFileSync(path.join(root, 'src', 'extension', 'viewer', 'previewPanel.ts'), 'utf8'), /createWebviewPanel\(\s*options\.viewType \?\? `\$\{COMMAND_PREFIX\}\.viewer`/);
   });
 });
 

@@ -1,9 +1,9 @@
 // The Markdown features in the extension host (docs/DESIGN.md#converter):
 //   - the generated-LaTeX view: a read-only virtual document beside the Markdown, updated as the Markdown
-//     changes, with the line map used both ways (the view follows the Markdown cursor; "Go to Markdown source");
+//     changes, with the line map used both ways (the view follows the Markdown cursor; "Go to Markdown Source");
 //   - Export LaTeX: writes the .tex next to the .md, asking first when the target has uncommitted changes
 //     (the Git reader's status, with the CRLF rule) or is not committed at all;
-//   - Compare generated LaTeX with the committed .tex: a diff against the file at HEAD, read with the Git reader;
+//   - Compare Generated LaTeX with Committed .tex: a diff against the file at HEAD, read with the Git reader;
 //   - the HTML view plugin for VS Code's Markdown preview, inert by default.
 // Nothing here starts a process or opens a connection; files are read and written through workspace.fs.
 
@@ -321,7 +321,7 @@ export function registerMarkdownFeatures(context: vscode.ExtensionContext, log: 
         // Never through a link out of the project.
         await writeConfined(writeBoundary(target), target, new TextEncoder().encode(text));
       } catch (err) {
-        void vscode.window.showWarningMessage(`Create folder config: ${err instanceof Error ? err.message : String(err)}`);
+        void vscode.window.showWarningMessage(`Create Folder Config: ${err instanceof Error ? err.message : String(err)}`);
         return;
       }
       await vscode.window.showTextDocument(target);

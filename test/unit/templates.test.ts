@@ -1,8 +1,7 @@
-// "New document from template" (src/extension/templates/catalog.ts; docs/DESIGN.md#help-for-new-users): every starting
-// document exists and ships in the VSIX, the new folder gets a free name, a Markdown document opts in to
-// typesetting, and the preset paper's folder config names the preset. test/engine/newDocuments.test.ts typesets
-// each starting document as the command writes it.
-// That every starting document ships is read from vsce's own file list.
+// "New Document from Template" (src/extension/templates/catalog.ts; docs/DESIGN.md#help-for-new-users): every
+// starting document exists and ships in the VSIX, the new folder gets a free name, a Markdown document opts in to
+// typesetting, and the preset paper's folder config names the preset. test/engine/newDocuments.test.ts typesets each
+// starting document as the command writes it. That every starting document ships is read from vsce's own file list.
 
 import * as assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +15,7 @@ import { importScript, root } from '../support/helpers';
 const read = async (from: string) => new Uint8Array(readFileSync(path.join(root, ...from.split('/'))));
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
 
-describe('New document from template: the catalog', () => {
+describe('New Document from Template: the catalog', () => {
   it('has unique ids and folder names that are plain names; each main file is one of its files', () => {
     assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length);
     for (const t of TEMPLATES) {

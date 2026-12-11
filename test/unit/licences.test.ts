@@ -1,4 +1,4 @@
-// "liveMd2Tex: Show licences" (src/extension/licences/): the list of files it offers, and that the package holds
+// "liveMd2Tex: Show Licences" (src/extension/licences/): the list of files it offers, and that the package holds
 // what it opens. The command itself runs in test/integration/licences.test.ts.
 
 import * as assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ function fakePackage(folders: Record<string, FolderEntry[]>): ListFolder {
 const file = (name: string): FolderEntry => ({ name, folder: false });
 const folder = (name: string): FolderEntry => ({ name, folder: true });
 
-describe('Show licences: the files it offers', () => {
+describe('Show Licences: the files it offers', () => {
   it('lists the notices first, then dist/licenses (INDEX first, the engine folder too), then the core data licences', async () => {
     const list = fakePackage({
       'dist/licenses': [file('MIT.txt'), folder('engine'), file('INDEX.txt'), file('GPL-3.0.txt')],
@@ -55,7 +55,7 @@ describe('Show licences: the files it offers', () => {
   });
 });
 
-describe('Show licences: the package', () => {
+describe('Show Licences: the package', () => {
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
     contributes: { commands: { command: string; title: string; category: string }[] };
   };
@@ -63,7 +63,7 @@ describe('Show licences: the package', () => {
   it('contributes the command with the display name as its category', () => {
     const c = pkg.contributes.commands.find((x) => x.command === 'livemd2tex.showLicences');
     assert.ok(c, 'livemd2tex.showLicences is not contributed');
-    assert.equal(c.title, 'Show licences');
+    assert.equal(c.title, 'Show Licences');
     assert.equal(c.category, 'liveMd2Tex');
   });
 

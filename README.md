@@ -27,7 +27,7 @@ below).
   `inkscapelatex=false` the text is drawn in the PDF instead, in TeX Gyre fonts. Images in the SVG are read only
   from files inside the project folder.
 - Names the packages a document needs and does not have, before it compiles, and says how to get each one.
-- Gets you started: "New document from template" and a walkthrough.
+- Gets you started: "New Document from Template" and a walkthrough.
 
 ## What it never does
 
@@ -44,7 +44,7 @@ below).
 A few things only you can start. VS Code, not the extension, then does them:
 
 - opening a web or e-mail link you click in the PDF, after VS Code's link prompt;
-- opening the CTAN page of a missing package, or "Report a missing package", after the same prompt;
+- opening the CTAN page of a missing package, or "Report a Missing Package", after the same prompt;
 - showing a web image in VS Code's own Markdown preview, when you open that preview;
 - "Install Extra Packages", which opens VS Code's Extensions view on the add-on.
 
@@ -57,7 +57,7 @@ Open the walkthrough: in the Command Palette (Ctrl+Shift+P) run "Welcome: Open W
 started with liveMd2Tex". In a few minutes it shows how to open a sample, see the preview, try Markdown, deal
 with a missing package, and use the extension beside LaTeX Workshop.
 
-"New document from template" (Command Palette, or File > New File) makes a new folder with a starting
+"New Document from Template" (Command Palette, or File > New File) makes a new folder with a starting
 document: a LaTeX article, report or slides; a Physical Review, IEEE or Elsevier paper; or a Markdown article,
 notes, report, journal paper, or two-column paper with the example preset. The new folder never replaces one
 that exists. They are public domain (CC0 1.0), so you can use them for anything.
@@ -74,9 +74,11 @@ a year with TeX Live.
    because it holds the TeX engine and the core TeX data.
 2. In VS Code, open the Extensions view, choose the `...` menu at its top, then "Install from VSIX...", and pick
    the file. Or run `code --install-extension livemd2tex-<version>-preview.vsix` in a terminal.
-3. Open a `.tex` file. It compiles as you type; if no preview shows, open the Command Palette (Ctrl+Shift+P, or
-   Cmd+Shift+P on macOS) and run "liveMd2Tex: Show the PDF preview". For a `.md` file, run "liveMd2Tex: Open
-   LaTeX preview" from the same palette.
+3. Open a `.tex` or `.md` file. A `.tex` file compiles as you type. If no preview shows, click the PDF
+   button at the top right of the editor, press Ctrl+K V (in a Markdown file, Ctrl+K Ctrl+V; Cmd for Ctrl on macOS),
+   or right-click in the text, or on the file in the Explorer, and choose "Show PDF Preview". The Command
+   Palette (Ctrl+Shift+P, or Cmd+Shift+P on macOS) has the same command. A Markdown file gets its PDF this way
+   too, as it does from "Open LaTeX Preview".
 
 You need no other extension and no TeX installation. To remove it, uninstall it in the Extensions view.
 
@@ -97,19 +99,20 @@ it is in no store yet. Use the steps above instead.
 install the next preview by hand. The data holds only part of TeX Live's packages ("How many documents compile"),
 remote windows are untested, VS Code 1.123 or later is needed, and the list under "What does not work" applies.
 
-**Report a problem or a missing package** at https://github.com/haberwooki/liveMd2Tex/issues ("Report a missing
-package" in the Command Palette opens it). Say what you did, what you expected and
-what happened, and the VS Code version. The liveMd2Tex output channel (View > Output) has a log you can paste;
-remove anything private first.
+**Report a problem or a missing package** at https://github.com/haberwooki/liveMd2Tex/issues ("Report a Missing
+Package" in the Command Palette opens it). Say what you did, what you expected and what happened, and the VS Code
+version. The liveMd2Tex output channel (View > Output) has a log you can paste; remove anything private first.
 
 ## Markdown
 
-A Markdown file gets a PDF when you run "Open LaTeX preview", or when its front matter has `latex-preview: true`,
-or its folder's `.latexpreview.json` has `"latexPreview": true`. Other Markdown files are left alone. The
+A Markdown file gets a PDF when you ask for its preview (the PDF button at the top right of the editor, "Show PDF
+Preview" or "Open LaTeX Preview"), or when its front matter has `latex-preview: true`, or its folder's
+`.latexpreview.json` has `"latexPreview": true`. Other Markdown files are left alone. The
 extension's own converter writes the LaTeX; there is no pandoc and no other program. The dialect is pandoc's
 Markdown, so existing documents work, plus the GitHub and Obsidian habits people use:
 
-- tables with column alignment, footnotes, definition lists, task lists, strikeout and smart quotes;
+- tables with column alignment, footnotes, definition lists, task lists, strikeout and smart quotes; long text
+  in a table wraps in its column (with `tabularx`, or under REVTeX in boxes of a fixed width);
 - maths between `$...$` and `$$...$$` (also `\(...\)`, `\[...\]` and GitHub's forms); `$$...$$ {#eq:id}` is a
   numbered equation;
 - LaTeX written in the text, such as `\ref{a}` or `\SI{3}{\metre}`, passes through as written;
@@ -121,7 +124,7 @@ Markdown, so existing documents work, plus the GitHub and Obsidian habits people
 
 A document is typeset with pdfLaTeX unless it has characters pdfLaTeX cannot print; then it uses XeTeX, with
 DejaVu fonts when Latin Modern lacks a character. `engine: xelatex` and `template: notes` in the front matter
-choose directly. "Show generated LaTeX" shows the LaTeX beside the Markdown and follows the cursor, and "Export
+choose directly. "Show Generated LaTeX" shows the LaTeX beside the Markdown and follows the cursor, and "Export
 LaTeX" saves it as a `.tex` file. A folder's `.latexpreview.json` can set defaults for its Markdown files and name
 a preset: a set of rules for a group's house style, such as the example in `examples/presets/two-column-paper/`.
 
@@ -130,14 +133,22 @@ What the converter does not support gives one plain warning each (see What does 
 ## The preview
 
 - The PDF updates after a short pause in typing (1 second; the setting `livemd2tex.pauseMilliseconds`). The
-  status bar switches between **Live** and **On save**. Two experimental settings can make the preview come
-  sooner (see Settings).
+  status bar switches between **Live** and **On save** when you click it. The compile item next to it shows the
+  PDF preview when you click it, or the compile log when the last compile failed. Two experimental settings can
+  make the preview come sooner (see Settings).
+- When a compile you start from a command makes no PDF and no preview is open, a notification says so, with the
+  number of errors, and offers the Problems panel and the log.
 - A double-click or a Ctrl+click (Cmd+click on macOS) in the PDF opens the source line, with the word selected;
   for Markdown, the Markdown line. Shift+Alt+J in the editor shows the cursor's line in the PDF.
 - Several documents in one folder each get their own preview, and the preview follows the editor you work in.
 - By keyboard, while the preview has focus: Alt+PageDown and Alt+PageUp turn the pages, Ctrl+= and Ctrl+- zoom,
   Ctrl+0 fits the width, and Shift+Alt+J opens the source of the view's centre. These keys replace VS Code's own
   (window zoom, and Ctrl+0 for the Side Bar) only while the preview has focus. F6 moves between VS Code's parts.
+- The preview's tab has three buttons at its top right, on every preview that is the tab shown in its group, focused
+  or not: compile now, go to the source of the view's centre (the same action as the page's Source button), and show
+  the compile log. The "..." menu there has the switch between live and on-save. A PDF opened as a file has none of
+  these: it has no source, compile or log. If two previews are showing and a command cannot tell which one you mean,
+  it says so, and a click in the one you want settles it.
 - The toolbar and pages have labels for screen readers, and a live region says when the preview is updated and
   how many errors a compile had. Under a High Contrast theme, a toggle draws the pages in the theme's colours.
 
@@ -150,7 +161,8 @@ All settings start with `livemd2tex.`.
 - `pauseMilliseconds` (1000): how long a pause in typing is, in milliseconds (200 to 10000).
 - `engine` (`pdflatex`): the engine for documents that do not choose one, `pdflatex` or `xelatex`.
 - `writePdfOnSave` (on): write the PDF next to the source file after each compile.
-- `openPreviewOnCompile` (on): open the PDF preview beside the editor when a document compiles.
+- `openPreviewOnCompile` (on): open the PDF preview beside the editor when a document compiles. When it is off,
+  the preview opens only when you ask for it ("Show PDF Preview").
 - `engineIdleMinutes` (10): stop the engine after this many minutes without a compile; 0 means never.
 - `markdown.htmlViewPlugin` (off): show this extension's Markdown dialect in VS Code's own Markdown preview.
 - `syncFollowCursor` (off): move the PDF to the cursor's line as the cursor moves.
@@ -213,7 +225,7 @@ with that package.
 
 - **Install Extra Packages**, when the add-on has it. The button opens VS Code's Extensions view on the add-on,
   and you install it there. In the preview the button finds nothing; install the add-on's `.vsix` (see Preview).
-- **Add a package from a file**: a `.sty` or `.cls` file, a `.dtx` file with its `.ins` file (built with the
+- **Add a Package from a File**: a `.sty` or `.cls` file, a `.dtx` file with its `.ins` file (built with the
   extension's own TeX), or a ZIP file from CTAN. The package is kept for all your documents, or put in the
   document's folder.
 - Or copy the package's files into the document's folder.
@@ -370,9 +382,9 @@ allows GPL-2.0 or GPL-3.0 and no later version. Each part of the engine keeps it
 the AGPL ships, but some TeX packages in the Extra Packages add-on stay under the AGPL. Copyright (C) 2026 the
 liveMd2Tex authors; `AUTHORS.md` in the repository says who they are. The parts by others and their licences are
 in `THIRD_PARTY_NOTICES.md`. The licence texts and the notices of the engine's parts ship in `dist/licenses/`. The
-command "liveMd2Tex: Show licences" shows them in VS Code.
+command "liveMd2Tex: Show Licences" shows them in VS Code.
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.1`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.4.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release's page links its tag.
 
 The engine is built by this repository (`engine/build/`) from TeX Live's source at commit `6a300188` with
@@ -416,7 +428,7 @@ Thanks. liveMd2Tex is built on the work of many people:
 Portions of this software are copyright © 2025 The FreeType Project (https://freetype.org). All rights reserved.
 
 The files the extension copies into your folders come with no conditions at all: the starting documents of "New
-document from template" (`templates/`) and the example presets (`examples/presets/`) are dedicated to the public
+Document from Template" (`templates/`) and the example presets (`examples/presets/`) are dedicated to the public
 domain (CC0 1.0), so that a paper, thesis or preset you write from them carries no conditions. Each folder has a
 `LICENSE.md` notice, and each file with a comment form the line `SPDX-License-Identifier: CC0-1.0`.
 

@@ -15,7 +15,7 @@ Some TeX packages in the Extra Packages add-on stay under the AGPL; they are fil
 their licence text ("The data packages"). Copyright (C) 2026 the liveMd2Tex authors (`AUTHORS.md` in the
 repository says who they are).
 
-The source code of each release is the tag of its version in this repository: for this version, the tag `v0.3.1`
+The source code of each release is the tag of its version in this repository: for this version, the tag `v0.4.0`
 of https://github.com/haberwooki/liveMd2Tex. Each release is tagged `v<version>`, with the version in
 `package.json`, on the commit its packages are built from, and its page links the tag's tree. That tree holds the
 whole source, with the engine's build in `engine/build/`. The release workflow
@@ -24,7 +24,7 @@ attaches the sources of the engine and of the data packages' GPL files to the re
 "The data packages").
 
 Two folders of the extension's own files are dedicated to the public domain under CC0 1.0 instead, because they
-are copied into users' own folders: the starting documents of "New document from template" (`templates/`) and the
+are copied into users' own folders: the starting documents of "New Document from Template" (`templates/`) and the
 example presets (`examples/presets/`). Each folder has a `LICENSE.md` notice, and each file with a comment form an
 SPDX `CC0-1.0` line. They are the liveMd2Tex authors' own work, not a third party's; README.md (Licence) says why.
 
@@ -48,7 +48,7 @@ The build fills `dist/licenses/` with:
 `LICENSES/` also holds the AGPL-3.0 text and MakeIndex's notice (from TeX Live's sources), which only the data
 packages ship, for some of their TeX packages; nothing in the extension is under them. The test copy and the preview
 package add `dist/data/LICENSES/`: core-data's licence texts and its `INDEX`, which names each package's files ("In
-the test copy"). The command "liveMd2Tex: Show licences" (`livemd2tex.showLicences`) opens this file and the files in
+the test copy"). The command "liveMd2Tex: Show Licences" (`livemd2tex.showLicences`) opens this file and the files in
 `dist/licenses/` and, where the package has it, `dist/data/LICENSES/`, each in a read-only text document. It reads
 them from the installed package, with no network.
 
@@ -328,7 +328,7 @@ inside the archives.
 
 | Part | Version | Licence | Used for | Source |
 |---|---|---|---|---|
-| REVTeX (class, `.rtx` options, helper `.sty` files, `.bst` styles), unchanged from `revtex.tds.zip` | 4.2f | LPPL 1.3c | a made-up data set in the engine tests; the corpus document P2; the CTAN ZIP test of "Add a package from a file"; the REVTeX template | https://ctan.org/pkg/revtex |
+| REVTeX (class, `.rtx` options, helper `.sty` files, `.bst` styles), unchanged from `revtex.tds.zip` | 4.2f | LPPL 1.3c | a made-up data set in the engine tests; the corpus document P2; the CTAN ZIP test of "Add a Package from a File"; the REVTeX template | https://ctan.org/pkg/revtex |
 | IEEEtran (`IEEEtran.cls`, `IEEEtran.bst`, `bare_jrnl.tex`) | 1.8b | LPPL 1.3 | the corpus document P3; the IEEEtran template; the speed measures | https://ctan.org/pkg/ieeetran |
 | elsarticle (`.dtx`, `.ins`, a template, `elsarticle-num.bst`), built by docstrip in a test | 3.5 | LPPL 1.3 | the corpus document P4; the elsarticle template | https://ctan.org/pkg/elsarticle |
 | beamer's conference-talk example (`beamerexample-conference-talk.tex`) | 3.78 | the documentation: GNU FDL 1.3 or later, or LPPL 1.3c or later (the code: GPL 2 or later, or LPPL 1.3c or later) | the corpus document P6; the engine-host design tests; the speed measures | https://ctan.org/pkg/beamer |
@@ -337,9 +337,9 @@ inside the archives.
 | llncs (`llncs.cls`, `splncs04.bst`) | 2.26 | Copyright (c) 1996-2025 Springer, CC BY 4.0 or later (https://creativecommons.org/licenses/by/4.0/); `splncs04.bst`, generated with makebst, carries Patrick W Daly's notice: LPPL 1 or later | the llncs template | https://ctan.org/pkg/llncs |
 | pgf manual, the tutorial chapter's source (`pgfmanual-en-tutorial.tex`) | 3.1.12 | LPPL 1.3c, GPL 2, GNU FDL 1.2 (the manual) | the corpus document P8 | https://ctan.org/pkg/pgf |
 | DejaVu fonts (twelve TrueType files) and their `LICENSE` | 2.34 | (c) Bitstream under the Bitstream Vera terms, the DejaVu changes in the public domain, the glyphs from the Arev fonts (c) Tavmjong Bah under their terms; LPPL 1.3 for the TeX support | the font tests; the engine build's smoke test | https://ctan.org/pkg/dejavu |
-| tensor (`tensor.dtx`, `tensor.ins`), built by docstrip in a test | 2.2 (2023/07/18) | LPPL 1.3c or later | the `.dtx` and `.ins` test of "Add a package from a file" | https://ctan.org/pkg/tensor |
+| tensor (`tensor.dtx`, `tensor.ins`), built by docstrip in a test | 2.2 (2023/07/18) | LPPL 1.3c or later | the `.dtx` and `.ins` test of "Add a Package from a File" | https://ctan.org/pkg/tensor |
 
-Packages a user adds with "Add a package from a file" stay on the user's computer, under VS Code's global storage
+Packages a user adds with "Add a Package from a File" stay on the user's computer, under VS Code's global storage
 for this extension (or in the project folder); the extension never distributes them.
 
 ## Code that follows other projects' code

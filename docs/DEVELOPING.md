@@ -166,7 +166,7 @@ VS Code. To check by hand:
    (`livemd2tex.openPreviewOnCompile` is on) the PDF preview opens beside the editor.
 3. Open the output channel "liveMd2Tex": it should name the engine and no error.
 4. Open a Markdown file with `latex-preview: true` and check the preview. A plain Markdown file is typeset only after
-   the command "Open LaTeX preview".
+   "Show PDF Preview" (the PDF button) or "Open LaTeX Preview".
 5. In the first pass only, in a folder that is not trusted (Restricted Mode), expect this (docs/DESIGN.md, "Workspace
    Trust"): saving compiles nothing, a compile command asks first, and the Markdown HTML view cannot be switched on.
 6. In the first pass only (extension under "Local"), open the WSL terminal in the folder with `main.tex` and run
@@ -294,8 +294,8 @@ nothing fails on any machine.
   restores the first 64 MiB of memory; the build keeps the stack and the static data inside them, and `prepare()`
   refuses an engine whose memory is not that size. The workers run with a 16 MiB stack ("Runtimes", below).
 - When the engine fails to start or load, its process is stopped and the error shows once. Later compiles fail
-  quietly with the same message, until the engine files change or you run "Compile this document now" (or "Open
-  LaTeX preview" for a Markdown file), which tries again and always answers with a pop-up.
+  quietly with the same message, until the engine files change or you run "Compile This Document" (or "Open
+  LaTeX Preview" for a Markdown file), which tries again and always answers with a pop-up.
 - The main file may have spaces or accents in its name, or an upper-case `.TEX`. File names are case-sensitive in
   the preview on every system: `\input{Chapter1}` does not find `chapter1.tex`, even on Windows and macOS.
 - The preamble format (docs/DESIGN.md, "The preamble format"). The engine host keeps the store, the key and the
@@ -493,13 +493,14 @@ node scripts/engine-diff.mjs --old-host DIR_A --new-host DIR_B --docs LIST --out
 - The PDF shows beside the editor and is updated in place; `name.pdf` is written next to the source (a
   temporary file, then a rename). It is written only from saved text: when a file of the compile is open with
   unsaved changes, the PDF is not written, and the log says why. A PDF cut short counts as no PDF (docs/DESIGN.md,
-  "Results"). A status bar item shows the state; the log (the liveMd2Tex output channel) has one line per compile
-  with its latency. docs/DESIGN.md#live-behaviour says when the preview opens and when it stays closed.
-- A Markdown file is typeset only on the "Open LaTeX preview" command, or when its front matter has
-  `latex-preview: true` or its folder's `.latexpreview.json` has `"latexPreview": true` at the top level. The
-  converter's LaTeX is compiled as an in-memory `name.tex` (a real `name.tex` beside it is not read, and its
-  `name.pdf` is not overwritten); TeX problems are shown on Markdown lines through the converter's line map,
-  next to the converter's own warnings ("Markdown to PDF", below).
+  "Results"). A status bar item shows the state, and a click shows the preview, or the log after a failed
+  compile. The log (the liveMd2Tex output channel) has one line per compile with its latency.
+  docs/DESIGN.md#live-behaviour says when the preview opens and when it stays closed.
+- A Markdown file is typeset only on a command ("Show PDF Preview", "Open LaTeX Preview" or "Compile This Document"),
+  or when its front matter has `latex-preview: true` or its folder's `.latexpreview.json` has `"latexPreview": true`
+  at the top level. The converter's LaTeX is compiled as an in-memory `name.tex` (a real `name.tex` beside it is not
+  read, and its `name.pdf` is not overwritten); TeX problems are shown on Markdown lines through the converter's line
+  map, next to the converter's own warnings ("Markdown to PDF", below).
 - The engine host starts on the first compile and stops after `livemd2tex.engineIdleMinutes`.
 
 The store package does not exist yet; the preview package (below) holds the engine and the core data. For a
@@ -589,7 +590,13 @@ Tests: `test/engine/v0.test.ts` (`npm run test:engine`) and `test/integration/v0
 - TeX runs with `-recorder`; the files each compile read (and its `.bib` files) are watched, and a change on
   disk to one that is not open in an editor recompiles.
 - The status bar switch (`$(zap) Live` / `$(save) On save`, setting `livemd2tex.compileOn`) turns live
-  compiles off; saves still compile.
+  compiles off; saves still compile. What both items show and do in each state is in
+  `src/extension/compile/statusView.ts`, with its tests in `test/unit/statusView.test.ts`. The compile item's
+  click passes the preview key of its document to `livemd2tex.showPreview`.
+- A compile command whose compile made no PDF, with no preview open, shows a notification (`no PDF for paper.tex: 11
+  errors.`) with "Show Problems" and "Show Log". The rule and the text are in `src/extension/compile/noPdfNote.ts`,
+  with its tests in `test/unit/noPdfNote.test.ts`; `controller.ts` shows it without waiting for a click. The record's
+  `errorShown` says the runner showed its "could not compile" pop-up, which then answers alone.
 - Confinement (`src/extension/project/confine.ts`; docs/DESIGN.md#confinement-and-trust): `\input{../../.ssh/id_rsa}`
   is the fixture. A file in no workspace folder reads only the files beside it, plus the files it names.
 - The named files come from `\input`, `\include`, the graphics and listings commands, `\VerbatimInput`, the
@@ -599,8 +606,8 @@ Tests: `test/engine/v0.test.ts` (`npm run test:engine`) and `test/integration/v0
 - Files are read through a cache that the file watcher clears, so a compile reads again only what changed. A
   file open in an editor is always read from disk, so a save compiles the text just saved even when the
   watcher's news comes late. Saves and other full passes also check each kept file's size and time, because
-  watchers miss changes on some drives (network drives, WSL's view of Windows drives). "Compile this document
-  now" reads the whole folder again. When another program changes a file that is open and saved, the watcher's
+  watchers miss changes on some drives (network drives, WSL's view of Windows drives). "Compile This Document"
+  reads the whole folder again. When another program changes a file that is open and saved, the watcher's
   event compiles it, in "On save" mode too.
 - Unsaved text is sent in the document's own encoding: a Latin-1 file stays Latin-1.
 - The engine allows one compile 10 minutes. A compile that has not finished after 12 minutes (stuck in a file
@@ -632,6 +639,16 @@ dialect aims at pandoc's Markdown, so existing documents work, plus the GitHub a
 
 - CommonMark, GFM pipe tables (column alignment; long text columns become `tabularx`), strikeout, task lists,
   autolinks including `www.` addresses; smart quotes; footnotes (also `^[inline]`); definition lists; line blocks.
+  Under REVTeX (`revtex4-2`, `revtex4-1`, `revtex4`) a table uses no `tabularx`: the class swaps in older
+  versions of the array package's internals, and `X` or `p` columns then fail or hang. A long text column is an
+  `l` column whose cells are top-aligned boxes (`\mdwrapcell`) of one width, `\mdcolwidth`. Before the table,
+  TeX measures every non-empty cell of the other columns (`\mdkeepcolumn`, `\mdcell`) and keeps the widest of
+  each. `\mdsetcolwidth` sets `\mdcolwidth` to what is left of `\linewidth` after the column gaps and those
+  widths, shared equally among the long columns, and at least 4em. The measured copy of a cell drops
+  footnotes, labels and margin notes, so nothing is counted or written twice; a footnote mark's own width is
+  then not counted. A TeX error in such a cell shows twice, the first time on the table's first line. The class
+  is the one named in the front matter or the folder config: a preset document whose own preamble loads REVTeX
+  still gets `tabularx`.
 - Math: `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, GitHub's `` $`...`$ `` and ```` ```math ````, passed through
   untouched; `$$...$$ {#eq:id}` becomes a numbered `equation` with a label.
 - Raw LaTeX (pandoc's `raw_tex`): `\ref{a}`, `\cite{k}`, `\SI{3}{\metre}` and any `\begin{...}...\end{...}` pass
@@ -656,11 +673,11 @@ multiline tables (`simple_tables`, `multiline_tables`), example lists (`example_
 markers (`fancy_lists`), CSL styles and citeproc (`csl:`; natbib or biblatex is used), Markdown to Beamer
 (`documentclass: beamer`, planned for v1.1), embedded Obsidian notes, icon fonts and other HTML elements.
 
-Every LaTeX line maps to a Markdown line (the line map): "Show generated LaTeX" opens the converted file beside
-the Markdown and follows the cursor; "Go to Markdown source" jumps back; "Export LaTeX" writes the `.tex` next to
-the `.md` and asks first when Git shows uncommitted changes to it; "Compare generated LaTeX with the committed
-.tex" shows a diff against the file at HEAD. The Git reader is isomorphic-git on `workspace.fs` (no `git.exe`),
-with linked worktrees and the rule that CRLF-only differences count as unchanged. A folder can set defaults in
+Every LaTeX line maps to a Markdown line (the line map): "Show Generated LaTeX" opens the converted file beside the
+Markdown and follows the cursor; "Go to Markdown Source" jumps back; "Export LaTeX" writes the `.tex` next to the
+`.md` and asks first when Git shows uncommitted changes to it; "Compare Generated LaTeX with Committed .tex" shows a
+diff against the file at HEAD. The Git reader is isomorphic-git on `workspace.fs` (no `git.exe`), with linked
+worktrees and the rule that CRLF-only differences count as unchanged. A folder can set defaults in
 `.latexpreview.json` (`markdown.citations`, `cref`, `numbersections`, `documentclass`, `classoption`, `geometry`,
 `exportName`, `htmlView`).
 
@@ -731,7 +748,7 @@ Figure sizes and table fitting are options with plain defaults:
 Class templates: a `documentclass` of `revtex4-2`, `IEEEtran`, `elsarticle`, `acmart`, `llncs` or `report` writes the
 title, authors, affiliations, abstract and keywords the way that class expects, leaves out packages the class loads or
 forbids, and picks its bibliography style (`src/converter/classes.ts`). Starting documents for each are in
-`templates/markdown/` (CC0); "New document from template" offers those for REVTeX, IEEEtran, elsarticle and report
+`templates/markdown/` (CC0); "New Document from Template" offers those for REVTeX, IEEEtran, elsarticle and report
 ("New documents, the walkthrough and help for TeX errors", below). CTAN's llncs has no sample paper that compiles, so
 its starting document is our own. acmart's fonts (Libertine, newtx, Inconsolata) are in core-data.
 
@@ -786,11 +803,11 @@ Tests: `test/converter/markdownPdf.test.ts` (`npm run test:unit`) and `test/engi
 
 ## Click-to-source and source-to-PDF (SyncTeX)
 
-The keys and clicks are in README.md, "The preview". Beside them: for Markdown, a click goes through the
-converter's line map to the Markdown line (or to a preset's appendix file). "Show This Line in the PDF Preview"
-highlights the line briefly; a paragraph written on one long line can run over a page break, and the preview then
-shows the part that holds the word at the cursor. pdf.js has no caret inside a page, hence "Go to the Source of the
-PDF Preview's Centre" (Shift+Alt+J in the preview). Every jump is announced in the viewer's `aria-live` status.
+The keys and clicks are in README.md, "The preview". Beside them: for Markdown, a click goes through the converter's
+line map to the Markdown line (or to a preset's appendix file). "Show This Line in PDF Preview" highlights the line
+briefly; a paragraph written on one long line can run over a page break, and the preview then shows the part that
+holds the word at the cursor. pdf.js has no caret inside a page, hence "Go to Source from PDF Preview" (Shift+Alt+J in
+the preview). Every jump is announced in the viewer's `aria-live` status.
 
 The `.synctex.gz` the engine writes is read by the extension's own SyncTeX reader (`src/synctex/parser.ts`,
 written for this project) in a worker thread (`dist/synctex-worker.js`), so a large file never blocks the
@@ -833,7 +850,8 @@ Tests: `test/unit/synctex.test.ts` and `syncLists.test.ts`; `test/engine/synctex
 **Beside LaTeX Workshop** (README.md, "Beside LaTeX Workshop"; docs/DESIGN.md#confinement-and-trust):
 - The offer to turn off LaTeX Workshop's automatic build changes only the workspace setting
   (`latex-workshop.latex.autoBuild.run`), and only after a yes.
-- None of our keys is one of LaTeX Workshop's; ours start with Shift+Alt or act only inside the preview.
+- None of our keys is one of LaTeX Workshop's; ours start with Shift+Alt or Ctrl+K (Cmd+K), or act only inside the
+  preview.
 - Our commands, settings and Problems entries carry our own prefix.
 - We register no editor for `.pdf` files: a PDF opens in LaTeX Workshop's viewer or VS Code's, never ours.
 
@@ -1026,16 +1044,16 @@ and `shellEscapeNote.test.ts`.
   image, since an empty one makes kpathsea warn in every run. An image's own `ls-R`, `ls-r` and `aliases` at its
   top are not kept (an alias table would apply to every tree). A lookup in `ls-R` is exact, so file names must match
   in case, as in the core. The user's package folder, also in `TEXMFHOME`, has no `ls-R` and is searched on disk.
-- **"Add a package from a file"** takes a `.sty`, `.cls` (with their small files), a `.dtx` with its `.ins`, or a
+- **"Add a Package from a File"** takes a `.sty`, `.cls` (with their small files), a `.dtx` with its `.ins`, or a
   CTAN `.zip`. A `.ins` runs on the bundled engine (docstrip, in memory), as a job of the compile scheduler, so a
   live compile and the build never cancel each other. The result goes into the user's package folder under VS
   Code's global storage (read by every compile; its files go into each compile's own texmf tree, `TEXMFHOME`,
   and cross to the engine host in the change sets), or into the document's folder. Files are written there only
   inside the project folder, never through a link (as for every write into a project: the PDF on save, Export
-  LaTeX, "Create folder config").
+  LaTeX, "Create Folder Config").
 - **Plain messages** for font packages (a `.sty` copy is not enough) and for packages that need an outside
   program (minted, gnuplottex, pythontex, sagetex, biblatex's default Biber backend,
-  glossaries-extra's `record`, `\makeglossaries`), each with what to do instead. "Report a missing package"
+  glossaries-extra's `record`, `\makeglossaries`), each with what to do instead. "Report a Missing Package"
   opens the issue tracker through VS Code's link prompt.
 
 The Extra Packages add-on is released on GitHub (`extra-data-ae9dbba-2`), but not yet in the stores. The tests take
@@ -1047,7 +1065,7 @@ the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/packageHel
 
 ## New documents, the walkthrough and help for TeX errors
 
-- **New document from template** (`src/extension/templates/`), in the Command Palette and in File > New File.
+- **New Document from Template** (`src/extension/templates/`), in the Command Palette and in File > New File.
   `catalog.ts` lists the starting documents, with no VS Code in it; `newDocument.ts` is the command. It makes a new
   folder with a free name (`article`, `article-2`, ...). Nothing is overwritten, by construction (`place.ts`, with no
   VS Code in it): only a parent that does not exist counts as empty, and any other failure to list it refuses with a
@@ -1059,7 +1077,7 @@ the same way (`LIVEMD2TEX_CORE_DATA` overrides it). Tests: `test/unit/packageHel
   The starting documents are in `templates/` (CC0); `.vscodeignore` ships them and the example preset.
 - **The walkthrough** "Get started with liveMd2Tex" (`contributes.walkthroughs` in `package.json`, pages in
   `walkthrough/`): open a sample, see the preview, try Markdown, a missing package, and LaTeX Workshop. Its
-  buttons run "New document from template" with a template id, so the user only picks a folder.
+  buttons run "New Document from Template" with a template id, so the user only picks a folder.
 - **Help for TeX errors** (`src/extension/diagnostics/errorHelp.ts`). The table matches the message as the log parser
   gives it, and adds a sentence that names the command, file or environment. The 21 errors: undefined control
   sequence; file not found (a package or class, an image, another file); an unknown graphics extension (for a
@@ -1399,7 +1417,7 @@ names, from the report, as shares of TeX Live's own example and template documen
 ## The CC0 files
 
 The starting documents (`templates/`) and the example presets (`examples/presets/`) are dedicated to the public
-domain under CC0 1.0 (`CC0-1.0`), because "New document from template" and the preset instructions copy them into
+domain under CC0 1.0 (`CC0-1.0`), because "New Document from Template" and the preset instructions copy them into
 users' own folders (docs/DESIGN.md, "Store and packaging"). Each folder has a `LICENSE.md` notice, each file with a
 comment form carries the line `SPDX-License-Identifier: CC0-1.0`, and the legal text is `LICENSES/CC0-1.0.txt` (in the
 package, `dist/licenses/CC0-1.0.txt`). The command writes these files as they are and adds no header of the
@@ -1680,7 +1698,7 @@ it set up:
 - **Releases.** How a release is made and its sources attached is in "Releases", above.
 - **pplib's licence (the maintainer's decision, 2026-10-30).** pplib states no licence of its own. It stays
   recorded under LuaTeX's terms, GPL-2.0-or-later, as Debian and Fedora record it, and no question goes upstream.
-- **The "Licences" command** (`livemd2tex.showLicences`, "liveMd2Tex: Show licences"; `src/extension/licences/`,
+- **The "Licences" command** (`livemd2tex.showLicences`, "liveMd2Tex: Show Licences"; `src/extension/licences/`,
   added in 0.2.0). It opens `THIRD_PARTY_NOTICES.md` and the files in `dist/licenses/` (the engine's notices
   included) and `dist/data/LICENSES/` (only a package that holds the core data has it) in read-only text documents.
   A picker lists the files that are there; the command also takes a path from that list as its argument. It reads

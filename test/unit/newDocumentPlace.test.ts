@@ -1,4 +1,4 @@
-// "New document from template" never replaces anything (src/extension/templates/place.ts;
+// "New Document from Template" never replaces anything (src/extension/templates/place.ts;
 // docs/DESIGN.md#help-for-new-users): on an in-memory folder, a parent that cannot be listed is refused with
 // nothing written; a folder the listing did not show but that is there is refused; a file that appears before
 // it is created is left as it was; a missing parent is made; two runs at once take two folders.
@@ -58,7 +58,7 @@ class MemoryFolder implements FolderOps {
   }
 }
 
-describe('New document from template: nothing is replaced', () => {
+describe('New Document from Template: nothing is replaced', () => {
   it('makes the folder with a free name and creates every file', async () => {
     const fs = new MemoryFolder();
     fs.makeFolder('article');

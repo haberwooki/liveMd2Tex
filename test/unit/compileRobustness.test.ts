@@ -101,7 +101,7 @@ describe('a failed engine load', () => {
     assert.equal(made[0].stopped, 1, 'the failed host was not stopped');
     assert.deepEqual(errors.map((e) => [e.name, e.firstTime]), [['EngineUnavailableError', true], ['EngineUnavailableError', false], ['EngineUnavailableError', false]]);
     assert.match(errors[0].message, /could not be loaded: image is 1 bytes/);
-    assert.match(errors[0].message, /Run "Compile this document now" to try again/);
+    assert.match(errors[0].message, /Run "Compile This Document" to try again/);
     // The compile command asks for a new try.
     service.retry();
     await service.compile(job([['main.tex', 'x']])).catch(() => undefined);

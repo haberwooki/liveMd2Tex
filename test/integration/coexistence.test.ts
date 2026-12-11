@@ -95,7 +95,7 @@ describe('beside LaTeX Workshop (its VSIX in the throwaway profile only)', funct
     await sleep(500);
     const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
     const viewType = input instanceof vscode.TabInputCustom ? input.viewType : input instanceof vscode.TabInputWebview ? input.viewType : undefined;
-    assert.ok(!viewType || !viewType.includes(`${COMMAND_PREFIX}.viewer`), `the PDF opened in our viewer (${viewType})`);
+    assert.ok(!viewType || !viewType.startsWith(`${COMMAND_PREFIX}.`), `the PDF opened in our viewer (${viewType})`);
     console.log(`      the .pdf opened in: ${viewType ?? "VS Code's own editor"}`);
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
   });

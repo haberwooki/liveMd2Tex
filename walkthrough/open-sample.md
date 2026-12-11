@@ -15,5 +15,5 @@ The first PDF takes a few seconds, because the engine starts. The next ones are 
 
 If you have not trusted the folder (VS Code's Restricted Mode), the extension asks once before it compiles.
 
-Later, run **New document from template** from the Command Palette (Ctrl+Shift+P, then type "template"). It
+Later, run **New Document from Template** from the Command Palette (Ctrl+Shift+P, then type "template"). It
 offers more starting documents: a report or thesis, slides, three journal classes, and Markdown documents.

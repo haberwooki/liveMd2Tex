@@ -3,7 +3,7 @@
 SPDX-License-Identifier: CC0-1.0
 
 The files in this folder and its subfolders are example presets: preset files and the preamble templates they
-name. You copy them into your own project, and "New document from template" does so for its two-column paper,
+name. You copy them into your own project, and "New Document from Template" does so for its two-column paper,
 so they come with no conditions. To the extent possible under law, the liveMd2Tex authors have waived all
 copyright and related or neighboring rights to them, under CC0 1.0 Universal. You may copy, change, publish and
 sell them, and anything you write with them, for any purpose, without asking and without naming anyone.

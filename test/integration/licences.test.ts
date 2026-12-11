@@ -1,4 +1,4 @@
-// "liveMd2Tex: Show licences" in VS Code: the command opens the package's THIRD_PARTY_NOTICES.md and a licence
+// "liveMd2Tex: Show Licences" in VS Code: the command opens the package's THIRD_PARTY_NOTICES.md and a licence
 // text in read-only virtual documents, with the bytes of the package's own files. It reads from the extension's
 // folder, so it needs no workspace.
 
@@ -10,7 +10,7 @@ import { LICENCE_SCHEME } from '../../src/extension/licences/show';
 import { COMMAND_PREFIX } from '../../src/shared/identity';
 import { activateExtension, root } from './support';
 
-describe('Show licences', function () {
+describe('Show Licences', function () {
   this.timeout(60000);
 
   before(async () => {

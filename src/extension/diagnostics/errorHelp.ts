@@ -81,7 +81,7 @@ const ENTRIES: Entry[] = [
         return `The .eps figure ${eps} was not turned into PDF: the extension converts the .eps figures it finds named in the document, and it did not find this one (a name built by a macro, for example). Put a PDF copy beside it, with the same name, and include the figure without its extension.`;
       }
       if (/\.(sty|cls)$/i.test(file)) {
-        return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a package from a file", or install the extra packages.`;
+        return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a Package from a File", or install the extra packages.`;
       }
       if (file.includes('/') && /\.[^./]+\.gz$/.test(file)) {
         return `The figure ${file} was not found. graphics.sty looks for a .gz figure by its name alone, without its folder, in the main document's folder and the \\graphicspath folders: put its folder in \\graphicspath and name the figure without the folder.`;
@@ -98,7 +98,7 @@ const ENTRIES: Entry[] = [
         return `The .eps figure ${eps} was not turned into PDF: the extension converts the .eps figures it finds named in the document, and it did not find this one. Put a PDF copy beside it, with the same name; the converter then uses the PDF.`;
       }
       if (/\.(sty|cls)$/i.test(file)) {
-        return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a package from a file", or install the extra packages.`;
+        return `The package or class ${file} is not in the TeX data this extension carries. Check the name; if it is right, add it with "Add a Package from a File", or install the extra packages.`;
       }
       if (/\.(png|jpe?g|pdf|eps)$/i.test(file) || !/\./.test(file)) {
         return `The image ${file} was not found. Check its path in ![...](...): it is relative to the Markdown file, and the file must be inside the project folder.`;

@@ -2,7 +2,7 @@
   "name": "livemd2tex",
   "displayName": "liveMd2Tex",
   "description": "A live PDF preview of LaTeX and Markdown, typeset by TeX engines inside the extension: no TeX installation, no download after install, no network, no telemetry.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "publisher": "haberwooki",
   "author": "the liveMd2Tex authors",
   "license": "GPL-3.0-or-later",
@@ -48,32 +48,35 @@
     "commands": [
       {
         "command": "livemd2tex.compile",
-        "title": "Compile this document now",
+        "title": "Compile This Document",
+        "icon": "$(refresh)",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.showPreview",
-        "title": "Show the PDF preview",
-        "category": "liveMd2Tex"
+        "title": "Show PDF Preview",
+        "category": "liveMd2Tex",
+        "icon": "$(file-pdf)"
       },
       {
         "command": "livemd2tex.openLatexPreview",
-        "title": "Open LaTeX preview",
+        "title": "Open LaTeX Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.newDocument",
-        "title": "New document from template",
+        "title": "New Document from Template",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.showLog",
-        "title": "Show the compile log",
+        "title": "Show Compile Log",
+        "icon": "$(output)",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.toggleLive",
-        "title": "Switch between live preview and compile on save",
+        "title": "Switch Between Live and On-Save Compile",
         "category": "liveMd2Tex"
       },
       {
@@ -83,27 +86,27 @@
       },
       {
         "command": "livemd2tex.addPackageFromFile",
-        "title": "Add a package from a file",
+        "title": "Add a Package from a File",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.reportMissingPackage",
-        "title": "Report a missing package",
+        "title": "Report a Missing Package",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.showLicences",
-        "title": "Show licences",
+        "title": "Show Licences",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.engineHostCheck",
-        "title": "Check the engine host",
+        "title": "Check Engine Host",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.showGeneratedLatex",
-        "title": "Show generated LaTeX",
+        "title": "Show Generated LaTeX",
         "category": "liveMd2Tex"
       },
       {
@@ -113,67 +116,68 @@
       },
       {
         "command": "livemd2tex.compareWithCommittedTex",
-        "title": "Compare generated LaTeX with the committed .tex",
+        "title": "Compare Generated LaTeX with Committed .tex",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.goToMarkdownSource",
-        "title": "Go to Markdown source",
+        "title": "Go to Markdown Source",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.createFolderConfig",
-        "title": "Create folder config from this document",
+        "title": "Create Folder Config from This Document",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.openPdfInViewer",
-        "title": "Open a PDF in the viewer",
+        "title": "Open PDF in Viewer",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.syncToPdf",
-        "title": "Show This Line in the PDF Preview",
+        "title": "Show This Line in PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.syncFromPdfCentre",
-        "title": "Go to the Source of the PDF Preview's Centre",
+        "title": "Go to Source from PDF Preview",
+        "icon": "$(go-to-file)",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.nextPage",
-        "title": "PDF Preview: Next Page",
+        "title": "Next Page in PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.previousPage",
-        "title": "PDF Preview: Previous Page",
+        "title": "Previous Page in PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.zoomIn",
-        "title": "PDF Preview: Zoom In",
+        "title": "Zoom In PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.zoomOut",
-        "title": "PDF Preview: Zoom Out",
+        "title": "Zoom Out PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.fitWidth",
-        "title": "PDF Preview: Fit the Page Width",
+        "title": "Fit Page Width in PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.toggleThemeColours",
-        "title": "PDF Preview: Draw the Pages in the High Contrast Theme Colours",
+        "title": "Toggle High Contrast Colours in PDF Preview",
         "category": "liveMd2Tex"
       },
       {
         "command": "livemd2tex.viewer.focus",
-        "title": "PDF Preview: Focus the Preview",
+        "title": "Move Focus to PDF Preview",
         "category": "liveMd2Tex"
       }
     ],
@@ -209,37 +213,87 @@
         },
         {
           "command": "livemd2tex.viewer.nextPage",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.previousPage",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.zoomIn",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.zoomOut",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.fitWidth",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.toggleThemeColours",
-          "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
         },
         {
           "command": "livemd2tex.viewer.focus",
           "when": "true"
+        },
+        {
+          "command": "livemd2tex.engineHostCheck",
+          "when": "isDevelopment"
         }
       ],
       "file/newFile": [
         {
           "command": "livemd2tex.newDocument",
           "group": "file"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "livemd2tex.showPreview",
+          "group": "navigation@2",
+          "when": "(editorLangId == latex || editorLangId == markdown || resourceExtname =~ /^\\.(tex|md|markdown)$/i) && resourceScheme =~ /^(file|untitled|vscode-remote|vscode-vfs)$/ && !isInDiffEditor"
+        },
+        {
+          "command": "livemd2tex.compile",
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "livemd2tex.syncFromPdfCentre",
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "livemd2tex.showLog",
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "livemd2tex.toggleLive",
+          "when": "activeWebviewPanelId == 'livemd2tex.viewer'",
+          "group": "2_mode@1"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "livemd2tex.showPreview",
+          "group": "z_livemd2tex@1",
+          "when": "(editorLangId == latex || editorLangId == markdown || resourceExtname =~ /^\\.(tex|md|markdown)$/i) && resourceScheme =~ /^(file|untitled|vscode-remote|vscode-vfs)$/ && !isInDiffEditor"
+        },
+        {
+          "command": "livemd2tex.syncToPdf",
+          "group": "z_livemd2tex@2",
+          "when": "(editorLangId == latex || editorLangId == markdown || resourceExtname =~ /^\\.(tex|md|markdown)$/i) && resourceScheme =~ /^(file|untitled|vscode-remote|vscode-vfs)$/ && !isInDiffEditor"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "livemd2tex.showPreview",
+          "group": "z_livemd2tex@1",
+          "when": "!explorerResourceIsFolder && resourceExtname =~ /^\\.(tex|md|markdown)$/i"
         }
       ]
     },
@@ -257,7 +311,7 @@
             "Compile only when a file is saved."
           ],
           "default": "pause",
-          "description": "When to compile. The status bar switch changes it. A Markdown file is typeset only after \"Open LaTeX preview\", or when its front matter has \"latex-preview: true\" or its folder's .latexpreview.json has \"latexPreview\": true."
+          "description": "When to compile. The status bar switch changes it. A Markdown file is typeset only after you ask for its preview (the PDF button, \"Show PDF Preview\" or \"Open LaTeX Preview\"), or when its front matter has \"latex-preview: true\" or its folder's .latexpreview.json has \"latexPreview\": true."
         },
         "livemd2tex.pauseMilliseconds": {
           "type": "number",
@@ -298,7 +352,7 @@
         "livemd2tex.openPreviewOnCompile": {
           "type": "boolean",
           "default": true,
-          "description": "Open the PDF preview beside the editor when a document compiles."
+          "description": "Open the PDF preview beside the editor when a document compiles. When this is off, the preview opens only when you ask for it (\"Show PDF Preview\")."
         },
         "livemd2tex.preambleFormat": {
           "type": "boolean",
@@ -320,7 +374,7 @@
         "livemd2tex.syncFollowCursor": {
           "type": "boolean",
           "default": false,
-          "description": "Move the PDF preview to the cursor's line as the cursor moves (SyncTeX). Off: use \"Show This Line in the PDF Preview\" (Shift+Alt+J); in the preview, a double-click or a Ctrl+click (Cmd+click) goes to the source, and Shift+Alt+J goes to the source of the view's centre."
+          "description": "Move the PDF preview to the cursor's line as the cursor moves (SyncTeX). Off: use \"Show This Line in PDF Preview\" (Shift+Alt+J); in the preview, a double-click or a Ctrl+click (Cmd+click) goes to the source, and Shift+Alt+J goes to the source of the view's centre."
         },
         "livemd2tex.previewFollowsEditor": {
           "type": "boolean",
@@ -342,32 +396,44 @@
         "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
       },
       {
+        "command": "livemd2tex.showPreview",
+        "key": "ctrl+k v",
+        "mac": "cmd+k v",
+        "when": "editorTextFocus && (editorLangId == latex || resourceExtname =~ /^\\.tex$/i) && resourceScheme =~ /^(file|untitled|vscode-remote|vscode-vfs)$/ && !isInDiffEditor"
+      },
+      {
+        "command": "livemd2tex.showPreview",
+        "key": "ctrl+k ctrl+v",
+        "mac": "cmd+k cmd+v",
+        "when": "editorTextFocus && !notebookEditorFocused && (editorLangId == markdown || resourceExtname =~ /^\\.(md|markdown)$/i) && resourceScheme =~ /^(file|untitled|vscode-remote|vscode-vfs)$/ && !isInDiffEditor"
+      },
+      {
         "command": "livemd2tex.viewer.nextPage",
         "key": "alt+pagedown",
-        "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+        "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
       },
       {
         "command": "livemd2tex.viewer.previousPage",
         "key": "alt+pageup",
-        "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+        "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
       },
       {
         "command": "livemd2tex.viewer.zoomIn",
         "key": "ctrl+=",
         "mac": "cmd+=",
-        "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+        "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
       },
       {
         "command": "livemd2tex.viewer.zoomOut",
         "key": "ctrl+-",
         "mac": "cmd+-",
-        "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+        "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
       },
       {
         "command": "livemd2tex.viewer.fitWidth",
         "key": "ctrl+0",
         "mac": "cmd+0",
-        "when": "activeWebviewPanelId == 'livemd2tex.viewer'"
+        "when": "activeWebviewPanelId == 'livemd2tex.viewer' || activeWebviewPanelId == 'livemd2tex.pdfFile'"
       }
     ],
     "walkthroughs": [

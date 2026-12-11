@@ -150,7 +150,7 @@ export class MissingNotices {
         ? `${target.label}: ${missingMessage(scan.missing[0])}`
         : `${target.label}: ${files.length} files are not inside the installed packages: ${files.join(', ')}. The Problems panel says what to do for each.`;
     const install = 'Install Extra Packages';
-    const add = 'Add a package from a file';
+    const add = 'Add a Package from a File';
     // One missing package: its CTAN page, opened only through VS Code's own link prompt (docs/DESIGN.md#engine-and-data).
     const ctan = scan.missing.length === 1 && scan.missing[0].package ? 'Open its CTAN page' : undefined;
     const buttons = [...(scan.missing.some((m) => m.offer) && !this.options.extraInstalled() ? [install] : []), add, ...(ctan ? [ctan] : [])];

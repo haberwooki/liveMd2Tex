@@ -1,5 +1,6 @@
-// When a Markdown file is typeset (docs/DESIGN.md#engine-and-data): only on the explicit "Open LaTeX preview" command, or when
-// its front matter or the folder config asks. These read the two opt-ins; pure functions, no file access.
+// When a Markdown file is typeset (docs/DESIGN.md#engine-and-data): only when the user asks for its preview or a
+// compile by a command, or when its front matter or the folder config asks. These read the two opt-ins; pure
+// functions, no file access.
 //
 //   front matter            latex-preview: true
 //   .latexpreview.json      { "latexPreview": true, "markdown": { ... } }

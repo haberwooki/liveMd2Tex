@@ -21,6 +21,8 @@ import { registerLicences } from './licences/show';
 import { registerNewDocument } from './templates/newDocument';
 import { isTexDocument } from './languages';
 import { registerViewerCommands } from './viewer/viewerCommands';
+import { PlainViewers } from './viewer/plainViewers';
+import { PDF_FILE_VIEW_TYPE, pickViewer, titleBarClick } from './viewer/viewerTarget';
 import { PreviewPanel, setLinkOpenerForTests, type PreviewPanelOptions } from './viewer/previewPanel';
 
 /** Returned from activate() in every mode: VS Code's Markdown preview calls extendMarkdownIt. */
@@ -65,7 +67,7 @@ export interface TestApi extends ExtensionApi {
   sync: SyncService;
   /** What opens a link clicked in a PDF preview (the tests record it instead of opening a browser). */
   setLinkOpener(opener: (uri: vscode.Uri) => Thenable<boolean>): void;
-  /** Adds packages from files (what "Add a package from a file" does after its dialogs). */
+  /** Adds packages from files (what "Add a Package from a File" does after its dialogs). */
   addPackageFiles(paths: string[], projectFolder?: string): Promise<{ packages: string[]; built: string[] }>;
   /** Whether the Extra Packages add-on is installed, and the number of packages each data set has. */
   dataSets(): Promise<{ extraInstalled: boolean; sets: Record<string, number> }>;
@@ -96,10 +98,23 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
     log: (line) => log.info(line),
   });
   const compiler = new TexCompiler(context, engine, log, markdown.conversions);
-  context.subscriptions.push(compiler, ...registerSyncCommands(compiler.sync), ...registerViewerCommands(() => compiler.currentPreview()));
-  // "New document from template" (docs/DESIGN.md#help-for-new-users); the walkthrough's buttons call it.
+  // Viewers of plain PDF files have their own view type; this list lets the viewer commands reach them too.
+  const plainViewers = new PlainViewers<PreviewPanel>();
+  context.subscriptions.push(
+    compiler,
+    ...registerSyncCommands(compiler.sync, (arg) => titleBarClick(arg)?.kind === 'pdfFile' || plainViewers.candidates().some((c) => c.active)),
+    ...registerViewerCommands((click) => {
+      const all = [...plainViewers.candidates(), ...compiler.previewCandidates()];
+      if (!click) {
+        return all.find((c) => c.active)?.item ?? compiler.currentPreview();
+      }
+      const picked = pickViewer(all, click);
+      return picked === 'ambiguous' ? picked : picked?.item;
+    }),
+  );
+  // "New Document from Template" (docs/DESIGN.md#help-for-new-users); the walkthrough's buttons call it.
   context.subscriptions.push(...registerNewDocument(context));
-  // "Show licences": the package's notices and licence files in read-only documents (src/extension/licences/).
+  // "Show Licences": the package's notices and licence files in read-only documents (src/extension/licences/).
   context.subscriptions.push(...registerLicences(context));
 
   // LaTeX Workshop coexistence: offered once per workspace, when a .tex file is first opened or saved.
@@ -114,8 +129,8 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
   }
 
   context.subscriptions.push(
-    vscode.commands.registerCommand(`${COMMAND_PREFIX}.compile`, () => compiler.compileActive()),
-    vscode.commands.registerCommand(`${COMMAND_PREFIX}.showPreview`, () => compiler.showPreview()),
+    vscode.commands.registerCommand(`${COMMAND_PREFIX}.compile`, (titleBarArg?: unknown) => compiler.compileActive(titleBarArg)),
+    vscode.commands.registerCommand(`${COMMAND_PREFIX}.showPreview`, (arg?: unknown) => compiler.showPreview(arg)),
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.openLatexPreview`, () => compiler.openMarkdownPreview()),
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.showLog`, () => log.show(true)),
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.toggleLive`, () => compiler.toggleLive()),
@@ -142,8 +157,9 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi | TestA
         return;
       }
       const bytes = await vscode.workspace.fs.readFile(picked[0]);
-      const panel = PreviewPanel.create(context.extensionUri, { title: path.basename(picked[0].fsPath) });
+      const panel = PreviewPanel.create(context.extensionUri, { title: path.basename(picked[0].fsPath), viewType: PDF_FILE_VIEW_TYPE });
       context.subscriptions.push(panel);
+      plainViewers.add(panel);
       await panel.load(bytes);
     }),
   );

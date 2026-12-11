@@ -1,4 +1,4 @@
-// "New document from template" on the engine (src/extension/templates/; docs/DESIGN.md#help-for-new-users): each
+// "New Document from Template" on the engine (src/extension/templates/; docs/DESIGN.md#help-for-new-users): each
 // starting document is written into a folder as the command writes it (templateFiles), then typeset the way the
 // extension typesets it: a LaTeX document through the compile pipeline with the preamble scan, a Markdown
 // document through the converter (with the folder config and the example preset for the preset paper) and the
@@ -57,7 +57,7 @@ function folderOptions(folder: string, main: string): ConvertOptions {
   return { defaults: metaDefaults(config), preset: resolved.mode, appendix };
 }
 
-describe('New document from template: each starting document typesets as the command writes it', function () {
+describe('New Document from Template: each starting document typesets as the command writes it', function () {
   this.timeout(1800000);
   let service: EngineService;
   let tmp = '';

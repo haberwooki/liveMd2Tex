@@ -1,7 +1,7 @@
-// A ZIP reader for "Add a package from a file" (docs/DESIGN.md#engine-and-data): CTAN serves packages as .zip files, which
-// the user downloads in the browser and picks. Read in memory with Node's zlib (stored and deflated entries,
-// CRC-checked); nothing is unpacked to a temporary folder and no program runs. Limits keep a hostile archive
-// from filling memory or the disk.
+// A ZIP reader for "Add a Package from a File" (docs/DESIGN.md#engine-and-data): CTAN serves packages as .zip files,
+// which the user downloads in the browser and picks. Read in memory with Node's zlib (stored and deflated entries,
+// CRC-checked); nothing is unpacked to a temporary folder and no program runs. Limits keep a hostile archive from
+// filling memory or the disk.
 
 import { crc32, inflateRawSync } from 'node:zlib';
 

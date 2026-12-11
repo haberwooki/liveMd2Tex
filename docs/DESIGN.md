@@ -16,7 +16,7 @@ These rules hold for everyone who installs the extension.
    program in Node mode (`ELECTRON_RUN_AS_NODE=1`). The TeX engines are WebAssembly inside that process.
 4. **What only a user can start.** VS Code, not the extension, does these after the user's action: a web or
    e-mail link clicked in the PDF (VS Code's link prompt), a web image in VS Code's own Markdown preview, the
-   CTAN page of a missing package and "Report a missing package" (VS Code's link prompt), and "Install Extra
+   CTAN page of a missing package and "Report a Missing Package" (VS Code's link prompt), and "Install Extra
    Packages", which opens VS Code's Extensions view on the add-on.
 5. **Checked, not promised.** ESLint bans network modules, process modules, code built from text and the VS
    Code APIs that start programs; test stubs block and record every spawn and socket in the extension host and
@@ -62,7 +62,7 @@ These rules hold for everyone who installs the extension.
 | `src/extension/markdown` | The Markdown features: conversion, the generated-LaTeX view, Export LaTeX, problems |
 | `src/extension/coexist` | Living beside LaTeX Workshop |
 | `src/extension/diagnostics` | The TeX log parser and the plain-words help for TeX errors |
-| `src/extension/templates` | "New document from template" |
+| `src/extension/templates` | "New Document from Template" |
 | `src/engine-host` | The engine host process and its workers; `figures/`, the figure converter thread (Figures) |
 | `src/converter` | Markdown to LaTeX |
 | `src/synctex`, `src/git`, `src/shared` | The SyncTeX reader, a read-only Git reader, types and checks shared by the processes; `shared/figures/`, a figure's drawing and the PDF writer |
@@ -213,6 +213,9 @@ converted figure therefore loads one graphics rule of ours, which includes the s
 - The converter never fetches anything: a remote image becomes a placeholder.
 - Templates: an article template on pdfTeX by default; a XeTeX notes template when the text needs characters
   outside Latin Modern.
+- Tables: long text columns wrap with `tabularx`. REVTeX replaces the array package's internals with older ones
+  that do not fit the array package `tabularx` loads, so under REVTeX the long cells are fixed-width boxes in `l`
+  columns instead (docs/DEVELOPING.md, "Markdown to LaTeX").
 
 ## Figures
 
@@ -365,7 +368,7 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
 
 ## Sync
 
-- SyncTeX both ways: a click in the PDF opens the source line; "Show this line in the PDF" scrolls the
+- SyncTeX both ways: a click in the PDF opens the source line; "Show This Line in PDF Preview" scrolls the
   preview there. For Markdown the line map adds the step back to the Markdown line.
 - Each PDF and its SyncTeX data share a tag, so a click is answered from the data of the PDF on screen.
 - SyncTeX data is read in a worker of the extension host, off the main thread.
@@ -405,6 +408,23 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
 - **Private material** never enters the repository: private test documents live outside it and are found
   through a git-ignored file; private markers are kept outside it too, and the scan fails without them.
 
+## Ways in to the preview
+
+One command, "Show PDF Preview" (`livemd2tex.showPreview`), opens the preview beside the file, for a
+`.tex` file and for a Markdown file alike (for Markdown it does what "Open LaTeX Preview" does). It is reachable by:
+
+- a PDF-icon button on the editor's title bar, after Markdown's own button, for LaTeX and Markdown files on disk or
+  untitled (not in a diff editor, a notebook cell, a git revision or the generated-LaTeX documents);
+- the editor's right-click menu, together with "Show This Line in PDF Preview";
+- the Explorer's right-click menu, on `.tex`, `.md` and `.markdown` files; the menu passes the file's URI, and the
+  command opens that file first when it is not the active one (an open file is shown in the group that has it;
+  a closed one opens as a normal tab). An open document is judged by its language, a closed file by its name;
+- Ctrl+K V (Cmd+K V) on LaTeX files, with the cursor in the editor. In Markdown files that chord is VS Code's own
+  Markdown preview, so the extension uses Ctrl+K Ctrl+V (Cmd+K Cmd+V) there, a chord VS Code's default keys leave
+  free.
+
+The entries are in the `menus` and `keybindings` of package.json; `test/unit/uiEntry.test.ts` checks them.
+
 ## Accessibility
 
 - **Keyboard.** Every toolbar action of the preview (previous and next page, zoom, fit width, go to source) is also a
@@ -412,8 +432,19 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
   PageUp scroll). Focusing the preview and the page colours are commands without a key. F6 moves between VS Code's
   parts as usual. Only while the preview has focus do Ctrl+=, Ctrl+- and Ctrl+0 take the place of VS Code's own keys
   (window zoom, and Ctrl+0 for the Side Bar).
-- **Screen readers.** The toolbar is a labelled toolbar; each page is a labelled region, and pdf.js's text layer
-  keeps the words readable. A live region says "Preview updated", and how many errors a compile had.
+- **Title bar.** A preview's tab has three buttons (compile now, go to the source of the view's centre, the compile
+  log), and the "..." menu has the live or on-save switch. The page's own toolbar already has the view actions, so the
+  title bar does not repeat them. VS Code tests `activeWebviewPanelId` once for each editor group, against that
+  group's shown tab, so the buttons are on every preview that is the shown tab of its group, focused or not. A viewer
+  for a plain PDF file has its own view type (`livemd2tex.pdfFile`, the document preview's is `livemd2tex.viewer`), so
+  the same per-group test hides the document-only entries on it; there is no window-wide context key. The view
+  commands' keys and Command Palette entries accept both types. A click on a title-bar button passes the clicked
+  editor's resource (a `webview-panel:` URI); the commands use it to find the clicked preview when it is not the
+  active editor, and ask for a click when two previews are showing and it does not settle the question. Compile uses
+  the active .tex or Markdown editor first, and the active preview only when there is none.
+- **Screen readers.** The toolbar is a labelled toolbar; each page is a labelled region, and pdf.js's text layer keeps
+  the words readable. A live region says "Preview updated", and how many errors a compile had. The two status bar
+  items carry a label that says in words what they show and what activating them does.
 - **Colours and motion.** Colours come from VS Code's theme variables only. Under a High Contrast theme a "Theme
   colours" toggle draws the pages in the theme's background and foreground (pdf.js's `pageColors`; off by default,
   since some figures need their true colours). Nothing animates when VS Code or the system asks for less motion.
@@ -424,7 +455,7 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
   source maps, no `node_modules` (dependencies are bundled). Every file is scanned before release.
 - **Data extensions** carry no code. The Extra Packages add-on is never a dependency: the user installs it from the
   same store (during the preview, from its GitHub release) through VS Code's Extensions view. `package.json` does not
-  yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0 to v0.3.1) is one `.vsix` file
+  yet list the core data in `extensionDependencies`. A pre-release on GitHub (v0.1.0 to v0.4.0) is one `.vsix` file
   that holds the engine and the core data.
 - **Licences.** Our own code is GPL-3.0-or-later, and the engine's parts keep their own terms (README.md,
   "Licence"; `THIRD_PARTY_NOTICES.md` lists the parts by others). Every bundled package's licence text ships in
@@ -435,7 +466,7 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
   (`.github/workflows/release-sources.yml`).
 - **What is copied into users' folders is CC0.** The starting documents (`templates/`) and the example presets
   (`examples/presets/`) are dedicated to the public domain (CC0 1.0), so a paper, thesis or preset built from
-  them carries no conditions. "New document from template" writes the files as they are, with no header of the
+  them carries no conditions. "New Document from Template" writes the files as they are, with no header of the
   extension's. The notices and their check are in docs/DEVELOPING.md, "The CC0 files".
 - **Releases** are built on CI from pinned inputs, so anyone can check them.
 - **The public history** is made from scanned trees, never from the development history: one commit per sync
@@ -458,8 +489,34 @@ docs/DEVELOPING.md, "Figures (PostScript and .svg)".
   once.
 - **Files.** Reads go through a cache that the file watcher clears; a file open in an editor is always read from
   disk; full passes check each cached file's size and time.
+- **The status bar** has two items. The mode item shows only while a .tex or Markdown file is active. The compile item
+  shows there too, and in any other editor (a project's .bib or .sty, the log) or with a preview in focus once
+  something has compiled; before any compile, a file of another kind shows neither. The first compile shows it without
+  waiting for an editor change. The compile item shows the state of the last compile and names its document in the
+  tooltip. A click shows that document's preview, in its own column, when the compile is fine or still running, and
+  the log when it failed. A click while the document compiles never starts or stops a compile: it lets the running
+  compile open the preview when it ends, also after the user closed the preview. When the preview is closed and no
+  compile runs, a click compiles the document, as the command does, and shows it first unless the active editor
+  belongs to it (in Restricted Mode that asks first; a Markdown file that is not yet typeset is opted in, as by the
+  command). The mode item shows Live or On save; a click switches. Both have a tooltip and a screen reader label that
+  say what they show and what a click does (`src/extension/compile/statusView.ts`).
+- **A command's compile with no PDF.** A compile the user started by a command ("Compile This Document", "Show PDF
+  Preview" from any entry or the status bar, "Open LaTeX Preview") that ends without a PDF gives one notification:
+  "no PDF for paper.tex: 11 errors.", with "Show Problems" and "Show Log". With no counted error it says so and offers
+  the log only. When the engine returned a failure (a worker that stopped, a PDF cut short), the note quotes the first
+  line of its message. There is none when a preview of the document is open, also behind another tab, since it keeps
+  the last good PDF and says the compile failed; and none when the "could not compile" pop-up was shown. When a newer
+  event replaced the command's compile (an edit, or a compile again with a file that was not found), the next compile
+  of the document answers instead, at most three times. Compiles started by typing, a save or a changed file stay
+  silent. Nothing waits for a click (`src/extension/compile/noPdfNote.ts`).
+- **Asking for the preview.** "Show PDF Preview", from any of its entries or from the status bar, asks for the
+  document's preview: the next compile that makes a PDF opens it, also when `openPreviewOnCompile` is off or the user
+  closed the preview before. "Open LaTeX Preview" asks in the same way, and so does "Compile This Document" in a
+  Markdown editor, where it does the same. In a .tex editor "Compile This Document" does not ask. That setting
+  only decides whether a compile opens a preview nobody asked for. A request made while the preview is open is not
+  kept, so a preview the user closes afterwards stays closed.
 - **The preview** opens on the first compile, follows the active document, keeps the last good PDF, and stays
-  closed when the user closes it until a command (the compile command or "Show the PDF preview") opens it again.
+  closed when the user closes it until a command (the compile command or "Show PDF Preview") opens it again.
   When the user also closes the document, the next compile after it is opened again shows the preview as before.
   A preview the user puts in the editor's own group, as a tab, stays behind the editor: neither typing nor
   clicking the editor's tab brings it to the front.
@@ -584,7 +641,7 @@ the mechanics this section leaves out, are in docs/DEVELOPING.md, "The TeX engin
 
 ## Help for new users
 
-- **New document from template** (`src/extension/templates/`) makes a new folder with a starting document:
+- **New Document from Template** (`src/extension/templates/`) makes a new folder with a starting document:
   LaTeX for the standard classes (article, report, beamer) and three journal classes (REVTeX, IEEEtran,
   elsarticle), all in the core data, Markdown for the converter's templates, and a Markdown paper with the
   example preset and its folder config. Nothing is overwritten: the new folder gets a free name, each file is created

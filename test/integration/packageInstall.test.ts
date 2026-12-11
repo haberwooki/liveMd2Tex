@@ -1,4 +1,4 @@
-// In VS Code: "Add a package from a file" with "Only for this project" writes through the
+// In VS Code: "Add a Package from a File" with "Only for this project" writes through the
 // extension's own confined write, so a folder reached through a link (a Windows junction here) that leads outside
 // the workspace gets nothing, while a plain project folder gets the package. Files are made in a packageInstall/
 // folder of the test workspace and beside the workspace, inside the throwaway profile, and removed afterwards.

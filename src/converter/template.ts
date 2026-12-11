@@ -261,7 +261,7 @@ export function featurePackages(f: Set<Feature>): [string, string][] {
 
 /**
  * Definitions the body's features need. `macros` false: the package-dependent definitions (column type,
- * colours, boxes, theorems, notes); true: the image helper macros.
+ * colours, boxes, theorems, notes); true: the helper macros (images, wrapping table cells, missing characters).
  */
 export function featureDefinitions(f: Set<Feature>, theorems: Set<string>, declared: string, macros: boolean): string[] {
   const out: string[] = [];
@@ -279,6 +279,20 @@ export function featureDefinitions(f: Set<Feature>, theorems: Set<string>, decla
     }
     if (f.has('missing-image')) {
       out.push('\\newcommand*\\mdmissingimage[1]{\\fbox{\\parbox{0.8\\linewidth}{\\centering\\small Image #1 needs a PDF or PNG copy.}}}');
+    }
+    if (f.has('wrap-cell')) {
+      // A table cell that wraps, without p or X columns (REVTeX). \mdkeepcolumn{\mdcell{a}\mdcell{b}...} measures
+      // the cells of a column that does not wrap and adds the widest to \mdcolkept; the measured copy drops
+      // footnotes, labels and margin notes, so nothing is counted or written twice. \mdsetcolwidth{gaps}{n}
+      // shares what is left of \linewidth among n wrapping columns, at least 4em each. \mdwrapcell sets a cell
+      // in a box of that width, top-aligned, with a strut so its last line keeps its depth above the next rule.
+      out.push('\\newlength\\mdcolwidth\\newlength\\mdcolkept\\newlength\\mdcolmax\\newsavebox\\mdcellbox');
+      out.push('\\newcommand\\mdcell[1]{\\sbox\\mdcellbox{\\renewcommand\\footnote[2][]{}\\def\\label##1{}\\def\\mdnote##1{}#1}%');
+      out.push('  \\ifdim\\wd\\mdcellbox>\\mdcolmax\\setlength\\mdcolmax{\\wd\\mdcellbox}\\fi}');
+      out.push('\\newcommand\\mdkeepcolumn[1]{\\setlength\\mdcolmax{0pt}#1\\addtolength\\mdcolkept{\\mdcolmax}}');
+      out.push('\\newcommand*\\mdsetcolwidth[2]{\\setlength\\mdcolwidth{\\dimexpr(\\linewidth-(#1)-\\mdcolkept)/#2\\relax}%');
+      out.push('  \\setlength\\mdcolkept{0pt}\\ifdim\\mdcolwidth<4em\\setlength\\mdcolwidth{4em}\\fi}');
+      out.push('\\newcommand\\mdwrapcell[1]{\\parbox[t]{\\mdcolwidth}{\\raggedright#1\\strut}}');
     }
     if (f.has('missing-char')) {
       // A character no shipped font has, by its code point.

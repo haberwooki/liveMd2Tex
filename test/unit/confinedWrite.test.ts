@@ -1,6 +1,6 @@
 // Writes into a project folder never follow a link out of it: the check behind
-// src/extension/project/confinedWrite.ts, which "Add a package from a file" (project copies), Export LaTeX,
-// "Create folder config" and the PDF written on save all use. A Windows junction is the fixture on the laptop; the
+// src/extension/project/confinedWrite.ts, which "Add a Package from a File" (project copies), Export LaTeX,
+// "Create Folder Config" and the PDF written on save all use. A Windows junction is the fixture on the laptop; the
 // file-link case runs where the system lets the test make one (CI on Linux and macOS).
 
 import * as assert from 'node:assert/strict';

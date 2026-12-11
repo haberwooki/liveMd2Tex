@@ -1,9 +1,10 @@
 // SyncTeX both ways for the preview panels (docs/DESIGN.md#sync):
 //   - inverse search: a double-click or a Ctrl/Cmd-click in the PDF opens the source line, through the
 //     converter's line map for Markdown, refined by the word and the typeset line under the click;
-//   - forward search: "Show line in PDF" scrolls the preview to the cursor's line with a brief highlight, on the
-//     page that holds the cursor's word; optionally on every cursor move (a setting, off by default);
-//   - for the keyboard: "Go to the source of the PDF view's centre", and an aria-live note on every jump.
+//   - forward search: "Show This Line in PDF Preview" scrolls the preview to the cursor's line with a brief
+//     highlight, on the page that holds the cursor's word; optionally on every cursor move (a setting, off by
+//     default);
+//   - for the keyboard: "Go to Source from PDF Preview", and an aria-live note on every jump.
 // The .synctex file of each compile is read in the SyncTeX worker (a worker thread), never on this thread.
 // SyncTeX data goes with the PDF it describes: it is loaded only when a compile gave a PDF,
 // each PDF and its data share a tag, and the viewer reports the tag of the PDF a click was on. The data of a PDF the
@@ -21,6 +22,7 @@ import type { PreparedCompile } from '../compile/pipeline';
 import { isMarkdownDocument, isTexDocument } from '../languages';
 import { relativeTo } from '../project/uris';
 import type { PreviewPanel } from '../viewer/previewPanel';
+import { pickViewer, titleBarClick } from '../viewer/viewerTarget';
 import { SyncClient } from './syncClient';
 
 /** The SyncTeX data of one PDF. */
@@ -242,7 +244,7 @@ export class SyncService implements vscode.Disposable {
     const panel = key ? this.panels.get(key) : undefined;
     if (!key || !target?.workerKey || !panel || panel.isDisposed) {
       if (!quiet) {
-        void vscode.window.showInformationMessage('Show the preview of this document first (compile it, or "Open LaTeX preview" for Markdown).');
+        void vscode.window.showInformationMessage('Show the preview of this document first ("Show PDF Preview", or the PDF button at the top right of the editor).');
       }
       return undefined;
     }
@@ -270,15 +272,24 @@ export class SyncService implements vscode.Disposable {
   }
 
   /** The source of the centre of the visible preview (keyboard users: pdf.js has no caret in a page). */
-  async sourceOfViewCentre(): Promise<SourceLine | undefined> {
-    const entries = [...this.panels].filter(([, p]) => !p.isDisposed);
-    const entry = entries.find(([, p]) => p.panel.active) ?? entries.find(([, p]) => p.panel.visible);
-    if (!entry) {
+  async sourceOfViewCentre(titleBarArg?: unknown): Promise<SourceLine | undefined> {
+    const click = titleBarClick(titleBarArg);
+    const picked = pickViewer(
+      [...this.panels]
+        .filter(([, p]) => !p.isDisposed)
+        .map(([key, p]) => ({ item: { key, panel: p }, kind: 'document' as const, active: p.panel.active, visible: p.panel.visible })),
+      click,
+    );
+    if (picked === 'ambiguous') {
+      void vscode.window.showInformationMessage('Several previews are showing. Click the one you want, then try again.');
+      return undefined;
+    }
+    if (!picked) {
       void vscode.window.showInformationMessage('No PDF preview is open.');
       return undefined;
     }
-    const centre = await entry[1].centre();
-    return centre.point ? this.inverse(entry[0], centre.point) : undefined;
+    const centre = await picked.item.panel.centre();
+    return centre.point ? this.inverse(picked.item.key, centre.point) : undefined;
   }
 
   private onSelection(e: vscode.TextEditorSelectionChangeEvent): void {
@@ -315,9 +326,16 @@ export class SyncService implements vscode.Disposable {
 }
 
 /** The commands: forward search, and the source of the view's centre. */
-export function registerSyncCommands(sync: SyncService): vscode.Disposable[] {
+export function registerSyncCommands(sync: SyncService, plainPdfActive: (titleBarArg?: unknown) => boolean = () => false): vscode.Disposable[] {
   return [
     vscode.commands.registerCommand(`${COMMAND_PREFIX}.syncToPdf`, () => sync.forward()),
-    vscode.commands.registerCommand(`${COMMAND_PREFIX}.syncFromPdfCentre`, () => sync.sourceOfViewCentre()),
+    vscode.commands.registerCommand(`${COMMAND_PREFIX}.syncFromPdfCentre`, (titleBarArg?: unknown) => {
+      if (plainPdfActive(titleBarArg)) {
+        // A PDF file opened on its own has no source: do not answer from some other document's preview.
+        void vscode.window.showInformationMessage('This PDF was opened as a file, so it has no source to go to.');
+        return undefined;
+      }
+      return sync.sourceOfViewCentre(titleBarArg);
+    }),
   ];
 }

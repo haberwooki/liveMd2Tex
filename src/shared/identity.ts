@@ -12,5 +12,5 @@ export const EXTRA_DATA_NAME = `${EXTENSION_NAME}-extra-data`;
 /** Prefix of every command, setting and view ID, distinct from LaTeX Workshop's (docs/DESIGN.md#confinement-and-trust). */
 export const COMMAND_PREFIX = 'livemd2tex';
 export const DISPLAY_NAME = 'liveMd2Tex';
-/** The repository (private until the public switch); its issue tracker takes "Report a missing package". */
+/** The repository (private until the public switch); its issue tracker takes "Report a Missing Package". */
 export const REPOSITORY_URL = 'https://github.com/haberwooki/liveMd2Tex';

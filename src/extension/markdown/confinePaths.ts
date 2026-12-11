@@ -1,6 +1,6 @@
 // Confinement of the files a folder config or a preset names (docs/DESIGN.md#confinement-and-trust). A repository can
 // ship .latexpreview.json and a preset, and their paths (the preset file, its preamble files, its appendix) are read
-// and their text put into the generated LaTeX, the "Show generated LaTeX" view, an exported .tex and the PDF. So each
+// and their text put into the generated LaTeX, the "Show Generated LaTeX" view, an exported .tex and the PDF. So each
 // path must stay inside the project folder (the workspace folder that holds the Markdown file, or the file's own folder
 // when none is open): no absolute path, drive letter, UNC path, "~", URI or ".." that leaves it, and no link (a
 // symbolic link or a Windows junction) that leads out of it. No VS Code here, so Node tests check it with real links.

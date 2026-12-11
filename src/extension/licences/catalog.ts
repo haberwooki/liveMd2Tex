@@ -1,4 +1,4 @@
-// The files "Show licences" can open (docs/DEVELOPING.md, "Licences, notices and releases"): the package's
+// The files "Show Licences" can open (docs/DEVELOPING.md, "Licences, notices and releases"): the package's
 // THIRD_PARTY_NOTICES.md, the licence texts and engine notices in dist/licenses/, and, in a package that holds the
 // core data, its licence files in dist/data/LICENSES/. This part knows no VS Code API: the caller lists a folder.
 

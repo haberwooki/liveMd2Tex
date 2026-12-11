@@ -1,12 +1,13 @@
-// The status bar: the compile state (click for the log) and the switch between live compiles and on-save only
-// (docs/DESIGN.md#live-behaviour).
+// The status bar: the compile state (a click shows the preview, or the log after a failed compile) and the switch
+// between live compiles and on-save only (docs/DESIGN.md#live-behaviour). What each item says is in statusView.ts.
 
 import * as vscode from 'vscode';
 import { COMMAND_PREFIX, DISPLAY_NAME } from '../../shared/identity';
 import { isMarkdownDocument, isTexDocument } from '../languages';
 import { config } from './settings';
+import { compileStatusView, modeStatusView, statusVisibility, type CompileOutcome, type CompileState, type StatusSubject } from './statusView';
 
-export type CompileState = 'idle' | 'compiling' | 'done' | 'failed';
+export type { CompileState } from './statusView';
 
 export class StatusItems implements vscode.Disposable {
   private readonly status = vscode.window.createStatusBarItem(`${COMMAND_PREFIX}.status`, vscode.StatusBarAlignment.Left, 20);
@@ -15,22 +16,24 @@ export class StatusItems implements vscode.Disposable {
 
   constructor() {
     this.status.name = DISPLAY_NAME;
-    this.status.command = `${COMMAND_PREFIX}.showLog`;
     this.modeItem.name = `${DISPLAY_NAME}: when to compile`;
-    this.modeItem.command = `${COMMAND_PREFIX}.toggleLive`;
     this.set('idle');
     this.updateModeItem();
   }
 
-  /** Shows the items for a .tex or Markdown editor; the state stays once anything has compiled. */
+  /**
+   * Shows both items for a .tex or Markdown editor. For any other editor, or none (a preview tab has the focus),
+   * the compile item shows once anything has compiled, and the mode item hides (see statusVisibility).
+   */
   updateVisibility(editor: vscode.TextEditor | undefined, anyCompiled: boolean): void {
-    const relevant = editor !== undefined && (isTexDocument(editor.document) || isMarkdownDocument(editor.document));
-    if (relevant || anyCompiled) {
+    const kind = editor === undefined ? 'none' : isTexDocument(editor.document) || isMarkdownDocument(editor.document) ? 'document' : 'other';
+    const shown = statusVisibility(kind, anyCompiled);
+    if (shown.status) {
       this.status.show();
     } else {
       this.status.hide();
     }
-    if (relevant) {
+    if (shown.mode) {
       this.modeItem.show();
     } else {
       this.modeItem.hide();
@@ -40,10 +43,11 @@ export class StatusItems implements vscode.Disposable {
   updateModeItem(): void {
     const live = config<'pause' | 'save'>('compileOn', 'pause') === 'pause';
     const pause = (Math.max(200, config<number>('pauseMilliseconds', 1000)) / 1000).toFixed(1);
-    this.modeItem.text = live ? '$(zap) Live' : '$(save) On save';
-    this.modeItem.tooltip = live
-      ? `${DISPLAY_NAME} compiles ${pause} s after you stop typing, and on save. Click to compile only on save.`
-      : `${DISPLAY_NAME} compiles only when you save. Click to compile after each pause in typing as well.`;
+    const view = modeStatusView(live, pause);
+    this.modeItem.text = view.text;
+    this.modeItem.tooltip = view.tooltip;
+    this.modeItem.command = view.command;
+    this.modeItem.accessibilityInformation = { label: view.accessibilityLabel, role: 'button' };
   }
 
   /** The status bar switch: live (after a pause) or on save only. Stored as the user's setting. */
@@ -53,18 +57,17 @@ export class StatusItems implements vscode.Disposable {
     this.updateModeItem();
   }
 
-  set(state: CompileState, detail = ''): void {
-    const texts = {
-      idle: ['$(file-pdf) TeX', `${DISPLAY_NAME}: .tex files are compiled as you work`],
-      compiling: ['$(sync~spin) TeX', `${DISPLAY_NAME}: compiling`],
-      done: [`$(check) TeX ${detail}`, `${DISPLAY_NAME}: the last compile finished (click for the log)`],
-      failed: [`$(error) TeX ${detail}`, `${DISPLAY_NAME}: the last compile has errors (see the Problems panel)`],
-    } as const;
-    [this.status.text, this.status.tooltip] = texts[state];
-  }
-
-  show(): void {
-    this.status.show();
+  /** `subject` is the document the state is about; a click then acts on it, whatever editor is active. */
+  set(state: CompileState, outcome: CompileOutcome = {}, subject?: StatusSubject): void {
+    const view = compileStatusView(state, outcome, subject);
+    this.status.text = view.text;
+    this.status.tooltip = view.tooltip;
+    this.status.command = {
+      title: view.tooltip,
+      command: view.command,
+      ...(view.commandArgument === undefined ? {} : { arguments: [view.commandArgument] }),
+    };
+    this.status.accessibilityInformation = { label: view.accessibilityLabel, role: 'button' };
   }
 
   dispose(): void {

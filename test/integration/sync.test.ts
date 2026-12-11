@@ -1,6 +1,6 @@
 // In VS Code: SyncTeX both ways through the real preview panel and webview, on the compile-route workspace (P1, a
 // .tex paper, and P10, a Markdown paper). Forward search from the cursor scrolls the viewer and draws the
-// highlight; "Go to the source of the PDF preview's centre" asks the viewer for the centre point and opens the
+// highlight; "Go to Source from PDF Preview" asks the viewer for the centre point and opens the
 // source line. The Node-level accuracy checks (ten random clicks each way) are test/engine/synctex.test.ts.
 
 import * as assert from 'node:assert/strict';

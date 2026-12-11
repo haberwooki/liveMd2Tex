@@ -83,7 +83,7 @@ describe('the getting-started walkthrough', () => {
         assert.ok(keys.has(key.toLowerCase()), `${key} is not one of the extension's keys`);
       }
     }
-    for (const title of ['New document from template', 'Open LaTeX preview', 'Show generated LaTeX', 'Export LaTeX', 'Install Extra Packages', 'Add a package from a file']) {
+    for (const title of ['New Document from Template', 'Open LaTeX Preview', 'Show Generated LaTeX', 'Export LaTeX', 'Install Extra Packages', 'Add a Package from a File']) {
       assert.ok(pages.includes(`**${title}**`), `the pages do not name "${title}"`);
       assert.ok(titles.has(title), `"${title}" is not a command title`);
     }

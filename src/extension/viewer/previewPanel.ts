@@ -30,6 +30,8 @@ export interface PreviewPanelOptions {
   cspProfile?: CspProfile;
   /** Test only; see ViewerConfig.workerProbe. */
   workerProbe?: string;
+  /** The panel's view type: the default is a document's preview; a plain PDF file's viewer has its own (viewerTarget.ts). */
+  viewType?: string;
   /** How long a request to the webview may take. */
   timeoutMs?: number;
 }
@@ -126,7 +128,7 @@ export class PreviewPanel implements vscode.Disposable {
   static create(extensionUri: vscode.Uri, options: PreviewPanelOptions = {}): PreviewPanel {
     const viewerRoot = vscode.Uri.joinPath(extensionUri, 'dist', 'viewer');
     const panel = vscode.window.createWebviewPanel(
-      `${COMMAND_PREFIX}.viewer`,
+      options.viewType ?? `${COMMAND_PREFIX}.viewer`,
       options.title ?? 'PDF preview',
       { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
       {

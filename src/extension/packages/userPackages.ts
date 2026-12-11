@@ -1,9 +1,9 @@
-// "Add a package from a file" (docs/DESIGN.md#engine-and-data): the user downloads a package from CTAN in the browser and
-// picks it: a .sty or .cls file (and the small files that come with one), a .dtx with its .ins, or the package's
+// "Add a Package from a File" (docs/DESIGN.md#engine-and-data): the user downloads a package from CTAN in the browser
+// and picks it: a .sty or .cls file (and the small files that come with one), a .dtx with its .ins, or the package's
 // .zip. A .ins file runs on the extension's own engine (docstrip, in memory) to make the .sty and .cls files; no
-// outside program runs. The result goes into the user's package folder (under VS Code's global storage, a texmf
-// tree that every compile reads) or, if the user prefers, into the document's folder. No VS Code here; the
-// caller passes the engine run.
+// outside program runs. The result goes into the user's package folder (under VS Code's global storage, a texmf tree
+// that every compile reads) or, if the user prefers, into the document's folder. No VS Code here; the caller passes
+// the engine run.
 
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';

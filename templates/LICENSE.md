@@ -2,7 +2,7 @@
 
 SPDX-License-Identifier: CC0-1.0
 
-The files in this folder and its subfolders are the starting documents of "New document from template". The
+The files in this folder and its subfolders are the starting documents of "New Document from Template". The
 extension copies them into your own folders, so they come with no conditions. To the extent possible under law,
 the liveMd2Tex authors have waived all copyright and related or neighboring rights to them, under CC0 1.0
 Universal. You may copy, change, publish and sell them, and anything you write from them, for any purpose,

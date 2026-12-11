@@ -131,6 +131,57 @@ describe('dialect: CommonMark and GFM basics', () => {
     const r = convertMarkdown(`| k | text |\n|---|---|\n| 1 | ${long} ${long} |`);
     assert.match(r.latex, /\\begin\{tabularx\}\{\\linewidth\}\{@\{\}lL@\{\}\}/);
     assert.match(r.latex, /\\usepackage\{tabularx\}/);
+    assert.doesNotMatch(r.latex, /mdwrapcell|mdcolwidth/);
+  });
+
+  it('under REVTeX, long text columns are l columns of top-aligned boxes, with no tabularx', () => {
+    const md = [
+      '---',
+      'documentclass: revtex4-2',
+      '---',
+      '',
+      '| Size | Note | Outcome |',
+      '|--:|:--|:--|',
+      `| 1024 | ${'note '.repeat(12)}with $x^2$ | **bold** ${'word '.repeat(10)}[@key] |`,
+      '| 7[^n] | | short |',
+      '',
+      '[^n]: The note.',
+    ].join('\n');
+    const r = convertMarkdown(md);
+    assert.doesNotMatch(r.latex, /tabularx|newcolumntype/);
+    assert.match(r.latex, /^\\newlength\\mdcolwidth\\newlength\\mdcolkept\\newlength\\mdcolmax\\newsavebox\\mdcellbox$/m);
+    assert.match(r.latex, /^\\newcommand\\mdwrapcell\[1\]\{\\parbox\[t\]\{\\mdcolwidth\}\{\\raggedright#1\\strut\}\}$/m);
+    assert.deepEqual(lineMapProblems(r.latex, r.lineMap, md), []);
+    const b = body(md);
+    // TeX measures the cells of the column that does not wrap (the footnote's copy has no line marks), then
+    // shares the rest after two gaps of 2\tabcolsep between the two long columns.
+    assert.match(
+      b,
+      /\n {2}\\mdkeepcolumn\{\\mdcell\{Size\}\\mdcell\{1024\}\\mdcell\{7\\footnote\{The note\.\}\}\}\n {2}\\mdsetcolwidth\{4\\tabcolsep\}\{2\}\n {2}\\begin\{tabular\}\{@\{\}rll@\{\}\}/,
+    );
+    assert.match(b, /\n {2}Size & \\mdwrapcell\{Note\} & \\mdwrapcell\{Outcome\} \\\\\n/);
+    assert.match(b, /\n {2}1024 & \\mdwrapcell\{note [^}]*with \$x\^2\$\} & \\mdwrapcell\{\\textbf\{bold\} word [^\n]*\\citep\{key\}\} \\\\\n/);
+    assert.match(b, /\n {2}7\\footnote\{%\n/); // the cell itself keeps the note on its own line
+    assert.match(b, /\\end\{tabular\}/);
+    // The measuring lines map to the table's first line; each row to its own line.
+    const lines = r.latex.split('\n');
+    assert.equal(r.lineMap[lines.findIndex((l) => l.startsWith('  \\mdkeepcolumn{'))], 5);
+    assert.equal(r.lineMap[lines.findIndex((l) => l.startsWith('  \\mdsetcolwidth{'))], 5);
+    assert.equal(r.lineMap[lines.findIndex((l) => l.startsWith('  1024 &'))], 7);
+    assert.equal(r.lineMap[lines.findIndex((l) => l.startsWith('  7\\footnote'))], 8);
+    // An empty cell stays empty.
+    assert.match(convertMarkdown(md.replace('7[^n]', '7')).latex, /\n {2}7 & {2}& \\mdwrapcell\{short\} \\\\\n/);
+    // A table without long text columns is the same under REVTeX as under article.
+    const small = '| a | b |\n|---|---|\n| 1 | 2 |';
+    assert.equal(body(`---\ndocumentclass: revtex4-2\n---\n\n${small}`), body(small));
+    assert.doesNotMatch(convertMarkdown(`---\ndocumentclass: revtex4-2\n---\n\n${small}`).latex, /mdcolwidth/);
+  });
+
+  it('a hard break in a wrapping cell is \\newline, in tabularx and under REVTeX', () => {
+    const long = 'y'.repeat(70);
+    const cell = `| k | text |\n|---|---|\n| 1 | ${long} <br> ${long} |`;
+    assert.match(body(cell), /y \\newline {2}y/);
+    assert.match(body(`---\ndocumentclass: revtex4-2\n---\n\n${cell}`), /\\mdwrapcell\{y+ \\newline {2}y+\}/);
   });
 
   it('keeps \\| inside math in a table cell (a norm), and unescapes it elsewhere as GFM does', () => {

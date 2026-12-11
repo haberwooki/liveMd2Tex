@@ -5,9 +5,11 @@
 
 import * as vscode from 'vscode';
 import { previewedTargets } from '../project/roots';
+import { compileShowsPreview, PreviewRequests } from './previewClick';
 import type { PassKind } from './scheduler';
 import type { SyncService } from '../sync/syncService';
 import { PreviewPanel } from '../viewer/previewPanel';
+import type { Candidate } from '../viewer/viewerTarget';
 
 /**
  * Brings a hidden preview to the front of its group, unless that group is the editor's: a preview the user put in
@@ -56,6 +58,8 @@ export class Previews {
   private readonly recentPreviews: string[] = [];
   /** Targets whose preview the user closed: compiles do not open it again until a command does. */
   private readonly closedByUser = new Set<string>();
+  /** Targets whose preview a command asked for and that have no panel yet (previewClick.ts, PreviewRequests). */
+  private readonly asked = new PreviewRequests();
   /** Targets left out when a shared file changed, with the pass they missed. */
   private readonly stale = new Map<string, PassKind>();
   private disposing = false;
@@ -82,13 +86,29 @@ export class Previews {
     return [...this.panels.values()].some((p) => !p.isDisposed && p.panel.visible);
   }
 
-  closedByUserHas(key: string): boolean {
-    return this.closedByUser.has(key);
+  /** Whether a compile of `key` that made a PDF shows it (previewClick.ts, compileShowsPreview). */
+  showsOnCompile(key: string, openOnCompile: boolean): boolean {
+    return compileShowsPreview({ asked: this.asked.has(key), openOnCompile, closedByUser: this.closedByUser.has(key), hasPanel: this.panels.has(key) });
   }
 
   /** A command opens the preview of `key` again, and later compiles may show it. */
   reopen(key: string): void {
     this.closedByUser.delete(key);
+  }
+
+  /**
+   * A command that shows a preview ("Show PDF Preview", "Open LaTeX Preview") wants the preview of `key`: its next
+   * compile that makes a PDF opens it, also when the setting that opens a preview on compile is off. With the
+   * preview open already there is nothing to remember.
+   */
+  ask(key: string): void {
+    this.closedByUser.delete(key);
+    this.asked.ask(key, this.isOpen(key));
+  }
+
+  /** The compile `ask` was for did not start: later compiles follow the setting again. */
+  unask(key: string): void {
+    this.asked.done(key);
   }
 
   /** The panel of `key`, made when there is none. */
@@ -103,11 +123,13 @@ export class Previews {
           if (!this.disposing) {
             // The user closed it: compiles keep running for the Problems panel, but the preview stays closed.
             this.closedByUser.add(key);
+            this.asked.done(key);
             this.options.onUserClosed(key);
           }
         }
       });
       this.panels.set(key, created);
+      this.asked.done(key);
       this.options.sync.attach(key, created);
       created.panel.onDidChangeViewState((e) => {
         if (e.webviewPanel.visible) {
@@ -177,6 +199,13 @@ export class Previews {
     return pick?.[1];
   }
 
+  /** The open previews as candidates for the choice of a command's target (viewerTarget.ts). */
+  candidates(): Candidate<{ key: string; panel: PreviewPanel }>[] {
+    return [...this.panels]
+      .filter(([, p]) => !p.isDisposed)
+      .map(([key, p]) => ({ item: { key, panel: p }, kind: 'document' as const, active: p.panel.active, visible: p.panel.visible }));
+  }
+
   /** Closes `key`'s preview as the user would (the tests use it). */
   close(key: string): void {
     this.panels.get(key)?.panel.dispose();
@@ -185,6 +214,7 @@ export class Previews {
   /** Lets go of `key` (its target is forgotten): it leaves the recent list too. */
   forget(key: string): void {
     this.closedByUser.delete(key);
+    this.asked.done(key);
     this.stale.delete(key);
     const i = this.recentPreviews.indexOf(key);
     if (i >= 0) {

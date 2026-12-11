@@ -178,7 +178,7 @@ describe('compile on save in VS Code', function () {
       assert.equal(api.compileRecords().length, count, 'a Markdown file was typeset without being asked');
     });
 
-    it('P10: "Open LaTeX preview" typesets it, and later saves typeset it again', async function () {
+    it('P10: "Open LaTeX Preview" typesets it, and later saves typeset it again', async function () {
       const p = md('P10');
       if (!p) {
         this.skip();
@@ -228,7 +228,7 @@ describe('compile on save in VS Code', function () {
       console.log(`      P16 (folder config): ${record.passes} pass(es); save to preview ${record.saveToPreviewMs} ms`);
     });
 
-    /** Opens a Markdown project's file and runs "Open LaTeX preview"; resolves with the compile record. */
+    /** Opens a Markdown project's file and runs "Open LaTeX Preview"; resolves with the compile record. */
     const openPreview = async (id: string) => {
       const p = md(id);
       if (!p) {
